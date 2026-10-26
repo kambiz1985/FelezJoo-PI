@@ -1,0 +1,320 @@
+--- FelezJoo_v15.5.ino	2026-10-25 17:26:00.769746153 +0000
++++ FelezJoo_v15.6.ino	2026-10-25 20:07:14.235919091 +0000
+@@ -1,5 +1,5 @@
+ /* =====================================================================
+- *  FelezJoo PI  —  v15.5  (طرح مهندس حمید)
++ *  FelezJoo PI  —  v15.6  (طرح مهندس حمید)
+  *  MCU     : ATmega328P DIP-28 @ 20 MHz (external crystal)
+  *  Hardware: FelezJoo PI PCB (IRF840 TX on OC1B/PB2, LF357N amp -> ADC0,
+  *            battery divider 22K/4.7K -> ADC1, BC337 buzzer on OC2A/PB3)
+@@ -96,7 +96,7 @@
+ #define KEY_UP_PIN        PC4
+ #define KEY_LEFT_PIN      PC5
+ 
+-#define FW_VERSION_STR    "v15.5"
++#define FW_VERSION_STR    "v15.6"
+ 
+ /* ---------------------------- TX ------------------------------------ */
+ #define TX_PPS_DEFAULT       200
+@@ -142,6 +142,10 @@
+ #define ET_MIN_SNR16      48            /* ID فقط اگر قله سیگنال >= 3*آستانه (Q4) */
+ #define ET_TAU_K16        3025566L      /* 3.2us*10*65536/ln2 => tau10 = K / -slope16 */
+ 
++#define INTEG_MIN_US      10
++#define INTEG_MAX_US      200
++#define INTEG_DEFAULT_US  44
++#define EEPROM_VOL_ADDR   1000
+ #define DELAY_MAX_US      250
+ #define AUTO_DLY_MIN_US   4
+ #define AUTO_DLY_MAX_US   80
+@@ -199,7 +203,7 @@
+     uint16_t frequency;
+     uint16_t pulse_width;
+     uint8_t  delay_us;     /* 0 = AUTO */
+-    uint8_t  integral;     /* 1..4 تپ */
++    uint8_t  integral;     /* Integ.W به میکروثانیه (مثل اورجینال، پیش‌فرض 44) */
+     uint8_t  ground;       /* 0=OFF..10 */
+     uint8_t  speed;        /* 1..10 */
+     uint8_t  iron_reject;  /* 0..9 */
+@@ -259,6 +263,7 @@
+     int64_t s_id2, s_fe2, s_idfe;
+     uint8_t n, n_fe;
+     int16_t pos, neg;
++    int32_t st_max;
+ } acc_t;
+ 
+ /* ---------------------------- Globals ------------------------------- */
+@@ -303,6 +308,8 @@
+ static uint8_t  s_blk_n;
+ 
+ /* DSP state */
++static uint8_t  s_integ_taps = 2;
++static uint8_t  s_volume = 7;
+ static int32_t  s_base[TAP_COUNT];   /* Q2 << 12 */
+ static int32_t  s_air[TAP_COUNT];
+ static uint8_t  s_air_valid;
+@@ -534,7 +541,12 @@
+ }
+ 
+ /* ---------------------------- Audio --------------------------------- */
++/* صدا با کنترل ولوم: CTC روی OCR2A، شروع دوره HIGH و در OCR2B LOW (دیوتی = ولوم) */
++ISR(TIMER2_COMPA_vect, ISR_NAKED) { __asm__ __volatile__ ("sbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (AUDIO_PIN)); }
++ISR(TIMER2_COMPB_vect, ISR_NAKED) { __asm__ __volatile__ ("cbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (AUDIO_PIN)); }
++
+ static void audio_stop(void) {
++    TIMSK2 = 0;
+     TCCR2A = 0;
+     TCCR2B = 0;
+     PORTB &= ~(1<<AUDIO_PIN);
+@@ -548,25 +560,32 @@
+ 
+ static void audio_tone(uint16_t f) {
+     static const uint16_t pres[5] PROGMEM = { 32, 64, 128, 256, 1024 };
+-    if (f < 40) { audio_stop(); return; }
++    if (f < 40 || s_volume == 0) { audio_stop(); return; }
+     if (f == s_audio_freq) return;
+     uint32_t ocr = 0;
+     uint8_t k;
+     for (k = 0; k < 5; k++) {
+-        ocr = F_CPU / (2UL * pgm_read_word(&pres[k]) * (uint32_t)f);
++        ocr = F_CPU / ((uint32_t)pgm_read_word(&pres[k]) * (uint32_t)f);
+         if (ocr <= 256UL) break;
+     }
+     if (k >= 5) { k = 4; ocr = 256; }
+     if (ocr < 1) ocr = 1;
+     uint8_t cs = (uint8_t)(k + 3);   /* Timer2: 3=/32 4=/64 5=/128 6=/256 7=/1024 */
++    if (ocr < 4) ocr = 4;
++    uint8_t duty = (uint8_t)((ocr * (uint32_t)s_volume) / 20UL);   /* ولوم 10 => 50% */
++    if (duty < 1) duty = 1;
+     if ((TCCR2B & 0x07) == cs) {
+         OCR2A = (uint8_t)(ocr - 1);
++        OCR2B = duty;
+         if (TCNT2 > OCR2A) TCNT2 = 0;
+     } else {
+         TCCR2B = 0;
+         TCNT2  = 0;
+         OCR2A  = (uint8_t)(ocr - 1);
+-        TCCR2A = (1<<COM2A0) | (1<<WGM21);
++        OCR2B  = duty;
++        TCCR2A = (1<<WGM21);
++        TIFR2  = (1<<OCF2A) | (1<<OCF2B);
++        TIMSK2 = (1<<OCIE2A) | (1<<OCIE2B);
+         TCCR2B = cs;
+     }
+     s_audio_freq = f;
+@@ -802,7 +821,7 @@
+ static void settings_defaults(void) {
+     memset(&cfg, 0, sizeof(cfg));
+     cfg.version     = EEPROM_VERSION;
+-    cfg.integral    = 3;
++    cfg.integral    = INTEG_DEFAULT_US;
+     cfg.sens        = 10;
+     cfg.contrast    = CONTRAST_DEFAULT;
+     cfg.backlight   = 7;
+@@ -823,7 +842,7 @@
+     if (cfg.pulse_width < TX_PW_MIN_US || cfg.pulse_width > TX_PW_MAX_US) cfg.pulse_width = TX_PW_DEFAULT_US;
+     if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);
+     if (cfg.delay_us > DELAY_MAX_US) cfg.delay_us = 20;
+-    if (cfg.integral < 1 || cfg.integral > TAP_COUNT) cfg.integral = 3;
++    if (cfg.integral < INTEG_MIN_US || cfg.integral > INTEG_MAX_US) cfg.integral = INTEG_DEFAULT_US;
+     if (cfg.ground > 10) cfg.ground = 5;
+     if (cfg.speed < 1 || cfg.speed > 10) cfg.speed = 6;
+     if (cfg.iron_reject > 9) cfg.iron_reject = 0;
+@@ -930,6 +949,8 @@
+     o->strength = 0; o->s4 = 0; o->id10 = -1; o->fe = -1; o->sign = 1;
+     if (f->n == 0) return;
+ 
++    /* تپ‌هایی که داخل پنجره Integ.W قرار می‌گیرند (0، 24، 56، 120us بعد از Delay) */
++    s_integ_taps = 1 + (cfg.integral > TAP_T1_US) + (cfg.integral > TAP_T2_US) + (cfg.integral > TAP_T3_US);
+     uint8_t sh = pgm_read_byte(&k_speed_lp[cfg.speed - 1]);
+     if (s_pinpoint && sh < 2) sh = 2;
+     if (s_hist_fill < 3) s_hist_fill++;
+@@ -943,7 +964,7 @@
+         int16_t m = (s_hist_fill >= 3) ? median3(s_hist[i][0], s_hist[i][1], s_hist[i][2]) : d;
+         s_med[i] = m;
+         s_lp[i] += ((((int32_t)m) << 4) - s_lp[i]) >> sh;
+-        if (i < cfg.integral) sn += s_lp[i];
++        if (i < s_integ_taps) sn += s_lp[i];
+         s4 += s_lp[i];
+     }
+     if (++s_hist_pos >= 3) s_hist_pos = 0;
+@@ -1330,6 +1351,8 @@
+ /* ---------------------------- Capture / Calibration ----------------- */
+ /* تعریف acc_t به بالای فایل منتقل شد */
+ 
++static uint8_t s_cap_frames = CAP_FRAMES;
++
+ static void capture_run(acc_t *a) {
+     frame_t f;
+     dsp_t d;
+@@ -1346,10 +1369,11 @@
+     lcd_line_P(0, PSTR("Sampling..."));
+     et_flush();
+     et_reset_pass();
+-    for (uint8_t k = 0; k < CAP_FRAMES; k++) {
++    for (uint8_t k = 0; k < s_cap_frames; k++) {
+         if (!frame_wait(&f)) continue;
+         dsp_frame(&f, &d);
+         st_sum += d.strength; st_n++;
++        if (k >= 6 && !d.ovl && d.strength > a->st_max) a->st_max = d.strength;
+         if (!et_get(eb)) goto progress;
+         {
+             int32_t st = st_sum / st_n;
+@@ -1369,7 +1393,7 @@
+         }
+ progress:
+         if ((k & 7) == 7) {
+-            uint8_t nb = (uint8_t)(((uint16_t)(k + 1) * 16U) / CAP_FRAMES);
++            uint8_t nb = (uint8_t)(((uint16_t)(k + 1) * 16U) / s_cap_frames);
+             for (uint8_t b = 0; b < 16; b++) bar[b] = (b < nb) ? 5 : ' ';
+             bar[16] = 0;
+             lcd_line(1, bar);
+@@ -1467,17 +1491,67 @@
+ /* ---------------------------- Balance ------------------------------- */
+ static void balance_run(uint8_t soil);
+ 
++/* کالیبراسیون خودکار: بالانس کویل + 3 ثانیه پمپاژ روی خاک => تنظیمات خودکار */
++static void auto_cal_run(void) {
++    acc_t a;
++    char l[17];
++    audio_stop();
++    lcd_msg_P(PSTR("Lift coil 30cm"), PSTR("DOWN=go LEFT=esc"));
++    keys_wait_release();
++    for (;;) {
++        key_t k = keys_get(0);
++        if (k == KEY_LEFT || k == KEY_OK) { keys_wait_release(); return; }
++        if (k == KEY_DOWN) break;
++        wdt_delay_ms(10);
++    }
++    keys_wait_release();
++    cfg.delay_us = 0;
++    tx_apply();
++    balance_run(0);
++    if (s_coil_err) return;
++    lcd_msg_P(PSTR("Pump coil 3s"), PSTR("over the ground"));
++    audio_beep(1500, 100);
++    s_cap_frames = (uint8_t)(3000U / (s_frame_ms ? s_frame_ms : 20));
++    capture_run(&a);
++    s_cap_frames = CAP_FRAMES;
++    audio_beep(1500, 100);
++    int32_t thr = threshold_now();
++    int32_t m = (a.st_max * 4L) / (thr ? thr : 1);      /* شدت خاک نسبت به آستانه */
++    uint8_t lvl;
++    if (a.n >= CAP_MIN_HITS) model_fit(&a, &cfg.soil);
++    if (m < 4)       { lvl = 0; cfg.ground = 8; cfg.speed = 6; cfg.delay_us = 0;  cfg.soil_reject = 0; }
++    else if (m < 16) { lvl = 1; cfg.ground = 5; cfg.speed = 6; cfg.delay_us = 4;  cfg.soil_reject = cfg.soil.valid ? 3 : 0; }
++    else             { lvl = 2; cfg.ground = 3; cfg.speed = 5; cfg.delay_us = 10; cfg.soil_reject = cfg.soil.valid ? 5 : 0; }
++    cfg.soil_type = (uint8_t)(2 - lvl);
++    settings_save();
++    tx_apply();
++    memset(l, ' ', 16); l[16] = 0;
++    uint8_t p = fmt_P(l, lvl == 0 ? PSTR("Soil: Low") : (lvl == 1 ? PSTR("Soil: Medium") : PSTR("Soil: High")));
++    (void)p;
++    lcd_line(0, l);
++    memset(l, ' ', 16); l[16] = 0;
++    p = 0;
++    l[p++] = 'D'; l[p++] = '+'; p += fmt_u(l + p, cfg.delay_us); l[p++] = ' ';
++    l[p++] = 'G'; p += fmt_u(l + p, cfg.ground); l[p++] = ' ';
++    l[p++] = 'R'; p += fmt_u(l + p, cfg.soil_reject);
++    lcd_line(1, l);
++    wdt_delay_ms(2500);
++    lcd_msg_P(PSTR("Lift coil 30cm"), PSTR("Balance..."));
++    wdt_delay_ms(1500);
++    balance_run(0);
++}
++
+ /* ---------------------------- Menu ---------------------------------- */
+ typedef enum {
+-    MI_FREQUENCY = 0, MI_PW, MI_DELAY, MI_INTEGRAL, MI_GROUND, MI_SPEED,
+-    MI_IRON, MI_BACKLIGHT, MI_CONTRAST, MI_TONE, MI_ABOUT, MI_ADVANCED, MAIN_COUNT,
++    MI_AUTOCAL = 0, MI_FREQUENCY, MI_PW, MI_DELAY, MI_INTEGRAL, MI_GROUND, MI_SPEED,
++    MI_IRON, MI_BACKLIGHT, MI_CONTRAST, MI_VOLUME, MI_TONE, MI_ADVANCED, MAIN_COUNT,
+     AI_GOLD = MAIN_COUNT, AI_NSENSE, AI_NSCLEAR, AI_AUDIO_DISC, AI_VOID, AI_SOILTYPE,
+     AI_SOILREJ, AI_CALTGT, AI_CAL, AI_CALCLR, AI_BAT, AI_FACTORY, MI_ALL
+ } menu_item_t;
+ 
+ static const char menu_names[MI_ALL][14] PROGMEM = {
+-    "Frequency", "Pulse Width", "Delay", "Integ.W", "Ground", "Speed",
+-    "Iron Reject", "BackLight", "Contrast", "Tone", "About", "Advanced Menu",
++    "Auto Calib", "Frequency", "Pulse Width", "Delay", "Integ.W", "Ground", "Speed",
++    "Iron Reject", "BackLight", "Contrast", "Volume", "Tone", "Advanced Menu",
+     "Gold Sense", "Not Sense", "NS Clear", "Audio Disc", "Void Search", "Soil Type",
+     "Soil Reject", "Cal Target", "Calibrate", "Clear Models", "Bat Alarm", "Factory Reset"
+ };
+@@ -1505,6 +1579,7 @@
+         case MI_BACKLIGHT:  p = fmt_level(v, cfg.backlight); break;
+         case MI_CONTRAST:   p = fmt_u(v, cfg.contrast); break;
+         case MI_TONE:       p = fmt_u(v, cfg.tone); break;
++        case MI_VOLUME:     p = fmt_level(v, s_volume); break;
+         case AI_GOLD:       p = fmt_P(v, gold_names[cfg.gold_mode & 3]); break;
+         case AI_NSENSE:     p = fmt_u(v, cfg.ns_count); v[p++] = '/'; p += fmt_u(v + p, NS_MAX); v[p++] = 0x7E; break;
+         case AI_AUDIO_DISC: p = fmt_onoff(v, cfg.audio_disc); break;
+@@ -1522,7 +1597,7 @@
+             if (cfg.bat_alarm) { p = fmt_u(v, cfg.bat_alarm / 10); v[p++] = '.'; v[p++] = (char)('0' + cfg.bat_alarm % 10); }
+             else p = fmt_P(v, PSTR("OFF"));
+             break;
+-        case MI_ADVANCED: case MI_ABOUT: case AI_NSCLEAR: case AI_CAL: case AI_CALCLR: case AI_FACTORY:
++        case MI_ADVANCED: case MI_AUTOCAL: case AI_NSCLEAR: case AI_CAL: case AI_CALCLR: case AI_FACTORY:
+             v[p++] = 0x7E; break;
+         default: break;
+     }
+@@ -1584,7 +1659,12 @@
+             cfg.delay_us = adj_u8(cfg.delay_us, (int8_t)(dir * (fast ? 5 : 1)), 0, DELAY_MAX_US);
+             s_isr_delay_us = delay_eff();
+             break;
+-        case MI_INTEGRAL:  cfg.integral = adj_u8(cfg.integral, dir, 1, TAP_COUNT); break;
++        case MI_INTEGRAL:  cfg.integral = adj_u8(cfg.integral, (int8_t)(dir * (fast ? 10 : 2)), INTEG_MIN_US, INTEG_MAX_US); break;
++        case MI_VOLUME:
++            s_volume = adj_u8(s_volume, dir, 0, 10);
++            eeprom_update_byte((uint8_t *)(uintptr_t)EEPROM_VOL_ADDR, s_volume);
++            audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
++            return 0;
+         case MI_GROUND:    cfg.ground = adj_u8(cfg.ground, dir, 0, 10); break;
+         case MI_SPEED:     cfg.speed = adj_u8(cfg.speed, dir, 1, 10); break;
+         case MI_IRON:      cfg.iron_reject = adj_u8(cfg.iron_reject, dir, 0, 9); break;
+@@ -1658,12 +1738,8 @@
+             int8_t dir = (k == KEY_RIGHT) ? 1 : -1;
+             if (sel == MI_ADVANCED) {
+                 if (dir > 0) sel = AI_GOLD;
+-            } else if (sel == MI_ABOUT) {
+-                lcd_msg_P(PSTR("  FelezJoo PI"), PSTR("  " FW_VERSION_STR));
+-                wdt_delay_ms(1800);
+-                lcd_msg_P(PSTR("Designer:"), PSTR("  Eng. Hamid"));
+-                wdt_delay_ms(1800);
+-                keys_wait_release();
++            } else if (sel == MI_AUTOCAL) {
++                if (dir > 0) { auto_cal_run(); lcd_glyph7(g_diamond); keys_wait_release(); }
+             } else if (sel == AI_NSENSE || sel == AI_NSCLEAR || sel == AI_CAL ||
+                        sel == AI_CALCLR || sel == AI_FACTORY) {
+                 if (dir > 0) {
+@@ -1801,7 +1877,7 @@
+ 
+     if (s_dbg_mode == 1) {
+         uint16_t sum = 0;
+-        for (uint8_t i = 0; i < cfg.integral; i++) sum += s_dbg_raw[i];
++        for (uint8_t i = 0; i < s_integ_taps; i++) sum += s_dbg_raw[i];
+         l[0] = (char)CH_GLYPH7;
+         n = fmt_u(v, sum); put_right(l, v, n);
+     } else if (s_dbg_mode == 2) {
+@@ -2038,6 +2114,7 @@
+     lcd_set_backlight(cfg.backlight);
+     sei();   /* PWM نرم‌افزاری کنتراست (برد 77x70)؛ وقفه نمونه‌برداری هنوز فعال نیست */
+     s_pol = cfg.metal_sign;
++    { uint8_t vv = eeprom_read_byte((const uint8_t *)(uintptr_t)EEPROM_VOL_ADDR); s_volume = (vv <= 10) ? vv : 7; }
+     s_bat_mv = battery_read_direct();
+ 
+     audio_beep(1200, 60);
+@@ -2045,9 +2122,10 @@
+         contrast_setup();
+         settings_save();
+     }
+-    lcd_line_P(0, PSTR("  FelezJoo PI"));
+-    lcd_line_P(1, PSTR("  " FW_VERSION_STR));
+-    wdt_delay_ms(1200);
++    lcd_msg_P(PSTR("   Hi Kambiz"), PSTR("   Hi Kambiz"));
++    wdt_delay_ms(2000);
++    lcd_msg_P(PSTR("      FPI"), PSTR(" Design: Hamid"));
++    wdt_delay_ms(1000);
+ 
+     tx_apply();
+     sei();

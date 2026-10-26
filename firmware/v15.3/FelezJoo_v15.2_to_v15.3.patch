@@ -1,0 +1,263 @@
+--- v15_2.ino	2026-10-25 16:20:50.396330845 +0000
++++ FelezJoo_v15.3.ino	2026-10-25 16:25:24.994076869 +0000
+@@ -1,9 +1,21 @@
+ /* =====================================================================
+- *  FelezJoo PI  —  v14.0-OPT  (Optimized, all menu items functional)
++ *  FelezJoo PI  —  v15.3  (طرح مهندس حمید)
+  *  MCU     : ATmega328P DIP-28 @ 20 MHz (external crystal)
+  *  Hardware: FelezJoo PI PCB (IRF840 TX on OC1B/PB2, LF357N amp -> ADC0,
+  *            battery divider 22K/4.7K -> ADC1, BC337 buzzer on OC2A/PB3)
+  *  Display : HD44780 2x16 character LCD
++ *
++ *  v15.3 (اصلاح‌های نرم‌افزاری نسبت به v15.2):
++ *   - پایه‌های RS/E طبق شماتیک: RS=PD0 (پایه 2)، E=PD1 (پایه 3) — در v15.2 جابه‌جا بود
++ *   - انتخاب برد با BOARD_VARIANT (FLEZJOO5 پیش‌فرض / PI 77x70)
++ *   - کنتراست: عدد بیشتر = نوشته پررنگ‌تر (50 => VO=0V)، پیش‌فرض 45 (~0.4V)
++ *     در v15.2 پیش‌فرض VO≈2.5V بود که نوشته تقریباً دیده نمی‌شد
++ *   - نور پس‌زمینه 0 واقعاً خاموش و 10 کاملاً روشن (بدون پالس سوزنی PWM)
++ *   - باتری ضعیف دیگر صدای فلز و نمایشگر سیگنال را قطع نمی‌کند
++ *   - ذخیره EEPROM: در منو هنگام خروج، و تغییر حساسیت 2 ثانیه بعد از آخرین کلید
++ *     (به‌جای نوشتن در هر بار فشار کلید)
++ *   - Clear Models / Factory Reset قطبیت یادگرفته‌شده (s_pol) را هم پاک می‌کند
++ *   - نمایش دیباگ 2 از کادر 16 کاراکتری بیرون نمی‌زند
+  * ===================================================================== */
+ 
+ #undef F_CPU
+@@ -18,14 +30,36 @@
+ #include <string.h>
+ #include <stdint.h>
+ 
++/* ---------------------------- Board --------------------------------- */
++/* BOARD_FLEZJOO5 : PCB «FLEZJOO5» (IRF840 + LF357 + L7812/L7805)، شماتیک Altium
++ *                  D7 = PB0 (پایه 14)، VO = PD5/OC0B (پایه 11) از طریق 1K
++ * BOARD_PI_77x70 : PCB «FelezJoo PI 77x70mm» (IRF740/IRFP460 + 7812/7805)
++ *                  D7 = PD5 (پایه 11)، VO = PB0 (پایه 14) از طریق R1 1K + C1 10uF */
++#define BOARD_FLEZJOO5 1
++#define BOARD_PI_77x70 2
++#ifndef BOARD_VARIANT
++#define BOARD_VARIANT BOARD_FLEZJOO5
++#endif
++
+ /* ---------------------------- Pins ---------------------------------- */
+-#define LCD_E_PIN         PD0
+-#define LCD_RS_PIN        PD1
++#define LCD_RS_PIN        PD0  /* پایه 2  -> LCD 4 */
++#define LCD_E_PIN         PD1  /* پایه 3  -> LCD 6 */
+ #define LCD_D4_PIN        PD2
+ #define LCD_D5_PIN        PD3
+ #define LCD_D6_PIN        PD4
++#if BOARD_VARIANT == BOARD_FLEZJOO5
++#define LCD_D7_PORT       PORTB
++#define LCD_D7_DDR        DDRB
+ #define LCD_D7_PIN        PB0
+-#define LCD_CONTRAST_PIN  PD5  /* OC0B */
++#define LCD_CONTRAST_PIN  PD5  /* OC0B (PWM سخت‌افزاری) */
++#elif BOARD_VARIANT == BOARD_PI_77x70
++#define LCD_D7_PORT       PORTD
++#define LCD_D7_DDR        DDRD
++#define LCD_D7_PIN        PD5
++#define LCD_CONTRAST_PIN  PB0  /* PWM نرم‌افزاری با Timer0 OVF/COMPB */
++#else
++#error "BOARD_VARIANT نامعتبر است"
++#endif
+ #define LCD_BACKLIGHT_PIN PD6  /* OC0A */
+ #define TX_PIN            PB2  /* OC1B */
+ #define AUDIO_PIN         PB3  /* OC2A -> BC337 */
+@@ -37,7 +71,7 @@
+ #define KEY_UP_PIN        PC4
+ #define KEY_LEFT_PIN      PC5
+ 
+-#define FW_VERSION_STR    "v15.0-OPT"
++#define FW_VERSION_STR    "v15.3"
+ 
+ /* ---------------------------- TX ------------------------------------ */
+ #define TX_PPS_DEFAULT       200
+@@ -281,7 +315,7 @@
+     if (n & 0x01) PORTD |= (1<<LCD_D4_PIN); else PORTD &= ~(1<<LCD_D4_PIN);
+     if (n & 0x02) PORTD |= (1<<LCD_D5_PIN); else PORTD &= ~(1<<LCD_D5_PIN);
+     if (n & 0x04) PORTD |= (1<<LCD_D6_PIN); else PORTD &= ~(1<<LCD_D6_PIN);
+-    if (n & 0x08) PORTB |= (1<<LCD_D7_PIN); else PORTB &= ~(1<<LCD_D7_PIN);
++    if (n & 0x08) LCD_D7_PORT |= (1<<LCD_D7_PIN); else LCD_D7_PORT &= ~(1<<LCD_D7_PIN);
+     lcd_strobe_e();
+ }
+ 
+@@ -318,21 +352,46 @@
+     if (l1) lcd_line_P(1, l1); else lcd_line(1, "");
+ }
+ 
++#define CONTRAST_MAX      50
++#define CONTRAST_DEFAULT  45
++
++#if BOARD_VARIANT == BOARD_PI_77x70
++/* وقفه‌های naked و کوتاه (فقط sbi/cbi) تا لرزش زمانی نمونه‌برداری حداقل بماند */
++ISR(TIMER0_OVF_vect, ISR_NAKED)  { __asm__ __volatile__ ("sbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (LCD_CONTRAST_PIN)); }
++ISR(TIMER0_COMPB_vect, ISR_NAKED) { __asm__ __volatile__ ("cbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (LCD_CONTRAST_PIN)); }
++#endif
++
++/* v = 0..50 ، عدد بیشتر = کنتراست بیشتر (VO کمتر). 50 => VO ثابت 0V */
+ static void lcd_set_contrast(uint8_t v) {
+-    if (v > 50) v = 50;
+-    OCR0B = (uint8_t)(28U + (uint16_t)v * 4U);
++    if (v > CONTRAST_MAX) v = CONTRAST_MAX;
++    uint8_t duty = (uint8_t)((CONTRAST_MAX - v) * 4U);   /* 0..200 => 0..3.9V */
++#if BOARD_VARIANT == BOARD_FLEZJOO5
++    if (duty == 0) { TCCR0A &= ~((1<<COM0B1)|(1<<COM0B0)); PORTD &= ~(1<<LCD_CONTRAST_PIN); }
++    else { OCR0B = duty; TCCR0A |= (1<<COM0B1); }
++#else
++    OCR0B = duty;
++    if (duty == 0) { TIMSK0 = 0; PORTB &= ~(1<<LCD_CONTRAST_PIN); }
++    else { TIFR0 = (1<<OCF0B)|(1<<TOV0); TIMSK0 = (1<<OCIE0B)|(1<<TOIE0); }
++#endif
+ }
+ 
++/* v = 0..10 ، 0 = خاموش کامل، 10 = روشن کامل */
+ static void lcd_set_backlight(uint8_t v) {
+     if (v > 10) v = 10;
+-    OCR0A = (uint8_t)((uint16_t)v * 25U);
++    if (v == 0 || v == 10) {
++        TCCR0A &= ~((1<<COM0A1)|(1<<COM0A0));
++        if (v) PORTD |= (1<<LCD_BACKLIGHT_PIN); else PORTD &= ~(1<<LCD_BACKLIGHT_PIN);
++    } else {
++        OCR0A = (uint8_t)((uint16_t)v * 25U);
++        TCCR0A |= (1<<COM0A1);
++    }
+ }
+ 
+ static void lcd_init(void) {
+-    TCCR0A = (1<<COM0A1)|(1<<COM0B1)|(1<<WGM01)|(1<<WGM00);
++    TCCR0A = (1<<WGM01)|(1<<WGM00);
+     TCCR0B = (1<<CS01);
+-    OCR0A = 175;
+-    OCR0B = 128;
++    lcd_set_backlight(7);
++    lcd_set_contrast(CONTRAST_DEFAULT);
+     _delay_ms(50);
+     PORTD &= ~(1<<LCD_RS_PIN);
+     lcd_nibble(0x03); _delay_ms(5);
+@@ -659,7 +718,7 @@
+     cfg.version     = EEPROM_VERSION;
+     cfg.integral    = 3;
+     cfg.sens        = 10;
+-    cfg.contrast    = 25;
++    cfg.contrast    = CONTRAST_DEFAULT;
+     cfg.backlight   = 7;
+     cfg.tone        = 5;
+     cfg.audio_disc  = 1;
+@@ -684,7 +743,7 @@
+     if (cfg.iron_reject > 9) cfg.iron_reject = 0;
+     if (cfg.soil_reject > 9) cfg.soil_reject = 0;
+     if (cfg.sens < SENS_MIN || cfg.sens > SENS_MAX) cfg.sens = 10;
+-    if (cfg.contrast > 50) cfg.contrast = 25;
++    if (cfg.contrast > CONTRAST_MAX) cfg.contrast = CONTRAST_DEFAULT;
+     if (cfg.backlight > 10) cfg.backlight = 7;
+     if (cfg.tone < 1 || cfg.tone > 12) cfg.tone = 5;
+     if (cfg.gold_mode > 3) cfg.gold_mode = 0;
+@@ -1288,7 +1347,7 @@
+         case MI_SPEED:     cfg.speed = adj_u8(cfg.speed, dir, 1, 10); break;
+         case MI_IRON:      cfg.iron_reject = adj_u8(cfg.iron_reject, dir, 0, 9); break;
+         case MI_BACKLIGHT: cfg.backlight = adj_u8(cfg.backlight, dir, 0, 10); lcd_set_backlight(cfg.backlight); break;
+-        case MI_CONTRAST:  cfg.contrast = adj_u8(cfg.contrast, dir, 0, 50); lcd_set_contrast(cfg.contrast); break;
++        case MI_CONTRAST:  cfg.contrast = adj_u8(cfg.contrast, dir, 0, CONTRAST_MAX); lcd_set_contrast(cfg.contrast); break;
+         case MI_TONE:
+             cfg.tone = adj_u8(cfg.tone, dir, 1, 12);
+             audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
+@@ -1371,10 +1430,12 @@
+                             memset(cfg.gold, 0, sizeof(cfg.gold));
+                             memset(&cfg.soil, 0, sizeof(cfg.soil));
+                             cfg.metal_sign = 0;
++                            s_pol = 0;
+                             settings_save();
+                         }
+                     } else if (confirm_P(PSTR("Factory reset?"))) {
+                         settings_defaults();
++                        s_pol = 0;
+                         lcd_set_contrast(cfg.contrast);
+                         lcd_set_backlight(cfg.backlight);
+                         tx_apply();
+@@ -1384,7 +1445,7 @@
+                     keys_wait_release();
+                 }
+             } else if (menu_adjust(sel, dir, s_key_hold > 60)) {
+-                settings_save();
++                s_dirty = 1;
+             }
+         }
+         menu_draw(sel);
+@@ -1434,7 +1495,7 @@
+         n = fmt_u(v, sum); put_right(l, v, n);
+     } else if (s_dbg_mode == 2) {
+         l[0] = (char)CH_GLYPH7;
+-        uint8_t p = 3;
++        uint8_t p = 2;
+         for (uint8_t i = 1; i < TAP_COUNT; i++) { p += fmt_u(l + p, s_dbg_raw[i]); p++; }
+     } else if (s_disc_hold) {
+         const det_t *d = &s_disc;
+@@ -1467,8 +1528,8 @@
+     uint16_t bt = (uint16_t)((s_bat_mv + 50U) / 100U);
+     uint8_t low = cfg.bat_alarm && bt < cfg.bat_alarm;
+ 
+-    if (low) {
+-        if (blink) fmt_P(l, PSTR("Low Battery"));
++    if (low && blink) {
++        fmt_P(l, PSTR("Low Battery"));
+     } else if (r->cls == CLS_OVL) {
+         for (uint8_t i = 0; i < 8; i++) l[i] = (char)bar_char((uint8_t)(i + 1));
+         memcpy(l + 8, "999", 3);
+@@ -1518,9 +1579,7 @@
+     int32_t ratio16 = (r->strength * 16L) / thr;
+     if (ratio16 > 16) off = (uint32_t)clamp32((ratio16 - 16) * 10L, 0, 600);
+ 
+-    if (cfg.bat_alarm && ((s_bat_mv + 50U) / 100U) < cfg.bat_alarm) {
+-        f = 0;
+-    } else if (r->cls == CLS_OVL) {
++    if (r->cls == CLS_OVL) {
+         f = (frame_no & 4) ? 1800 : 1400;
+     } else if (s_pinpoint) {
+         if (r->cls != CLS_NONE && r->cls != CLS_NEG)
+@@ -1568,8 +1627,14 @@
+     PORTB |= (1<<TX_PIN);
+ #endif
+     DDRD |= (1<<LCD_E_PIN) | (1<<LCD_RS_PIN) | (1<<LCD_D4_PIN) | (1<<LCD_D5_PIN) |
+-            (1<<LCD_D6_PIN) | (1<<LCD_CONTRAST_PIN) | (1<<LCD_BACKLIGHT_PIN);
+-    DDRB |= (1<<LCD_D7_PIN) | (1<<TX_PIN) | (1<<AUDIO_PIN);
++            (1<<LCD_D6_PIN) | (1<<LCD_BACKLIGHT_PIN);
++    LCD_D7_DDR |= (1<<LCD_D7_PIN);
++#if BOARD_VARIANT == BOARD_FLEZJOO5
++    DDRD |= (1<<LCD_CONTRAST_PIN);
++#else
++    DDRB |= (1<<LCD_CONTRAST_PIN);
++#endif
++    DDRB |= (1<<TX_PIN) | (1<<AUDIO_PIN);
+     DDRC  &= ~((1<<PC0) | (1<<PC1));
+     PORTC &= ~((1<<PC0) | (1<<PC1));
+     DIDR0 |= (1<<ADC0D) | (1<<ADC1D);
+@@ -1629,6 +1694,7 @@
+     settings_load();
+     lcd_set_contrast(cfg.contrast);
+     lcd_set_backlight(cfg.backlight);
++    sei();   /* PWM نرم‌افزاری کنتراست (برد 77x70)؛ وقفه نمونه‌برداری هنوز فعال نیست */
+     s_pol = cfg.metal_sign;
+     s_bat_mv = battery_read_direct();
+ 
+@@ -1691,6 +1757,11 @@
+                 void_ms = 2500;
+             }
+ 
++            if (s_dirty) {
++                s_idle_ms += s_frame_ms;
++                if (s_idle_ms >= AUTOSAVE_IDLE_MS) settings_save();
++            }
++
+             disp_ms += s_frame_ms;
+             if (msg_ms) msg_ms = (msg_ms > s_frame_ms) ? (uint16_t)(msg_ms - s_frame_ms) : 0;
+             if (msg_ms == 0 && disp_ms >= 200) {
+@@ -1728,7 +1799,8 @@
+         } else if (k == KEY_LEFT || k == KEY_RIGHT) {
+             if (k == KEY_LEFT  && cfg.sens > SENS_MIN) cfg.sens--;
+             if (k == KEY_RIGHT && cfg.sens < SENS_MAX) cfg.sens++;
+-            settings_save();
++            s_dirty = 1;
++            s_idle_ms = 0;
+             show_sensitivity();
+             msg_ms = 1500;
+         } else if (k == KEY_UP) {

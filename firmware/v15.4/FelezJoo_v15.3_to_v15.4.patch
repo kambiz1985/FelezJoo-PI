@@ -1,0 +1,332 @@
+--- FelezJoo_v15.3.ino	2026-10-25 16:25:24.994076869 +0000
++++ FelezJoo_v15.4.ino	2026-10-25 16:57:53.227454202 +0000
+@@ -1,10 +1,23 @@
+ /* =====================================================================
+- *  FelezJoo PI  —  v15.3  (طرح مهندس حمید)
++ *  FelezJoo PI  —  v15.4  (طرح مهندس حمید)
+  *  MCU     : ATmega328P DIP-28 @ 20 MHz (external crystal)
+  *  Hardware: FelezJoo PI PCB (IRF840 TX on OC1B/PB2, LF357N amp -> ADC0,
+  *            battery divider 22K/4.7K -> ADC1, BC337 buzzer on OC2A/PB3)
+  *  Display : HD44780 2x16 character LCD
+  *
++ *  v15.4 (نسبت به v15.3):
++ *   - نمایشگر و منوی اصلی مطابق فلزجوی اورجینال: Frequency .. Tone ، About
++ *     و همه گزینه‌های اضافه فقط داخل Advanced Menu (گزینه << Back حذف شد؛
++ *     در Advanced با UP روی اولین گزینه به منوی اصلی برمی‌گردید)
++ *   - ورود و خروج منو فقط با OK؛ هر تغییر حدود 1 ثانیه بعد خودکار ذخیره می‌شود
++ *   - کنتراست مثل اورجینال: عدد کمتر = نوشته پررنگ‌تر (0..50، پیش‌فرض 5)
++ *   - روشن شدن بار اول (یا بعد از ریست تنظیمات): پیام Press OK ! و شمارنده
++ *     کنتراست؛ وقتی نوشته خوانا شد OK بزنید (مثل اورجینال)
++ *   - باتری ضعیف مثل اورجینال: Low Battery در سطر دوم و قطع صدای سنس
++ *   - شروع کار بدون سؤال Soil Calibrate (کالیبره خاک در Advanced > Cal Target=Soil)
++ *   - Void Search = ON : میتر دو ردیفه؛ سطر اول نمودار و میتر فلز (+ ID)،
++ *     سطر دوم نمودار و میتر حفره (+ ولتاژ باطری)
++ *
+  *  v15.3 (اصلاح‌های نرم‌افزاری نسبت به v15.2):
+  *   - پایه‌های RS/E طبق شماتیک: RS=PD0 (پایه 2)، E=PD1 (پایه 3) — در v15.2 جابه‌جا بود
+  *   - انتخاب برد با BOARD_VARIANT (FLEZJOO5 پیش‌فرض / PI 77x70)
+@@ -71,7 +84,7 @@
+ #define KEY_UP_PIN        PC4
+ #define KEY_LEFT_PIN      PC5
+ 
+-#define FW_VERSION_STR    "v15.3"
++#define FW_VERSION_STR    "v15.4"
+ 
+ /* ---------------------------- TX ------------------------------------ */
+ #define TX_PPS_DEFAULT       200
+@@ -138,10 +151,11 @@
+ #define SENS_MAX          20
+ #define MENU_TICK_MS      20
+ #define MENU_TIMEOUT_TK   1500          /* ~30s بی‌کاری => خروج از منو */
++#define MENU_SAVE_TK      50            /* ~1s بعد از تغییر => ذخیره خودکار */
+ #define AUTOSAVE_IDLE_MS  2000
+ 
+ #define EEPROM_MAGIC      0xF380u
+-#define EEPROM_VERSION    21
++#define EEPROM_VERSION    22
+ #define EEPROM_BASE       2
+ 
+ /* ---------------------------- Types --------------------------------- */
+@@ -209,6 +223,7 @@
+     int16_t fe;
+     uint8_t void_meter;
+     int32_t s4;
++    int32_t void_sig;      /* دامنه سیگنال حفره (Q2، همیشه >= 0) */
+ } det_t;
+ 
+ typedef enum { KEY_NONE = 0, KEY_OK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT } key_t;
+@@ -353,7 +368,7 @@
+ }
+ 
+ #define CONTRAST_MAX      50
+-#define CONTRAST_DEFAULT  45
++#define CONTRAST_DEFAULT  5
+ 
+ #if BOARD_VARIANT == BOARD_PI_77x70
+ /* وقفه‌های naked و کوتاه (فقط sbi/cbi) تا لرزش زمانی نمونه‌برداری حداقل بماند */
+@@ -361,10 +376,10 @@
+ ISR(TIMER0_COMPB_vect, ISR_NAKED) { __asm__ __volatile__ ("cbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (LCD_CONTRAST_PIN)); }
+ #endif
+ 
+-/* v = 0..50 ، عدد بیشتر = کنتراست بیشتر (VO کمتر). 50 => VO ثابت 0V */
++/* v = 0..50 ، مثل اورجینال: عدد کمتر = نوشته پررنگ‌تر. 0 => VO ثابت 0V */
+ static void lcd_set_contrast(uint8_t v) {
+     if (v > CONTRAST_MAX) v = CONTRAST_MAX;
+-    uint8_t duty = (uint8_t)((CONTRAST_MAX - v) * 4U);   /* 0..200 => 0..3.9V */
++    uint8_t duty = (uint8_t)(v * 4U);   /* 0..200 => 0..3.9V */
+ #if BOARD_VARIANT == BOARD_FLEZJOO5
+     if (duty == 0) { TCCR0A &= ~((1<<COM0B1)|(1<<COM0B0)); PORTD &= ~(1<<LCD_CONTRAST_PIN); }
+     else { OCR0B = duty; TCCR0A |= (1<<COM0B1); }
+@@ -942,7 +957,7 @@
+ }
+ 
+ /* ---------------------------- Detection ----------------------------- */
+-static uint8_t void_meter_calc(const dsp_t *d, int32_t thr) {
++static uint8_t void_meter_calc(const dsp_t *d, int32_t thr, int32_t *sig) {
+     int8_t vs = 0;
+     if (s_pol) {
+         vs = (int8_t)-s_pol;
+@@ -954,6 +969,7 @@
+     }
+     int32_t v = vs ? (vs > 0 ? d->s4 : -d->s4) : abs32(d->s4);
+     if (v <= 0) return 0;
++    *sig = v;
+     v = (v * 10L) / (thr ? thr : 1);
+     return (uint8_t)((v > 99) ? 99 : v);
+ }
+@@ -965,6 +981,7 @@
+     r->id10 = -1;
+     r->fe = -1;
+     r->void_meter = 0;
++    r->void_sig = 0;
+ 
+     if (d->ovl) {
+         r->cls = CLS_OVL;
+@@ -997,7 +1014,7 @@
+         if (s_nf < 8) s_nf = 8;
+     }
+     ground_track(s_active);
+-    if (cfg.void_mode) r->void_meter = void_meter_calc(d, thr);
++    if (cfg.void_mode) r->void_meter = void_meter_calc(d, thr, &r->void_sig);
+ 
+     cls_t raw;
+     if (!s_active) {
+@@ -1228,16 +1245,16 @@
+ /* ---------------------------- Menu ---------------------------------- */
+ typedef enum {
+     MI_FREQUENCY = 0, MI_PW, MI_DELAY, MI_INTEGRAL, MI_GROUND, MI_SPEED,
+-    MI_IRON, MI_BACKLIGHT, MI_CONTRAST, MI_TONE, MI_ADVANCED, MAIN_COUNT,
++    MI_IRON, MI_BACKLIGHT, MI_CONTRAST, MI_TONE, MI_ABOUT, MI_ADVANCED, MAIN_COUNT,
+     AI_GOLD = MAIN_COUNT, AI_NSENSE, AI_NSCLEAR, AI_AUDIO_DISC, AI_VOID, AI_SOILTYPE,
+-    AI_SOILREJ, AI_CALTGT, AI_CAL, AI_CALCLR, AI_BAT, AI_FACTORY, AI_BACK, MI_ALL
++    AI_SOILREJ, AI_CALTGT, AI_CAL, AI_CALCLR, AI_BAT, AI_FACTORY, MI_ALL
+ } menu_item_t;
+ 
+ static const char menu_names[MI_ALL][14] PROGMEM = {
+     "Frequency", "Pulse Width", "Delay", "Integ.W", "Ground", "Speed",
+-    "Iron Reject", "BackLight", "Contrast", "Tone", "Advanced Menu",
++    "Iron Reject", "BackLight", "Contrast", "Tone", "About", "Advanced Menu",
+     "Gold Sense", "Not Sense", "NS Clear", "Audio Disc", "Void Search", "Soil Type",
+-    "Soil Reject", "Cal Target", "Calibrate", "Clear Models", "Bat Alarm", "Factory Reset", "<< Back"
++    "Soil Reject", "Cal Target", "Calibrate", "Clear Models", "Bat Alarm", "Factory Reset"
+ };
+ static const char gold_names[4][5] PROGMEM = { "OFF", "Only", "NoFe", "All" };
+ static const char soil_names[3][5] PROGMEM = { "Wet", "Norm", "Dry" };
+@@ -1280,7 +1297,7 @@
+             if (cfg.bat_alarm) { p = fmt_u(v, cfg.bat_alarm / 10); v[p++] = '.'; v[p++] = (char)('0' + cfg.bat_alarm % 10); }
+             else p = fmt_P(v, PSTR("OFF"));
+             break;
+-        case MI_ADVANCED: case AI_NSCLEAR: case AI_CAL: case AI_CALCLR: case AI_FACTORY:
++        case MI_ADVANCED: case MI_ABOUT: case AI_NSCLEAR: case AI_CAL: case AI_CALCLR: case AI_FACTORY:
+             v[p++] = 0x7E; break;
+         default: break;
+     }
+@@ -1384,6 +1401,7 @@
+     uint8_t  d0 = cfg.delay_us, i0 = cfg.integral;
+     uint8_t  sel = 0;
+     uint16_t idle = 0;
++    uint8_t  save_tk = 0;
+ 
+     audio_stop();
+     lcd_glyph7(g_diamond);
+@@ -1394,19 +1412,33 @@
+         wdt_reset();
+         battery_poll();
+         key_t k = keys_get(1);
+-        if (k == KEY_NONE) { wdt_delay_ms(MENU_TICK_MS); idle++; continue; }
++        if (k == KEY_NONE) {
++            wdt_delay_ms(MENU_TICK_MS);
++            idle++;
++            /* ذخیره خودکار: 1 ثانیه بعد از آخرین تغییر */
++            if (s_dirty && ++save_tk >= MENU_SAVE_TK) { settings_save(); save_tk = 0; }
++            continue;
++        }
+         idle = 0;
++        save_tk = 0;
+         uint8_t start = (sel < MAIN_COUNT) ? 0 : MAIN_COUNT;
+         uint8_t end   = (sel < MAIN_COUNT) ? MAIN_COUNT : MI_ALL;
+         if (k == KEY_OK) break;
+-        if (k == KEY_UP)   sel = (sel > start) ? (uint8_t)(sel - 1) : (uint8_t)(end - 1);
++        if (k == KEY_UP) {
++            if (sel > start) sel--;
++            else sel = (start == MAIN_COUNT) ? (uint8_t)MI_ADVANCED : (uint8_t)(end - 1);
++        }
+         if (k == KEY_DOWN) sel = (sel + 1 < end) ? (uint8_t)(sel + 1) : start;
+         if (k == KEY_LEFT || k == KEY_RIGHT) {
+             int8_t dir = (k == KEY_RIGHT) ? 1 : -1;
+             if (sel == MI_ADVANCED) {
+                 if (dir > 0) sel = AI_GOLD;
+-            } else if (sel == AI_BACK) {
+-                sel = MI_ADVANCED;
++            } else if (sel == MI_ABOUT) {
++                lcd_msg_P(PSTR("  FelezJoo PI"), PSTR("  " FW_VERSION_STR));
++                wdt_delay_ms(1800);
++                lcd_msg_P(PSTR("Designer:"), PSTR("  Eng. Hamid"));
++                wdt_delay_ms(1800);
++                keys_wait_release();
+             } else if (sel == AI_NSENSE || sel == AI_NSCLEAR || sel == AI_CAL ||
+                        sel == AI_CALCLR || sel == AI_FACTORY) {
+                 if (dir > 0) {
+@@ -1483,9 +1515,61 @@
+     memcpy(l, t, (p > 16) ? 16 : p);
+ }
+ 
++/* نمودار 8 خانه‌ای + میتر 3 رقمی (ستون 8..10)، مثل سطر دوم اورجینال */
++static void meter_put(char *l, uint8_t lvl, int32_t m) {
++    char v[8];
++    for (uint8_t i = 0; i < lvl && i < 8; i++) l[i] = (char)bar_char((uint8_t)(i + 1));
++    uint8_t n = fmt_u(v, (uint16_t)clamp32(m, 0, 999));
++    memcpy(l + 11 - n, v, n);
++}
++
++static void show_battery(char *l) {
++    char v[8];
++    uint16_t bt = (uint16_t)((s_bat_mv + 50U) / 100U);
++    uint8_t n = fmt_u(v, bt / 10); v[n++] = '.'; v[n++] = (char)('0' + bt % 10);
++    put_right(l, v, n);
++}
++
++/* حالت حفره‌یاب: سطر اول = میتر فلز، سطر دوم = میتر حفره */
++static void show_void(const det_t *r) {
++    char l[17], v[8];
++    int32_t thr = r->thr ? r->thr : 1;
++    uint8_t metal = (r->cls == CLS_IRON || r->cls == CLS_NONFE || r->cls == CLS_GOLD || r->cls == CLS_NS);
++
++    memset(l, ' ', 16); l[16] = 0;
++    if (r->cls == CLS_OVL) {
++        meter_put(l, 8, 999);
++    } else if (metal) {
++        int32_t sg = (s_pol < 0) ? -r->s4 : r->s4;
++        meter_put(l, (uint8_t)clamp32((r->strength * 2L) / thr, 1, 8), sg / 2);
++        if (r->id10 >= 0) {
++            uint8_t id = (uint8_t)(r->id10 / 10);
++            v[0] = 'I'; v[1] = 'D'; v[2] = (char)('0' + id / 10); v[3] = (char)('0' + id % 10);
++            put_right(l, v, 4);
++        }
++    } else {
++        l[0] = '_';
++    }
++    lcd_line(0, l);
++
++    memset(l, ' ', 16); l[16] = 0;
++    uint16_t bt = (uint16_t)((s_bat_mv + 50U) / 100U);
++    if (cfg.bat_alarm && bt < cfg.bat_alarm) {
++        fmt_P(l, PSTR("Low Battery"));
++    } else if (r->void_meter >= 10) {
++        meter_put(l, (uint8_t)clamp32(r->void_meter / 5, 1, 8), r->void_sig / 2);
++    } else {
++        l[0] = (r->void_meter >= 5) ? '!' : '_';
++    }
++    show_battery(l);
++    lcd_line(1, l);
++}
++
+ static void show_search(const det_t *r, uint8_t blink) {
+     char l[17], v[12];
+     uint8_t n;
++    (void)blink;
++    if (cfg.void_mode && !s_dbg_mode) { show_void(r); return; }
+     memset(l, ' ', 16); l[16] = 0;
+ 
+     if (s_dbg_mode == 1) {
+@@ -1528,7 +1612,7 @@
+     uint16_t bt = (uint16_t)((s_bat_mv + 50U) / 100U);
+     uint8_t low = cfg.bat_alarm && bt < cfg.bat_alarm;
+ 
+-    if (low && blink) {
++    if (low) {
+         fmt_P(l, PSTR("Low Battery"));
+     } else if (r->cls == CLS_OVL) {
+         for (uint8_t i = 0; i < 8; i++) l[i] = (char)bar_char((uint8_t)(i + 1));
+@@ -1579,7 +1663,9 @@
+     int32_t ratio16 = (r->strength * 16L) / thr;
+     if (ratio16 > 16) off = (uint32_t)clamp32((ratio16 - 16) * 10L, 0, 600);
+ 
+-    if (r->cls == CLS_OVL) {
++    if (cfg.bat_alarm && ((s_bat_mv + 50U) / 100U) < cfg.bat_alarm) {
++        f = 0;
++    } else if (r->cls == CLS_OVL) {
+         f = (frame_no & 4) ? 1800 : 1400;
+     } else if (s_pinpoint) {
+         if (r->cls != CLS_NONE && r->cls != CLS_NEG)
+@@ -1684,6 +1770,31 @@
+     lcd_clear();
+ }
+ 
++/* تنظیم اولیه کنتراست (مثل اورجینال): شمارنده کنتراست را عوض می‌کند؛
++ * به محض خوانا شدن نوشته OK بزنید */
++static void contrast_setup(void) {
++    char l[17];
++    keys_wait_release();
++    for (;;) {
++        for (uint8_t c = 0; c <= CONTRAST_MAX; c++) {
++            lcd_set_contrast(c);
++            lcd_line_P(0, PSTR("Press OK !"));
++            memset(l, ' ', 16); l[16] = 0;
++            fmt_u(l, c);
++            lcd_line(1, l);
++            for (uint8_t t = 0; t < 15; t++) {
++                if (keys_get(0) == KEY_OK) {
++                    cfg.contrast = c;
++                    keys_wait_release();
++                    return;
++                }
++                wdt_delay_ms(20);
++            }
++        }
++        wdt_delay_ms(1000);
++    }
++}
++
+ int main(void) {
+     system_init();
+     lcd_init();
+@@ -1698,23 +1809,19 @@
+     s_pol = cfg.metal_sign;
+     s_bat_mv = battery_read_direct();
+ 
++    audio_beep(1200, 60);
+     if (s_settings_reset) {
+-        lcd_msg_P(PSTR("Settings reset"), PSTR("to defaults"));
+-        wdt_delay_ms(1500);
++        contrast_setup();
+         settings_save();
+     }
+     lcd_line_P(0, PSTR("  FelezJoo PI"));
+-    lcd_line_P(1, PSTR(FW_VERSION_STR));
+-    audio_beep(1200, 60);
+-    wdt_delay_ms(900);
+-
+-    lcd_msg_P(PSTR("Soil Calibrate"), PSTR("Coil>Ground: OK"));
+-    uint8_t do_soil = keys_wait_ok();
++    lcd_line_P(1, PSTR("  " FW_VERSION_STR));
++    wdt_delay_ms(1200);
+ 
+     tx_apply();
+     sei();
+     wdt_delay_ms(200);
+-    balance_run(do_soil);
++    balance_run(0);
+ 
+     frame_t f;
+     dsp_t   d;
