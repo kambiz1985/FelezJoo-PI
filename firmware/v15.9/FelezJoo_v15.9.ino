@@ -66,9 +66,13 @@
 #define BOARD_VARIANT BOARD_FLEZJOO5
 #endif
 
-/* نمایشگر: فقط کاراکتری 20x4 */
+/* نمایشگر: پیش‌فرض کاراکتری 20x4؛ با -DLCD_16X2 نسخه 16x2 ساخته می‌شود */
 #undef LCD_ROWS
+#ifdef LCD_16X2                 /* -DLCD_16X2 => نمایشگر 16x2 */
+#define LCD_ROWS 2
+#else
 #define LCD_ROWS 4
+#endif
 
 /* قفل نسخه آزمایشی: POWER_LIMIT=100 => بعد از 100 بار روشن شدن قفل می‌شود (0 = بدون قفل، نسخه Full).
  * شمارنده در EEPROM است؛ Factory Reset آن را پاک نمی‌کند، فقط Chip Erase پروگرامر (فیوز EESAVE خاموش). */
@@ -1452,7 +1456,11 @@ static void power_limit_check(void) {
         }
         if (n + 20 > POWER_LIMIT) {
             char l[LCD_COLS + 1];
+#if LCD_BIG
             uint8_t k = fmt_P(l, PSTR("Power-on left: "));
+#else
+            uint8_t k = fmt_P(l, PSTR("Power left: "));
+#endif
             k += fmt_u(l + k, (uint16_t)(POWER_LIMIT - n));
             l[k] = 0;
             lcd_msg_P(PSTR("  Trial version"), NULL);
@@ -1462,9 +1470,13 @@ static void power_limit_check(void) {
         }
         return;
     }
+#if LCD_BIG
     lcd_msg_P(PSTR("   DEVICE LOCKED"), PSTR(" Power-on limit end"));
     lcd_line_P(2, PSTR("  Remove the IC and"));
     lcd_line_P(3, PSTR("  reprogram it"));
+#else
+    lcd_msg_P(PSTR(" DEVICE LOCKED"), PSTR("Reprogram the IC"));
+#endif
     for (;;) {
         wdt_reset();
         audio_stop();
