@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>کاتالوگ فلزیاب پالسی فلزجو - فریمور v15.9</title>
+<style>
+@font-face{font-family:V;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Regular.ttf");}
+@font-face{font-family:V;font-weight:bold;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Bold.ttf");}
+@font-face{font-family:V;font-weight:900;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Black.ttf");}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:V,sans-serif;color:#1d1d1d;font-size:10.8pt;line-height:1.7}
+.page{width:210mm;height:297mm;padding:14mm 14mm 12mm;position:relative;page-break-after:always;overflow:hidden}
+.ltr{direction:ltr;unicode-bidi:embed}
+/* cover */
+.cover{background:radial-gradient(ellipse at 50% 30%,#1c3a52 0%,#0a1824 70%);color:#fff;text-align:center;padding-top:20mm}
+.cover .brand{font-size:44pt;font-weight:900;letter-spacing:1px;margin:0;color:#f5c542}
+.cover .sub{font-size:17pt;margin:2mm 0 0}
+.cover .ver{display:inline-block;margin-top:5mm;padding:1.5mm 7mm;border:1.5px solid #f5c542;border-radius:20px;color:#f5c542;font-size:13pt}
+.cover .hero{margin:14mm auto 8mm;width:150mm;border-radius:6px;box-shadow:0 0 30px rgba(245,197,66,.35)}
+.cover .tag{font-size:15pt;font-weight:bold;margin:4mm 0}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:3mm;margin:8mm 10mm 0}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:5mm;padding:1.5mm 5mm;font-size:11pt}
+.cover .foot{position:absolute;bottom:12mm;left:0;right:0;font-size:10pt;color:#9fb3c4}
+/* headings */
+h2{font-size:19pt;font-weight:900;color:#0b3b57;margin:0 0 1mm}
+h2 small{font-size:11pt;font-weight:normal;color:#7a8a96;margin-right:3mm}
+.bar{height:3px;width:40mm;background:#f5c542;margin-bottom:6mm}
+h3{font-size:12.5pt;color:#0b3b57;margin:0 0 1mm}
+/* cards */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:4.5mm}
+.card{border:1px solid #d6e0e7;border-radius:3mm;padding:4mm 5mm;background:#f8fbfd;border-top:3px solid #0b3b57}
+.card.gold{border-top-color:#e0a800;background:#fffbef}
+.card p{margin:0;font-size:10.2pt}
+.ic{display:inline-block;width:8mm;height:8mm;border-radius:50%;background:#0b3b57;color:#f5c542;text-align:center;line-height:8mm;font-weight:900;margin-left:2mm;font-size:11pt}
+.card.gold .ic{background:#e0a800;color:#fff}
+/* flow */
+.flow{display:flex;gap:2mm;align-items:stretch;margin:4mm 0 6mm}
+.step{flex:1;background:#0b3b57;color:#fff;border-radius:2.5mm;padding:3mm;text-align:center;font-size:9.6pt;line-height:1.5}
+.step b{display:block;color:#f5c542;font-size:10.5pt;margin-bottom:1mm}
+.arrow{align-self:center;color:#e0a800;font-size:16pt;font-weight:900}
+.fig{text-align:center;font-size:9.3pt;color:#444}
+.fig img{width:100%;border-radius:2mm;display:block;margin-bottom:1mm}
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:4mm 6mm}
+.ann{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 6mm;font-size:9.8pt;margin-top:3mm}
+.ann div{border-right:3px solid #e0a800;padding-right:2.5mm}
+table{border-collapse:collapse;width:100%;font-size:9.8pt}
+th,td{border:1px solid #cfdae2;padding:1.6mm 2.5mm;text-align:right;vertical-align:top}
+th{background:#0b3b57;color:#fff}
+tr:nth-child(even) td{background:#f3f7fa}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+ol{margin:0;padding-right:5mm}
+ol li{margin-bottom:1.5mm}
+.ver2{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:4mm}
+.vbox{border-radius:3mm;padding:4mm 5mm;color:#fff}
+.vbox h3{color:#fff;font-size:14pt}
+.full{background:linear-gradient(135deg,#0b3b57,#1e6a8f)}
+.demo{background:linear-gradient(135deg,#7a5200,#c58a00)}
+.pn{position:absolute;bottom:7mm;left:14mm;font-size:9pt;color:#8a99a5}
+.note{font-size:8.8pt;color:#667;margin-top:3mm}
+</style></head><body>
+
+<!-- 1 cover -->
+<div class="page cover">
+<div class="brand">فلزجو</div>
+<div class="sub">فلزیاب پالسی (PI) طرح مهندس حمید</div>
+<div class="ver ltr">Firmware v15.9 · LCD 20×4</div>
+<img class="hero" src="s_gold.png">
+<div class="tag">طلا را بشناس، بقیه را نادیده بگیر</div>
+<div class="chips">
+<span class="chip">Gold Sense</span><span class="chip">Gold Cal ۵ نمونه</span><span class="chip">Auto هوشمند ۵ ثانیه‌ای</span>
+<span class="chip">Depth Cal دو نقطه‌ای</span><span class="chip">Hot Soil</span><span class="chip">Void Search</span><span class="chip">Not Sense</span>
+</div>
+<div class="foot">میکروکنترلر ATmega328P · کریستال 20MHz · باتری 18.5V</div>
+</div>
+
+<!-- 2 features -->
+<div class="page">
+<h2>امکانات کلیدی <small>v15.9</small></h2><div class="bar"></div>
+<div class="cards">
+<div class="card gold"><h3><span class="ic">G</span>Gold Sense</h3><p>سه حالت <b>OFF / ON / ALL</b>. در حالت ON فقط طلا صدا می‌دهد و آهن، سکه و فلزات دیگر بی‌صدا می‌شوند. وقتی طلا شناخته شود، عبارت <b class="ltr">[GOLD]</b> وسط سطر اول نمایش داده می‌شود.</p></div>
+<div class="card gold"><h3><span class="ic">♪</span>Audio Gold</h3><p>صدای لرزان و مخصوص برای طلا، تا بدون نگاه کردن به صفحه هم طلا را از بقیه فلزات تشخیص دهید. صدای آهن، غیرآهنی و حفره همیشه از هم جداست.</p></div>
+<div class="card gold"><h3><span class="ic">5</span>Gold Cal با ۵ نمونه</h3><p>تا ۵ نمونه طلای واقعی را به دستگاه معرفی کنید (مثلاً انگشتر، سکه طلا، ورقه و قطعه ریز). دستگاه منحنی افت هر نمونه را ذخیره می‌کند و طلای مشابه را دقیق‌تر می‌شناسد. نمونه ضعیف یا نامعتبر با پیام علت رد می‌شود.</p></div>
+<div class="card"><h3><span class="ic">A</span>Auto هوشمند</h3><p>با یک گزینه، کویل ۵ ثانیه روی خاک بالا و پایین برده می‌شود. دستگاه بر اساس کویل متصل و خاک منطقه این‌ها را تنظیم می‌کند: Frequency، Pulse Width، Delay، Ground، Speed، Soil Type، Hot Soil، حساسیت و حذف خاک.</p></div>
+<div class="card"><h3><span class="ic">▼</span>Depth Cal دو نقطه‌ای</h3><p>هدف یک بار در ۱۰ و یک بار در ۲۰ سانتی‌متر سنجیده می‌شود. رابطه عمق برای همان کویل حساب می‌شود و میتر مثلثی عمق و عدد cm دقیق‌تر می‌شوند.</p></div>
+<div class="card"><h3><span class="ic">H</span>Hot Soil و Soil Type</h3><p>حذف سیگنال خاک پخته، قرمز و کانی‌دار از روی شکل منحنی افت. پیش‌تنظیم برای خاک <b>خیس</b>، <b>معمولی</b> و <b>سنگی و صخره‌ای</b>.</p></div>
+<div class="card"><h3><span class="ic">◻</span>Void Search</h3><p>شناسایی حفره و فضای خالی زیر زمین با صدای بم جدا و نمایش مربع‌های توخالی روی میتر.</p></div>
+<div class="card"><h3><span class="ic">✕</span>Not Sense</h3><p>تا ۴ هدف مزاحم تکراری (مثل درپوش، فویل یا میخ) را ثبت کنید تا دستگاه دیگر برای آن‌ها صدا ندهد. با Clear NS لیست پاک می‌شود.</p></div>
+<div class="card"><h3><span class="ic">V</span>مراقبت از باتری</h3><p>ولتاژ باتری همیشه گوشه صفحه دیده می‌شود. زیر <b class="ltr">15.0V</b> پیام LOW BATTERY و بوق هشدار فعال می‌شود تا باتری لیتیوم ۵ سلولی آسیب نبیند.</p></div>
+<div class="card"><h3><span class="ic">≡</span>منوی یکپارچه</h3><p>۲۰ گزینه در یک منو، بدون منوی پیشرفته جدا. هر گزینه‌ای که Auto تنظیم کرده باشد با حرف <b>A</b> علامت می‌خورد.</p></div>
+</div>
+<div class="pn">۲</div>
+</div>
+
+<!-- 3 how it works -->
+<div class="page">
+<h2>نحوه عملکرد <small>فناوری پالس القایی</small></h2><div class="bar"></div>
+<p>فلزجو یک فلزیاب <b>پالسی (Pulse Induction)</b> است. در هر ثانیه صدها پالس جریان قوی به کویل فرستاده می‌شود. وقتی پالس قطع شود، هر فلزی که زیر کویل باشد برای مدت کوتاهی جریان گردابی نگه می‌دارد و افت ولتاژ کویل را کندتر می‌کند. دستگاه همین افت را می‌سنجد.</p>
+<svg viewBox="0 0 600 190" width="100%" style="margin:2mm 0">
+<rect x="0" y="0" width="600" height="190" fill="#f3f7fa" rx="8"/>
+<line x1="40" y1="160" x2="580" y2="160" stroke="#555"/><line x1="40" y1="20" x2="40" y2="160" stroke="#555"/>
+<text x="575" y="178" font-size="12" text-anchor="end" fill="#555" font-family="V">زمان</text>
+<polyline points="50,160 50,40 150,40 150,160" fill="#cfe1ec" stroke="#0b3b57" stroke-width="2"/>
+<text x="100" y="32" font-size="12" text-anchor="middle" fill="#0b3b57" font-family="V">پالس TX</text>
+<path d="M152,160 C165,60 175,60 180,150 C190,158 230,159 580,160" fill="none" stroke="#8a99a5" stroke-width="2"/>
+<path d="M152,160 C165,60 175,60 185,120 C215,145 300,152 580,158" fill="none" stroke="#e0a800" stroke-width="3"/>
+<rect x="190" y="60" width="150" height="100" fill="#e0a800" opacity=".12"/>
+<text x="265" y="78" font-size="12" text-anchor="middle" fill="#7a5200" font-family="V">نمونه‌برداری ۴۰ نقطه‌ای</text>
+<line x1="185" y1="60" x2="185" y2="160" stroke="#c62828" stroke-dasharray="4 3"/>
+<text x="185" y="54" font-size="11" text-anchor="middle" fill="#c62828" font-family="V">Delay</text>
+<text x="420" y="135" font-size="12" fill="#7a5200" font-family="V">با فلز: افت کندتر</text>
+<text x="420" y="175" font-size="12" fill="#666" font-family="V">بدون فلز</text>
+</svg>
+<div class="flow">
+<div class="step"><b>۱. پالس</b>جریان قوی با Pulse Width قابل تنظیم (100 تا 500µs)</div><div class="arrow">‹</div>
+<div class="step"><b>۲. Delay</b>صبر کوتاه تا ولتاژ برگشتی کویل خاموش شود</div><div class="arrow">‹</div>
+<div class="step"><b>۳. نمونه‌برداری</b>۴۰ نقطه از منحنی افت با گام‌های بسیار ریز</div><div class="arrow">‹</div>
+<div class="step"><b>۴. تحلیل</b>محاسبه ثابت زمانی افت (τ)، قدرت سیگنال، ID و شاخص آهن</div><div class="arrow">‹</div>
+<div class="step"><b>۵. تصمیم</b>طلا، غیرآهنی، آهن، حفره یا خاک، و پخش صدا</div>
+</div>
+<div class="cols">
+<div><h3>چرا طلا شناخته می‌شود؟</h3><p>هر فلز منحنی افت مخصوص خودش را دارد. طلا و فلزات کوچک سریع افت می‌کنند، سکه و قطعات بزرگ غیرآهنی آهسته‌تر، و آهن رفتار مغناطیسی جدایی دارد. فلزجو شکل کامل منحنی را بررسی می‌کند، نه فقط یک نقطه. برای همین می‌تواند ID دقیق بدهد و با Gold Cal، طلای همان منطقه را یاد بگیرد.</p></div>
+<div><h3>خاک چطور حذف می‌شود؟</h3><p>خاک کانی‌دار سیگنالی شبیه هدف ضعیف می‌سازد. Auto «اثر انگشت» خاک منطقه را یاد می‌گیرد. Ground و Hot Soil سیگنال خاک را از هدف واقعی جدا می‌کنند. بالانس خودکار هم تغییرات آرام دما و خاک را دنبال می‌کند.</p></div>
+</div>
+<div class="pn">۳</div>
+</div>
+
+<!-- 4 screen -->
+<div class="page">
+<h2>صفحه نمایش حرفه‌ای <small>LCD 20×4</small></h2><div class="bar"></div>
+<div class="fig" style="width:130mm;margin:0 auto"><img src="s_gold.png">Gold Sense روشن و هدف طلا</div>
+<div class="ann">
+<div><b>سطر اول، وسط:</b> عبارت [GOLD]، فقط در Gold Sense=ON</div>
+<div><b>سطر اول، راست:</b> ID هدف</div>
+<div><b>سمت چپ:</b> مثلث عمق؛ نوک بالا و قاعده پایین. هرچه هدف عمیق‌تر باشد، بیشتر پر می‌شود</div>
+<div><b>سطر دوم:</b> مقیاس Fe تا GOLD با نشانگر نوع فلز</div>
+<div><b>سطر سوم:</b> میتر قدرت سیگنال، و عدد قدرت روبروی آن</div>
+<div><b>سطر چهارم:</b> عمق به cm، شمارنده هدف و ولتاژ باتری</div>
+</div>
+<div class="screens" style="margin-top:6mm">
+<div class="fig"><img src="s_coin_on.png">Gold Sense=ON: سکه بی‌صداست</div>
+<div class="fig"><img src="s_coin10.png">سکه در ۱۰cm بعد از Depth Cal</div>
+<div class="fig"><img src="s_void.png">شناسایی حفره (Void)</div>
+<div class="fig"><img src="s_lowbat.png">هشدار باتری زیر 15.0V</div>
+</div>
+<p class="note">تصاویر از شبیه‌ساز نمایشگر با همین فریمور گرفته شده‌اند.</p>
+<div class="pn">۴</div>
+</div>
+
+<!-- 5 quick start + menu -->
+<div class="page">
+<h2>شروع سریع و منو</h2><div class="bar"></div>
+<div class="cols">
+<div>
+<h3>در ۴ قدم آماده جستجو</h3>
+<ol>
+<li>کویل را وصل کنید و دستگاه را دور از فلز روشن کنید.</li>
+<li>در منو، <b>Auto</b> را روی ON بگذارید و کویل را ۵ ثانیه روی خاک بالا و پایین ببرید.</li>
+<li>در <b>Gold Cal</b> چند نمونه طلای واقعی معرفی کنید و <b>Gold Sense</b> را روی ON بگذارید.</li>
+<li>برای عمق دقیق، یک بار <b>Depth Cal</b> را با هدف در ۱۰ و ۲۰ سانتی‌متر اجرا کنید.</li>
+</ol>
+<div class="screens" style="grid-template-columns:1fr;margin-top:4mm;gap:3mm">
+<div class="fig"><img src="a_res.png">نتیجه Auto: نوع خاک و تنظیمات انتخاب‌شده</div>
+<div class="fig"><img src="m_gcal1.png">Gold Cal: نمونه اول از ۵ ذخیره شد</div>
+</div>
+</div>
+<div>
+<h3>منوی یکپارچه ۲۰ گزینه‌ای</h3>
+<table>
+<tr><th>#</th><th>گزینه</th><th>#</th><th>گزینه</th></tr>
+<tr><td>1</td><td class="ltr">Auto</td><td>11</td><td class="ltr">Gold Cal</td></tr>
+<tr><td>2</td><td class="ltr">Frequency</td><td>12</td><td class="ltr">Not Sense</td></tr>
+<tr><td>3</td><td class="ltr">Pulse Width</td><td>13</td><td class="ltr">Clear NS</td></tr>
+<tr><td>4</td><td class="ltr">Delay</td><td>14</td><td class="ltr">Void Search</td></tr>
+<tr><td>5</td><td class="ltr">Ground</td><td>15</td><td class="ltr">Tone</td></tr>
+<tr><td>6</td><td class="ltr">Speed</td><td>16</td><td class="ltr">Volume</td></tr>
+<tr><td>7</td><td class="ltr">Soil Type</td><td>17</td><td class="ltr">Depth Cal</td></tr>
+<tr><td>8</td><td class="ltr">Hot Soil</td><td>18</td><td class="ltr">BackLight</td></tr>
+<tr><td>9</td><td class="ltr">Gold Sense</td><td>19</td><td class="ltr">Contrast</td></tr>
+<tr><td>10</td><td class="ltr">Audio Gold</td><td>20</td><td class="ltr">Factory Reset</td></tr>
+</table>
+<div class="fig" style="margin-top:4mm"><img src="m_p1.png">منو: Auto روشن و تنظیم خودکار (A)</div>
+</div>
+</div>
+<div class="pn">۵</div>
+</div>
+
+<!-- 6 specs + versions -->
+<div class="page">
+<h2>مشخصات فنی</h2><div class="bar"></div>
+<table>
+<tr><th style="width:38%">مشخصه</th><th>مقدار</th></tr>
+<tr><td>نوع دستگاه</td><td>فلزیاب پالسی (PI) با تحلیل کامل منحنی افت</td></tr>
+<tr><td>پردازنده</td><td class="ltr" style="text-align:right">ATmega328P @ 20MHz</td></tr>
+<tr><td>نمایشگر</td><td>LCD کاراکتری 20×4 با نور پس‌زمینه و کنتراست قابل تنظیم</td></tr>
+<tr><td>Frequency</td><td>قابل تنظیم، پیش‌فرض 200 پالس در ثانیه</td></tr>
+<tr><td>Pulse Width</td><td>100 تا 500 میکروثانیه، پیش‌فرض 150</td></tr>
+<tr><td>Delay</td><td>0 تا 250 میکروثانیه</td></tr>
+<tr><td>نمونه‌برداری</td><td>۴۰ نقطه روی منحنی افت در هر چرخه</td></tr>
+<tr><td>شناسایی هدف</td><td>ID عددی، طلا، غیرآهنی، آهن، حفره و خاک</td></tr>
+<tr><td>حافظه کالیبره</td><td>۵ مدل طلا، ۴ هدف Not Sense، مدل خاک و کالیبره عمق دو نقطه‌ای</td></tr>
+<tr><td>باتری</td><td>18.5V (لیتیوم ۵ سلولی)، هشدار زیر 15.0V</td></tr>
+<tr><td>صفحه کلید</td><td>۵ کلید: OK، UP، DOWN، LEFT، RIGHT</td></tr>
+<tr><td>برد</td><td>FLEZJOO5</td></tr>
+</table>
+<h2 style="margin-top:9mm">دو نسخه فریمور</h2><div class="bar"></div>
+<div class="ver2">
+<div class="vbox full"><h3>Full</h3><p>نسخه کامل، بدون هیچ محدودیتی. برای فروش نهایی دستگاه.</p></div>
+<div class="vbox demo"><h3>Demo300</h3><p>نسخه آزمایشی برای نمایش و امتحان. بعد از ۳۰۰ بار روشن‌شدن قفل می‌شود و فقط با پروگرام دوباره آی‌سی باز می‌شود. در ۲۰ بار آخر، تعداد باقی‌مانده هنگام روشن‌شدن نمایش داده می‌شود.</p></div>
+</div>
+<div class="fig" style="width:72mm;margin:4mm auto 0"><img src="lock_b3.png">پیام قفل نسخه Demo300</div>
+<div style="position:absolute;bottom:10mm;left:14mm;right:14mm;text-align:center;background:#0b3b57;color:#fff;border-radius:3mm;padding:4mm;font-size:13pt"><b style="color:#f5c542">فلزجو</b> · فلزیاب پالسی طرح مهندس حمید · فریمور <span class="ltr">v15.9</span></div>
+</div>
+</body></html>
