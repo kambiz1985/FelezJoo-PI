@@ -70,7 +70,7 @@
 #undef LCD_ROWS
 #define LCD_ROWS 4
 
-/* قفل نسخه آزمایشی: POWER_LIMIT=300 => بعد از 300 بار روشن شدن قفل می‌شود (0 = بدون قفل).
+/* قفل نسخه آزمایشی: POWER_LIMIT=100 => بعد از 100 بار روشن شدن قفل می‌شود (0 = بدون قفل، نسخه Full).
  * شمارنده در EEPROM است؛ Factory Reset آن را پاک نمی‌کند، فقط Chip Erase پروگرامر (فیوز EESAVE خاموش). */
 #ifndef POWER_LIMIT
 #define POWER_LIMIT 0
