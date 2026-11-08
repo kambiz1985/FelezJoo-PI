@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>کاتالوگ و راهنمای اپراتور فلزجو - فریمور v16.2</title>
+<style>
+@font-face{font-family:V;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Regular.ttf");}
+@font-face{font-family:V;font-weight:bold;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Bold.ttf");}
+@font-face{font-family:V;font-weight:900;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Black.ttf");}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:V,sans-serif;color:#1d1d1d;font-size:10.8pt;line-height:1.7}
+.page{width:210mm;height:297mm;padding:14mm 14mm 12mm;position:relative;page-break-after:always;overflow:hidden}
+.ltr{direction:ltr;unicode-bidi:embed}
+/* cover */
+.cover{background:radial-gradient(ellipse at 50% 30%,#1c3a52 0%,#0a1824 70%);color:#fff;text-align:center;padding-top:20mm}
+.cover .brand{font-size:44pt;font-weight:900;letter-spacing:1px;margin:0;color:#f5c542}
+.cover .sub{font-size:17pt;margin:2mm 0 0}
+.cover .ver{display:inline-block;margin-top:5mm;padding:1.5mm 7mm;border:1.5px solid #f5c542;border-radius:20px;color:#f5c542;font-size:13pt}
+.cover .hero{margin:14mm auto 8mm;width:150mm;border-radius:6px;box-shadow:0 0 30px rgba(245,197,66,.35)}
+.cover .tag{font-size:15pt;font-weight:bold;margin:4mm 0}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:3mm;margin:8mm 10mm 0}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:5mm;padding:1.5mm 5mm;font-size:11pt}
+.cover .foot{position:absolute;bottom:12mm;left:0;right:0;font-size:10pt;color:#9fb3c4}
+/* headings */
+h2{font-size:19pt;font-weight:900;color:#0b3b57;margin:0 0 1mm}
+h2 small{font-size:11pt;font-weight:normal;color:#7a8a96;margin-right:3mm}
+.bar{height:3px;width:40mm;background:#f5c542;margin-bottom:6mm}
+h3{font-size:12.5pt;color:#0b3b57;margin:0 0 1mm}
+/* cards */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:4.5mm}
+.card{border:1px solid #d6e0e7;border-radius:3mm;padding:4mm 5mm;background:#f8fbfd;border-top:3px solid #0b3b57}
+.card.gold{border-top-color:#e0a800;background:#fffbef}
+.card p{margin:0;font-size:10.2pt}
+.ic{display:inline-block;width:8mm;height:8mm;border-radius:50%;background:#0b3b57;color:#f5c542;text-align:center;line-height:8mm;font-weight:900;margin-left:2mm;font-size:11pt}
+.card.gold .ic{background:#e0a800;color:#fff}
+/* flow */
+.flow{display:flex;gap:2mm;align-items:stretch;margin:4mm 0 6mm}
+.step{flex:1;background:#0b3b57;color:#fff;border-radius:2.5mm;padding:3mm;text-align:center;font-size:9.6pt;line-height:1.5}
+.step b{display:block;color:#f5c542;font-size:10.5pt;margin-bottom:1mm}
+.arrow{align-self:center;color:#e0a800;font-size:16pt;font-weight:900}
+.fig{text-align:center;font-size:9.3pt;color:#444}
+.fig img{width:100%;border-radius:2mm;display:block;margin-bottom:1mm}
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:4mm 6mm}
+.ann{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 6mm;font-size:9.8pt;margin-top:3mm}
+.ann div{border-right:3px solid #e0a800;padding-right:2.5mm}
+table{border-collapse:collapse;width:100%;font-size:9.8pt}
+th,td{border:1px solid #cfdae2;padding:1.6mm 2.5mm;text-align:right;vertical-align:top}
+th{background:#0b3b57;color:#fff}
+tr:nth-child(even) td{background:#f3f7fa}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+ol{margin:0;padding-right:5mm}
+ol li{margin-bottom:1.5mm}
+.ver2{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:4mm}
+.vbox{border-radius:3mm;padding:4mm 5mm;color:#fff}
+.vbox h3{color:#fff;font-size:14pt}
+.full{background:linear-gradient(135deg,#0b3b57,#1e6a8f)}
+.demo{background:linear-gradient(135deg,#7a5200,#c58a00)}
+.pn{position:absolute;bottom:7mm;left:14mm;font-size:9pt;color:#8a99a5}
+.note{font-size:8.8pt;color:#667;margin-top:3mm}
+.keys{display:flex;gap:6mm;align-items:center}
+.op{counter-reset:s}.op li{margin-bottom:2mm}
+.warn{border:1px solid #e0a800;background:#fffbef;border-radius:3mm;padding:3mm 5mm;font-size:9.8pt;margin-top:4mm}
+.small td,.small th{padding:1.1mm 2mm;font-size:9pt}
+</style></head><body>
+<!-- 1 cover -->
+<div class="page cover">
+<div class="brand">فلزجو</div>
+<div class="sub">فلزیاب پالسی (PI) طرح مهندس حمید</div>
+<div class="ver ltr">Firmware v16.2 · FLEZJOO5 · LCD 20×4</div>
+<img class="hero" src="t_coin.png">
+<div class="tag">دو پالس، یک تصمیم دقیق‌تر</div>
+<div class="chips">
+<span class="chip">Multi Freq</span><span class="chip">Iron Gate 0..30</span><span class="chip">بالانس پایدار</span>
+<span class="chip">Delay Auto</span><span class="chip">Gold Sense</span><span class="chip">Gold Cal ۵ نمونه</span>
+<span class="chip">Not Sense + NS List</span><span class="chip">Depth Cal</span><span class="chip">صدای تایمر سخت‌افزاری</span>
+</div>
+<div class="foot">میکروکنترلر ATmega328P · کریستال 20MHz · باتری 18.5V · برد FLEZJOO5</div>
+</div>
+
+<!-- 2 features -->
+<div class="page">
+<h2>امکانات کلیدی <small>v16.2</small></h2><div class="bar"></div>
+<div class="cards">
+<div class="card gold"><h3><span class="ic">M</span>Multi Freq (فقط Full)</h3><p>با یک کلید روشن یا خاموش می‌شود. در حالت ON دستگاه یک‌درمیان <b>پالس بلند</b> و <b>پالس کوتاه</b> می‌فرستد. هر پالس Delay، بالانس و فیلتر جدا دارد و سیگنال قوی‌تر انتخاب می‌شود.</p></div>
+<div class="card gold"><h3><span class="ic">Fe</span>Iron Gate 0..30</h3><p>میزان حذف آهن را از 0 (همه فلزها صدا می‌دهند) تا 30 (بیشترین حذف آهن) دقیق تنظیم کنید. Soil Type دیگر آن را تغییر نمی‌دهد.</p></div>
+<div class="card"><h3><span class="ic">B</span>بالانس پایدار</h3><p>هر مرحله Auto Delay میانگین چند نمونه است و تا ۳ بار تکرار می‌شود. خطای کاذب Coil Error حذف شد. اگر سیگنال ناپایدار باشد، پیام Signal unstable می‌آید و Delay قبلی حفظ می‌شود.</p></div>
+<div class="card"><h3><span class="ic">D</span>Delay Auto</h3><p>مقدار 0 یعنی Auto. دستگاه کوتاه‌ترین Delay پایدار را از روی همان کویل اندازه می‌گیرد، مثلاً <span class="ltr">Auto22</span>.</p></div>
+<div class="card gold"><h3><span class="ic">G</span>Gold Sense و Gold Cal</h3><p>سه حالت OFF / ON / ALL. با Gold Cal تا ۵ نمونه طلای همان منطقه را به دستگاه یاد بدهید.</p></div>
+<div class="card"><h3><span class="ic">N</span>Not Sense و NS List</h3><p>تا ۴ هدف ناخواسته (فویل، میخ، درب نوشابه) را معرفی کنید. در NS List هرکدام را جداگانه ببینید و حذف کنید.</p></div>
+<div class="card"><h3><span class="ic">S</span>خاک و Hot Soil</h3><p>Auto در ۵ ثانیه خاک منطقه را یاد می‌گیرد. Ground، Soil Type و Hot Soil سیگنال خاک کانی‌دار و سنگ داغ را حذف می‌کنند.</p></div>
+<div class="card"><h3><span class="ic">♪</span>صدای شفاف</h3><p>موج صدا با تایمر سخت‌افزاری ساخته می‌شود و دوره آن ثابت است. Audio Mode: Normal، Gold SP یا Silent.</p></div>
+<div class="card"><h3><span class="ic">cm</span>Depth Cal دونقطه‌ای</h3><p>کالیبره عمق در ۱۰ و ۲۰ سانتی‌متر با هدف دلخواه. عمق تخمینی روی صفحه به cm نمایش داده می‌شود.</p></div>
+<div class="card"><h3><span class="ic">P</span>Pinpoint</h3><p>با نگه داشتن کلید DOWN، دستگاه به حالت مکان‌یابی دقیق می‌رود تا مرکز هدف را پیدا کنید.</p></div>
+</div>
+<div class="pn">۲</div>
+</div>
+
+<!-- 3 how it works -->
+<div class="page">
+<h2>نحوه عملکرد <small>پالس القایی و Multi Freq</small></h2><div class="bar"></div>
+<p>در هر ثانیه صدها پالس جریان قوی به کویل فرستاده می‌شود. وقتی پالس قطع شود، فلزِ زیر کویل جریان گردابی نگه می‌دارد و افت ولتاژ کویل را کندتر می‌کند. دستگاه بعد از Delay، ۴۰ نقطه از این منحنی افت را می‌سنجد.</p>
+<svg viewBox="0 0 600 200" width="100%" style="margin:1mm 0">
+<rect x="0" y="0" width="600" height="200" fill="#f3f7fa" rx="8"/>
+<line x1="30" y1="170" x2="585" y2="170" stroke="#555"/>
+<text x="580" y="190" font-size="12" text-anchor="end" fill="#555" font-family="V">زمان</text>
+<polyline points="40,170 40,50 160,50 160,170" fill="#cfe1ec" stroke="#0b3b57" stroke-width="2"/>
+<text x="100" y="42" font-size="12" text-anchor="middle" fill="#0b3b57" font-family="V">پالس بلند</text>
+<path d="M162,170 C175,90 185,95 200,150 C230,165 260,168 290,169" fill="none" stroke="#e0a800" stroke-width="3"/>
+<line x1="195" y1="80" x2="195" y2="170" stroke="#c62828" stroke-dasharray="4 3"/>
+<text x="195" y="74" font-size="11" text-anchor="middle" fill="#c62828" font-family="V">Delay</text>
+<polyline points="320,170 320,90 360,90 360,170" fill="#fde9b5" stroke="#b07800" stroke-width="2"/>
+<text x="340" y="82" font-size="12" text-anchor="middle" fill="#7a5200" font-family="V">پالس کوتاه</text>
+<path d="M362,170 C370,110 378,115 388,160 C400,168 420,169 450,170" fill="none" stroke="#e0a800" stroke-width="3"/>
+<line x1="384" y1="100" x2="384" y2="170" stroke="#c62828" stroke-dasharray="4 3"/>
+<text x="420" y="112" font-size="11" text-anchor="middle" fill="#c62828" font-family="V">Delay کوتاه</text>
+<text x="520" y="120" font-size="12" text-anchor="middle" fill="#0b3b57" font-family="V">تکرار یک‌درمیان</text>
+<text x="520" y="138" font-size="12" text-anchor="middle" fill="#0b3b57" font-family="V">بلند، کوتاه، بلند، ...</text>
+</svg>
+<div class="flow">
+<div class="step"><b>۱. پالس</b>بلند (Pulse Width) و در Multi Freq، کوتاه (یک‌سوم آن)</div><div class="arrow">‹</div>
+<div class="step"><b>۲. Delay</b>برای هر پالس جداگانه با Auto Delay</div><div class="arrow">‹</div>
+<div class="step"><b>۳. نمونه‌برداری</b>۴۰ نقطه از منحنی افت</div><div class="arrow">‹</div>
+<div class="step"><b>۴. دو کانال</b>بالانس، فیلتر و نویز جدا برای هر پالس</div><div class="arrow">‹</div>
+<div class="step"><b>۵. تصمیم</b>سیگنال قوی‌تر، ID، آهن یا طلا و پخش صدا</div>
+</div>
+<div class="cols">
+<div><h3>چرا دو پالس؟</h3><p>پالس بلند میدان قوی‌تری می‌سازد و برای هدف‌های بزرگ و عمیق مناسب است. پالس کوتاه زودتر خاموش می‌شود و Delay کوتاه‌تری دارد، پس طلای ریز و فلزهایی را که سریع افت می‌کنند بهتر می‌بیند. دستگاه برای هر هدف کانالی را انتخاب می‌کند که سیگنال قوی‌تری نسبت به نویز خودش دارد.</p></div>
+<div><h3>نتیجه در شبیه‌ساز</h3>
+<table class="small"><tr><th>هدف (مدل شبیه‌ساز)</th><th>OFF</th><th>ON</th></tr>
+<tr><td>طلای ریز، سیگنال ضعیف</td><td>بی‌صدا</td><td>صدا داد</td></tr>
+<tr><td>هدف بزرگ، سیگنال ضعیف</td><td>بی‌صدا</td><td>صدا داد</td></tr>
+<tr><td>بدون هدف، ۵ ثانیه</td><td>—</td><td>بدون صدای کاذب</td></tr></table>
+<p class="note">این نتایج از شبیه‌ساز (simavr) با مدل ساده کویل و هدف است. افزایش عمق واقعی فقط با تست میدانی روی برد، کویل و خاک واقعی تأیید می‌شود.</p></div>
+</div>
+<div class="pn">۳</div>
+</div>
+
+<!-- 4 screen -->
+<div class="page">
+<h2>صفحه نمایش <small>LCD 20×4</small></h2><div class="bar"></div>
+<div class="fig" style="width:130mm;margin:0 auto"><img src="t_coin.png">هدف غیرآهنی زیر کویل</div>
+<div class="ann">
+<div><b>سطر اول، راست:</b> ID هدف</div>
+<div><b>سمت چپ:</b> مثلث عمق؛ هرچه هدف عمیق‌تر باشد، بیشتر پر می‌شود</div>
+<div><b>سطر دوم:</b> مقیاس Fe تا GOLD با نشانگر ^ نوع فلز</div>
+<div><b>سطر سوم:</b> میتر قدرت سیگنال و عدد سنس</div>
+<div><b>سطر چهارم:</b> عمق به cm (علامت ? یعنی Depth Cal انجام نشده)، شمارنده هدف و ولتاژ باتری</div>
+<div><b>Gold Sense=ON:</b> فقط هدف‌های طلا صدا می‌دهند</div>
+</div>
+<div class="screens" style="margin-top:6mm">
+<div class="fig"><img src="t_iron.png">هدف آهنی: نشانگر سمت Fe</div>
+<div class="fig"><img src="idle.png">آماده جستجو</div>
+<div class="fig"><img src="m_mfon.png">منو: Multi Freq روشن</div>
+<div class="fig"><img src="m_iron.png">منو: Iron Gate</div>
+</div>
+<p class="note">تصاویر از شبیه‌ساز نمایشگر با همین فریمور v16.2 گرفته شده‌اند.</p>
+<div class="pn">۴</div>
+</div>
+
+<!-- 5 operator 1 -->
+<div class="page">
+<h2>روش کار اپراتور <small>۱. کلیدها، روشن کردن و بالانس</small></h2><div class="bar"></div>
+<div class="keys">
+<svg viewBox="0 0 220 200" width="62mm">
+<rect x="5" y="5" width="210" height="190" rx="14" fill="#0b3b57"/>
+<g font-family="V" font-size="13" text-anchor="middle">
+<circle cx="110" cy="45" r="24" fill="#f5c542"/><text x="110" y="50" fill="#0b3b57" font-weight="bold">UP</text>
+<circle cx="110" cy="155" r="24" fill="#f5c542"/><text x="110" y="160" fill="#0b3b57" font-weight="bold">DOWN</text>
+<circle cx="45" cy="100" r="24" fill="#f5c542"/><text x="45" y="105" fill="#0b3b57" font-weight="bold">LEFT</text>
+<circle cx="175" cy="100" r="24" fill="#f5c542"/><text x="175" y="105" fill="#0b3b57" font-weight="bold">RIGHT</text>
+<circle cx="110" cy="100" r="24" fill="#fff"/><text x="110" y="105" fill="#0b3b57" font-weight="bold">OK</text>
+</g></svg>
+<table class="small" style="flex:1">
+<tr><th>کلید</th><th>در صفحه جستجو</th><th>در منو</th></tr>
+<tr><td class="ltr">OK</td><td>ورود به منو</td><td>خروج و ذخیره خودکار</td></tr>
+<tr><td class="ltr">DOWN</td><td>زدن کوتاه: بالانس<br>نگه داشتن: Pinpoint</td><td>گزینه بعدی</td></tr>
+<tr><td class="ltr">UP</td><td>صفحه‌های اطلاعات فنی</td><td>گزینه قبلی</td></tr>
+<tr><td class="ltr">RIGHT</td><td>افزایش حساسیت</td><td>افزایش مقدار یا اجرای گزینه</td></tr>
+<tr><td class="ltr">LEFT</td><td>کاهش حساسیت</td><td>کاهش مقدار</td></tr>
+</table></div>
+<h3 style="margin-top:5mm">روشن کردن و بالانس</h3>
+<div class="cols">
+<ol class="op">
+<li>کویل را وصل کنید و باتری (حدود 18.5V) را بزنید. دستگاه را روشن کنید.</li>
+<li>در صفحه اول، کنتراست را با LEFT/RIGHT تنظیم و OK بزنید.</li>
+<li>کویل را <b>حدود ۳۰ سانتی‌متر بالای زمین</b>، دور از فلز، موبایل و کابل برق نگه دارید.</li>
+<li>DOWN را کوتاه بزنید. پیام <span class="ltr">Auto Delay...</span> می‌آید و Delay و بالانس اندازه‌گیری می‌شوند.</li>
+<li>اگر <span class="ltr">Signal unstable</span> آمد، کویل را ثابت نگه دارید و دوباره DOWN بزنید.</li>
+<li>اگر <span class="ltr">Coil Error</span> آمد، اتصال کویل و سیم‌ها را بررسی کنید.</li>
+<li>برای خاک: Auto را ON کنید و کویل را ۵ ثانیه روی خاک بالا و پایین ببرید.</li>
+</ol>
+<div>
+<svg viewBox="0 0 260 210" width="100%">
+<rect x="0" y="0" width="260" height="210" rx="8" fill="#f3f7fa"/>
+<rect x="0" y="170" width="260" height="40" fill="#b78b5a"/>
+<line x1="150" y1="20" x2="120" y2="95" stroke="#555" stroke-width="5"/>
+<ellipse cx="115" cy="100" rx="55" ry="10" fill="none" stroke="#0b3b57" stroke-width="5"/>
+<line x1="200" y1="100" x2="200" y2="170" stroke="#c62828" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#c62828"/></marker></defs>
+<text x="232" y="140" font-size="13" text-anchor="middle" fill="#c62828" font-family="V">۳۰cm</text>
+<text x="130" y="195" font-size="12" fill="#fff" text-anchor="middle" font-family="V">زمین</text>
+<text x="115" y="135" font-size="12" fill="#0b3b57" text-anchor="middle" font-family="V">کویل ثابت در هوا</text>
+</svg>
+<div class="fig"><img src="bal1.png">بالانس در حال اجرا</div>
+</div></div>
+<div class="pn">۵</div>
+</div>
+
+<!-- 6 operator 2 -->
+<div class="page">
+<h2>روش کار اپراتور <small>۲. جستجو، مکان‌یابی و تنظیمات میدانی</small></h2><div class="bar"></div>
+<div class="cols">
+<div>
+<h3>حرکت درست کویل</h3>
+<svg viewBox="0 0 300 170" width="100%">
+<rect x="0" y="0" width="300" height="170" rx="8" fill="#f3f7fa"/>
+<rect x="0" y="120" width="300" height="50" fill="#b78b5a"/>
+<path d="M40,105 Q150,95 260,105" fill="none" stroke="#e0a800" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#b)" marker-start="url(#b)"/>
+<defs><marker id="b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#e0a800"/></marker></defs>
+<ellipse cx="150" cy="110" rx="40" ry="7" fill="none" stroke="#0b3b57" stroke-width="4"/>
+<line x1="192" y1="110" x2="192" y2="120" stroke="#c62828" stroke-width="2"/>
+<text x="225" y="116" font-size="11" text-anchor="middle" fill="#c62828" font-family="V">۲ تا ۵cm</text>
+<text x="150" y="80" font-size="12" text-anchor="middle" fill="#0b3b57" font-family="V">موازی زمین، آهسته و یکنواخت</text>
+<circle cx="200" cy="150" r="6" fill="#f5c542"/><text x="230" y="154" font-size="11" text-anchor="middle" fill="#fff" font-family="V">هدف</text>
+</svg>
+<ol class="op">
+<li>کویل را موازی زمین و ۲ تا ۵ سانتی‌متر بالای آن، به چپ و راست حرکت دهید.</li>
+<li>هر رفت‌وبرگشت حدود ۱ ثانیه باشد و هر بار نصف کویل جلو بروید تا جایی جا نماند.</li>
+<li>در سرعت ثابت بمانید. حرکت تند یا ضربه به زمین سیگنال کاذب می‌سازد.</li>
+<li>بعد از هر ۱۰ تا ۱۵ دقیقه یا تغییر دما، DOWN را برای بالانس دوباره بزنید.</li>
+</ol>
+</div>
+<div>
+<h3>مکان‌یابی هدف (Pinpoint)</h3>
+<svg viewBox="0 0 300 150" width="100%">
+<rect x="0" y="0" width="300" height="150" rx="8" fill="#f3f7fa"/>
+<line x1="60" y1="75" x2="240" y2="75" stroke="#8a99a5" stroke-width="2"/><line x1="150" y1="15" x2="150" y2="135" stroke="#8a99a5" stroke-width="2"/>
+<circle cx="150" cy="75" r="14" fill="#f5c542" stroke="#7a5200"/>
+<text x="150" y="80" font-size="11" text-anchor="middle" fill="#7a5200" font-family="V">X</text>
+<text x="270" y="68" font-size="11" text-anchor="middle" fill="#0b3b57" font-family="V">چپ‌وراست</text>
+<text x="195" y="24" font-size="11" text-anchor="middle" fill="#0b3b57" font-family="V">جلو‌وعقب</text>
+<text x="240" y="125" font-size="11" text-anchor="middle" fill="#0b3b57" font-family="V">مرکز = بلندترین صدا</text>
+</svg>
+<ol class="op">
+<li>روی محل صدا، DOWN را بیش از ۰٫۶ ثانیه نگه دارید تا PINPOINT روی صفحه بیاید.</li>
+<li>کویل را آهسته به چپ‌وراست و سپس جلو‌وعقب ببرید. جایی که میتر بیشترین است، مرکز هدف است.</li>
+<li>ID، نوع فلز روی مقیاس Fe تا GOLD و عمق cm را بخوانید و بعد تصمیم به کندن بگیرید.</li>
+</ol>
+</div></div>
+<h3 style="margin-top:3mm">تنظیم Iron Gate</h3>
+<svg viewBox="0 0 600 70" width="100%">
+<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9aa8b3"/><stop offset="1" stop-color="#c62828"/></linearGradient></defs>
+<rect x="20" y="20" width="560" height="18" rx="9" fill="url(#g)"/>
+<g font-family="V" font-size="12" fill="#333" text-anchor="middle">
+<text x="20" y="58">0</text><text x="207" y="58">10</text><text x="393" y="58">20 (پیش‌فرض)</text><text x="580" y="58">30</text>
+<text x="80" y="14">همه فلزها صدا می‌دهند</text><text x="520" y="14">بیشترین حذف آهن</text></g>
+<polygon points="393,40 386,50 400,50" fill="#0b3b57"/>
+</svg>
+<div class="cols" style="margin-top:2mm">
+<div><p>در زمین پر از میخ و آهن‌پاره، Iron Gate را بالا ببرید (۲۲ تا ۳۰). اگر هدف غیرآهنی ضعیف بی‌صدا شد، یکی‌یکی پایین بیاورید. برای شنیدن همه فلزها، 0 بگذارید.</p></div>
+<div><p><b>Multi Freq:</b> در منو روی Multi Freq با RIGHT روشن یا خاموش کنید و OK بزنید. دستگاه هر دو پالس را خودکار بالانس می‌کند؛ کویل را در هوا نگه دارید. برای طلای ریز و خاک متوسط ON، و برای خاک بسیار شدید یا شلوغی الکتریکی اگر نویز زیاد بود، OFF را امتحان کنید.</p></div>
+</div>
+<div class="pn">۶</div>
+</div>
+
+<!-- 7 menu -->
+<div class="page">
+<h2>منوی کامل <small>۲۳ گزینه در Full، ۲۲ گزینه در Demo100</small></h2><div class="bar"></div>
+<table class="small">
+<tr><th>#</th><th>گزینه</th><th>مقدار</th><th>کاربرد</th></tr>
+<tr><td>1</td><td class="ltr">Auto</td><td class="ltr">ON / OFF</td><td>یادگیری خاک در ۵ ثانیه و تنظیم خودکار Frequency، Pulse Width، Ground و Speed</td></tr>
+<tr><td>2</td><td class="ltr">Frequency</td><td>تعداد پالس در ثانیه</td><td>بیشتر: واکنش سریع‌تر؛ کمتر: پایداری و عمق بیشتر</td></tr>
+<tr><td>3</td><td class="ltr">Pulse Width</td><td>µs</td><td>پهنای پالس اصلی؛ بلندتر برای هدف بزرگ و عمیق</td></tr>
+<tr><td>4</td><td class="ltr">Delay</td><td class="ltr">0=Auto / µs</td><td>فاصله پایان پالس تا نمونه‌برداری؛ Auto از روی کویل اندازه می‌گیرد</td></tr>
+<tr><td>5</td><td class="ltr">Ground</td><td>عدد</td><td>شدت حذف سیگنال خاک</td></tr>
+<tr><td>6</td><td class="ltr">Speed</td><td>عدد</td><td>سرعت ردیابی؛ با سرعت حرکت کویل هماهنگ کنید</td></tr>
+<tr><td>7</td><td class="ltr">Soil Type</td><td class="ltr">Wet / Norm / Rock</td><td>نوع خاک منطقه</td></tr>
+<tr><td>8</td><td class="ltr">Hot Soil</td><td class="ltr">ON / OFF</td><td>حذف سنگ داغ و خاک پخته از روی شکل منحنی افت</td></tr>
+<tr><td>9</td><td class="ltr">Multi Freq</td><td class="ltr">ON / OFF</td><td><b>فقط Full:</b> پالس بلند و کوتاه یک‌درمیان، با بالانس جدا</td></tr>
+<tr><td>10</td><td class="ltr">Integ.W</td><td>µs</td><td>پنجره جمع‌کردن سیگنال؛ بزرگ‌تر = عمق بیشتر، کوچک‌تر = طلای ریز</td></tr>
+<tr><td>11</td><td class="ltr">Iron Gate</td><td class="ltr">0..30</td><td>میزان حذف آهن؛ پیش‌فرض 20</td></tr>
+<tr><td>12</td><td class="ltr">Audio Mode</td><td class="ltr">Normal / Gold SP / Silent</td><td>Gold SP: صدای مخصوص طلا؛ Silent: فقط صفحه</td></tr>
+<tr><td>13</td><td class="ltr">Gold Sense</td><td class="ltr">OFF / ON / ALL</td><td>ON: فقط طلا صدا می‌دهد؛ ALL: همه، با نمایش GOLD</td></tr>
+<tr><td>14</td><td class="ltr">Gold Cal</td><td class="ltr">n/5</td><td>RIGHT: ضبط نمونه طلا؛ LEFT: پاک کردن آخرین نمونه</td></tr>
+<tr><td>15</td><td class="ltr">Not Sense</td><td class="ltr">n/4</td><td>معرفی هدف ناخواسته تا دیگر صدا ندهد</td></tr>
+<tr><td>16</td><td class="ltr">NS List</td><td>فهرست</td><td>دیدن و حذف تک‌تک هدف‌های Not Sense</td></tr>
+<tr><td>17</td><td class="ltr">Clear NS</td><td>اجرا</td><td>پاک کردن همه هدف‌های Not Sense</td></tr>
+<tr><td>18</td><td class="ltr">Tone</td><td>عدد</td><td>زیر و بمی صدا</td></tr>
+<tr><td>19</td><td class="ltr">Volume</td><td>عدد</td><td>بلندی صدا</td></tr>
+<tr><td>20</td><td class="ltr">Depth Cal</td><td>اجرا</td><td>کالیبره عمق در ۱۰ و ۲۰ سانتی‌متر</td></tr>
+<tr><td>21</td><td class="ltr">BackLight</td><td>عدد</td><td>نور پس‌زمینه</td></tr>
+<tr><td>22</td><td class="ltr">Contrast</td><td>عدد</td><td>وضوح نوشته‌ها</td></tr>
+<tr><td>23</td><td class="ltr">Factory Rst</td><td>اجرا</td><td>بازگشت تنظیمات به کارخانه (کالیبره‌ها و قفل دمو را صفر نمی‌کند)</td></tr>
+</table>
+<p class="note">Sensitivity در منو نیست و در صفحه جستجو با LEFT/RIGHT تنظیم می‌شود.</p>
+<div class="pn">۷</div>
+</div>
+
+<!-- 8 specs -->
+<div class="page">
+<h2>مشخصات فنی و نسخه‌ها</h2><div class="bar"></div>
+<table>
+<tr><th>مورد</th><th>مقدار</th></tr>
+<tr><td>برد</td><td class="ltr">FLEZJOO5</td></tr>
+<tr><td>میکروکنترلر</td><td class="ltr">ATmega328P DIP-28 · 20 MHz</td></tr>
+<tr><td>نمایشگر</td><td class="ltr">LCD 20×4</td></tr>
+<tr><td>تغذیه</td><td>حدود 18.5V؛ هشدار باتری زیر 15.0V</td></tr>
+<tr><td>روش</td><td>پالس القایی (PI)، نمونه‌برداری ۴۰ نقطه‌ای منحنی افت</td></tr>
+<tr><td>Multi Freq</td><td>پالس بلند + پالس کوتاه (یک‌سوم، حداقل 40µs)، فقط نسخه Full</td></tr>
+<tr><td>فیوزها</td><td class="ltr">Low=F7 · High=D9 · Ext=FC</td></tr>
+<tr><td>پروگرام</td><td>فقط با پروگرامر (بدون بوت‌لودر)</td></tr>
+</table>
+<div class="ver2">
+<div class="vbox full"><h3>نسخه Full</h3><p>بدون محدودیت. همه امکانات، از جمله Multi Freq.</p></div>
+<div class="vbox demo"><h3>نسخه Demo100</h3><p>همه امکانات به‌جز Multi Freq. بعد از ۱۰۰ بار روشن شدن قفل می‌شود و فقط با پروگرام دوباره آی‌سی باز می‌شود. Factory Reset آن را صفر نمی‌کند.</p></div>
+</div>
+<div class="warn"><b>وضعیت تست:</b> این فریمور در شبیه‌ساز (simavr) تست شده است: منو، بالانس با نویز، تشخیص نبودن کویل، Multi Freq، Iron Gate و قفل دمو. روی برد، کویل و خاک واقعی هنوز تست نشده است. عدد عمق یا افزایش عمق واقعی ادعا نمی‌شود.</div>
+<div class="warn"><b>بعد از ریختن HEX:</b> کالیبره‌های Gold Cal، Not Sense و Depth Cal حفظ می‌شوند. Iron Gate روی 20 و Multi Freq روی OFF برمی‌گردد. یک بار بالانس و Auto را اجرا کنید.</div>
+<div class="pn">۸</div>
+</div>
+</body></html>
