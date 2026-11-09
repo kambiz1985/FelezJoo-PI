@@ -1,0 +1,3177 @@
+/* =====================================================================
+ *  FelezJoo PI  —  v16.0  (طرح مهندس حمید)
+ *
+ *  v16.0 (نسبت به v15.9):
+ *   - صدا: لبه‌های موج صدا با سخت‌افزار تایمر2 ساخته می‌شوند (بدون لرزش ناشی از وقفه
+ *     نمونه‌برداری)؛ ولوم 10 = موج مربعی خالص مثل اورجینال؛ صدای طلا تک‌تُن ثابت (بدون لرزش)
+ *   - وقفه نمونه‌برداری تأخیر ورود خود را با TCNT1 جبران می‌کند (Delay دقیق‌تر، نویز کمتر)
+ *   - منو: Void Search و Audio Gold حذف شدند (حفره‌یاب و صدای طلا همیشه فعال)
+ *   - Delay = Auto: با پایین آوردن تا 0، دیلی کویل دوباره خودکار اندازه‌گیری می‌شود
+ *   - نسخه نمایش داده شده در بوت اصلاح شد
+ *  MCU     : ATmega328P DIP-28 @ 20 MHz (external crystal)
+ *  Hardware: FelezJoo PI PCB (IRF840 TX on OC1B/PB2, LF357N amp -> ADC0,
+ *            battery divider 22K/4.7K -> ADC1, BC337 buzzer on OC2A/PB3)
+ *  Display : HD44780 2x16 character LCD
+ *
+ *  v15.5 (نسبت به v15.4) — تفکیک دقیق‌تر و طلایاب:
+ *   - نمونه‌برداری چرخشی (equivalent-time): در یک پالس از هر N پالس (یکی در هر فریم)
+ *     منحنی میرایی با 5 تبدیل و فاز چرخشی 3.2us خوانده می‌شود؛ هر 8 پالس ET یک
+ *     منحنی کامل 40 نقطه‌ای 0..124.8us (گام 3.2us) ساخته می‌شود. کانال سنس (4 تپ)
+ *     دست نخورده است. زمان‌ها به کلاک ADC (1.6us) قفل‌اند (دوره TX مضرب 32 سیکل).
+ *   - ID از ثابت زمانی τ: برازش خطی وزن‌دار روی log2 منحنی (وزن = دامنه^2)
+ *     مستقل از عمق و Delay. ID = 14*log2(τ/1us) + 10  (τ=1us→10 ، 4us→38 ، 16us→66 ، 64us→94)
+ *   - ID در قله سیگنال: منحنی‌های هر عبور با وزن قدرت سیگنال جمع می‌شوند (سهم ∝ قدرت^2)
+ *     و ID فقط وقتی نمایش داده می‌شود که قله سیگنال >= 3 برابر آستانه باشد
+ *   - Gold Sense: عبارت GOLD روی نمایشگر و صدای دو تُنه مخصوص طلا
+ *   - مدل‌های کالیبره و Not-Sense قبلی (مقیاس ID قدیم) یک بار پاک می‌شوند؛ بقیه تنظیمات می‌مانند
+ *
+ *  v15.4 (نسبت به v15.3):
+ *   - نمایشگر و منوی اصلی مطابق فلزجوی اورجینال: Frequency .. Tone ، About
+ *     و همه گزینه‌های اضافه فقط داخل Advanced Menu (گزینه << Back حذف شد؛
+ *     در Advanced با UP روی اولین گزینه به منوی اصلی برمی‌گردید)
+ *   - ورود و خروج منو فقط با OK؛ هر تغییر حدود 1 ثانیه بعد خودکار ذخیره می‌شود
+ *   - کنتراست مثل اورجینال: عدد کمتر = نوشته پررنگ‌تر (0..50، پیش‌فرض 5)
+ *   - روشن شدن بار اول (یا بعد از ریست تنظیمات): پیام Press OK ! و شمارنده
+ *     کنتراست؛ وقتی نوشته خوانا شد OK بزنید (مثل اورجینال)
+ *   - باتری ضعیف مثل اورجینال: Low Battery در سطر دوم و قطع صدای سنس
+ *   - شروع کار بدون سؤال Soil Calibrate (کالیبره خاک در Advanced > Cal Target=Soil)
+ *   - Void Search = ON : میتر دو ردیفه؛ سطر اول نمودار و میتر فلز (+ ID)،
+ *     سطر دوم نمودار و میتر حفره (+ ولتاژ باطری)
+ *
+ *  v15.3 (اصلاح‌های نرم‌افزاری نسبت به v15.2):
+ *   - پایه‌های RS/E طبق شماتیک: RS=PD0 (پایه 2)، E=PD1 (پایه 3) — در v15.2 جابه‌جا بود
+ *   - انتخاب برد با BOARD_VARIANT (FLEZJOO5 پیش‌فرض / PI 77x70)
+ *   - کنتراست: عدد بیشتر = نوشته پررنگ‌تر (50 => VO=0V)، پیش‌فرض 45 (~0.4V)
+ *     در v15.2 پیش‌فرض VO≈2.5V بود که نوشته تقریباً دیده نمی‌شد
+ *   - نور پس‌زمینه 0 واقعاً خاموش و 10 کاملاً روشن (بدون پالس سوزنی PWM)
+ *   - باتری ضعیف دیگر صدای فلز و نمایشگر سیگنال را قطع نمی‌کند
+ *   - ذخیره EEPROM: در منو هنگام خروج، و تغییر حساسیت 2 ثانیه بعد از آخرین کلید
+ *     (به‌جای نوشتن در هر بار فشار کلید)
+ *   - Clear Models / Factory Reset قطبیت یادگرفته‌شده (s_pol) را هم پاک می‌کند
+ *   - نمایش دیباگ 2 از کادر 16 کاراکتری بیرون نمی‌زند
+ * ===================================================================== */
+
+#undef F_CPU
+#define F_CPU 20000000UL
+
+#include <avr/io.h>
+#include <avr/wdt.h>
+#include <avr/interrupt.h>
+#include <avr/eeprom.h>
+#include <avr/pgmspace.h>
+#include <util/delay.h>
+#include <string.h>
+#include <stdint.h>
+
+/* ---------------------------- Board --------------------------------- */
+/* BOARD_FLEZJOO5 : PCB «FLEZJOO5» (IRF840 + LF357 + L7812/L7805)، شماتیک Altium
+ *                  D7 = PB0 (پایه 14)، VO = PD5/OC0B (پایه 11) از طریق 1K
+ * BOARD_PI_77x70 : PCB «FelezJoo PI 77x70mm» (IRF740/IRFP460 + 7812/7805)
+ *                  D7 = PD5 (پایه 11)، VO = PB0 (پایه 14) از طریق R1 1K + C1 10uF */
+#define BOARD_FLEZJOO5 1
+#define BOARD_PI_77x70 2
+#ifndef BOARD_VARIANT
+#define BOARD_VARIANT BOARD_FLEZJOO5
+#endif
+
+/* نمایشگر: پیش‌فرض کاراکتری 20x4؛ با -DLCD_16X2 نسخه 16x2 ساخته می‌شود */
+#undef LCD_ROWS
+#ifdef LCD_16X2                 /* -DLCD_16X2 => نمایشگر 16x2 */
+#define LCD_ROWS 2
+#else
+#define LCD_ROWS 4
+#endif
+
+/* قفل نسخه آزمایشی: POWER_LIMIT=100 => بعد از 100 بار روشن شدن قفل می‌شود (0 = بدون قفل، نسخه Full).
+ * شمارنده در EEPROM است؛ Factory Reset آن را پاک نمی‌کند، فقط Chip Erase پروگرامر (فیوز EESAVE خاموش). */
+#ifndef POWER_LIMIT
+#define POWER_LIMIT 0
+#endif
+/* چند فرکانسه (دو پالس): فقط نسخه Full */
+#define MF_ON        (POWER_LIMIT == 0)
+#define MF_PW_DIV    3              /* پالس کوتاه = پهنای پالس / 3 */
+#define MF_PW_MIN_US 40
+#define EEPROM_PWR_ADDR   1010          /* سه نسخه uint16 + مکمل: 1010..1021 */
+#define LCD_BIG  (LCD_ROWS >= 4)
+#define LCD_COLS ((LCD_ROWS >= 4) ? 20 : 16)
+
+/* ---------------------------- Pins ---------------------------------- */
+#define LCD_RS_PIN        PD0  /* پایه 2  -> LCD 4 */
+#define LCD_E_PIN         PD1  /* پایه 3  -> LCD 6 */
+#define LCD_D4_PIN        PD2
+#define LCD_D5_PIN        PD3
+#define LCD_D6_PIN        PD4
+#if BOARD_VARIANT == BOARD_FLEZJOO5
+#define LCD_D7_PORT       PORTB
+#define LCD_D7_DDR        DDRB
+#define LCD_D7_PIN        PB0
+#define LCD_CONTRAST_PIN  PD5  /* OC0B (PWM سخت‌افزاری) */
+#elif BOARD_VARIANT == BOARD_PI_77x70
+#define LCD_D7_PORT       PORTD
+#define LCD_D7_DDR        DDRD
+#define LCD_D7_PIN        PD5
+#define LCD_CONTRAST_PIN  PB0  /* PWM نرم‌افزاری با Timer0 OVF/COMPB */
+#else
+#error "BOARD_VARIANT نامعتبر است"
+#endif
+#define LCD_BACKLIGHT_PIN PD6  /* OC0A */
+#define TX_PIN            PB2  /* OC1B */
+#define AUDIO_PIN         PB3  /* OC2A -> BC337 */
+#define ADC_CH_SIGNAL     0
+#define ADC_CH_BAT        1
+#define KEY_OK_PIN        PB5
+#define KEY_DOWN_PIN      PC2
+#define KEY_RIGHT_PIN     PC3
+#define KEY_UP_PIN        PC4
+#define KEY_LEFT_PIN      PC5
+
+#define FW_VERSION_STR    "v16.4"
+
+/* ---------------------------- TX ------------------------------------ */
+#define TX_PPS_DEFAULT       200
+#define TX_PW_DEFAULT_US     150
+#define TX_PW_MIN_US         100
+#define TX_PW_MAX_US         500
+#define TX_PW_STEP_US        5
+#define TX_PPS_MIN           35
+#define TX_PPS_MAX           999
+#define TX_POLARITY_INVERTED 1          /* PB2 idle HIGH = MOSFET OFF */
+#define MAX_DUTY_US_PER_SEC  100000UL   /* حداکثر 10% دیوتی */
+
+/* ---------------------------- Sampling ------------------------------ */
+#define MAINS_HZ          50            /* فرکانس برق شهر برای حذف هام */
+#define NAVG_MAX          20
+#define ADC_PRESCALER_BITS ((1<<ADPS2)|(1<<ADPS0))   /* /32 -> 625 kHz */
+#define ADC_CONV_US       21
+#define TAP_COUNT         4
+#define TAP_T1_US         24            /* فاصله تپ‌ها از تپ اول */
+#define TAP_T2_US         56
+#define TAP_T3_US         120
+#define ITER_PER_US       (F_CPU / 4000000UL)
+#define ISR_LAT_BASE_DEF  8
+#ifndef ISR_LAT_BASE
+#define ISR_LAT_BASE      ISR_LAT_BASE_DEF   /* تأخیر عادی ورود وقفه (تیک 0.4us) */
+#endif
+#define TAP_GAP1_IT       ((TAP_T1_US - ADC_CONV_US) * ITER_PER_US)
+#define TAP_GAP2_IT       ((TAP_T2_US - TAP_T1_US - ADC_CONV_US) * ITER_PER_US)
+#define TAP_GAP3_IT       ((TAP_T3_US - TAP_T2_US - ADC_CONV_US) * ITER_PER_US)
+#define FE_K              ((TAP_T3_US - TAP_T1_US) / TAP_T1_US)
+#define ADC_SAT_RAW       1015
+#define BAT_EVERY_PULSES  32
+#define BAT_SUM_N         16
+#define BAT_DIV_NUM       267UL         /* (22K+4.7K)/4.7K */
+#define BAT_DIV_DEN       47UL
+
+/* ---------------------------- Equivalent-time (ID) ----------------- */
+#define ET_PH             8             /* فاز چرخشی در هر دور */
+#define ET_CONV           5             /* تبدیل در هر پالس ET */
+#define ET_N              (ET_PH * ET_CONV)   /* 40 نقطه، گام 3.2us */
+#define ET_STEP_IT        16            /* 64 سیکل = 2 کلاک ADC = 3.2us */
+#define ET_GAP_IT         10            /* ADSC حدود 80 سیکل بعد از پایان تبدیل (وسط بازه 64..96) => شروع در کلاک 16 (25.6us) */
+#define ET_SAT            0xFFFFu
+#define ET_BASE_SHIFT     3
+#define ET_PEAK_MAX_K     3             /* قله منحنی باید در 10us اول باشد */
+#define ET_MIN_AMP_Q4     48            /* حداقل دامنه قله برای برازش (3 LSB) */
+#define ET_MIN_SNR16      48            /* ID فقط اگر قله سیگنال >= 3*آستانه (Q4) */
+#define ET_TAU_K16        3025566L      /* 3.2us*10*65536/ln2 => tau10 = K / -slope16 */
+
+#define INTEG_MIN_US      10
+#define INTEG_MAX_US      200
+#define INTEG_DEFAULT_US  44
+#define EEPROM_VOL_ADDR   1000
+#define DELAY_MAX_US      250
+#define AUTO_DLY_MIN_US   4
+#define AUTO_DLY_MAX_US   120
+#define AUTO_DLY_STEP_US  2
+#define AUTO_DLY_SLOPE_Q2 12
+#define AUTO_DLY_MARGIN   4
+#define AUTO_DLY_FALLBACK 30
+#define AUTO_DLY_STEPS    (((AUTO_DLY_MAX_US - AUTO_DLY_MIN_US) / AUTO_DLY_STEP_US) + 1)
+
+#define ZERO_FRAMES       32
+#define LEARN_FRAMES      25
+#define NF_INIT           32            /* Q2<<4 */
+#define FE_MIN_Q6         128           /* حداقل دامنه تپ آخر برای اعتبار FE */
+#define THR_MAX           4000
+
+/* ---------------------------- Discrimination ------------------------ */
+#define GOLD_MODEL_COUNT  5
+#define NS_MAX            4
+#define IRON_SET_MAX      30            /* عدد بیشتر = حذف آهن قوی‌تر */
+#define IRON_SET_DEFAULT  20            /* Iron Gate = 350 - 10*n => 150 */
+#define IRON_GATE_TOP     350
+#define IRON_GATE_STEP    10
+#define NS_ID_TOL         60            /* ID*10 */
+#define NS_FE_TOL         30
+#define M2_ONE            65536L        /* فاصله ماهالانوبیس^2 = 1 */
+#define GOLD_ACCEPT_M2    (9L * M2_ONE) /* 3 sigma */
+#define GOLD_ID_LO10      150           /* بازه طلا بدون کالیبره: ID 15..60 (τ≈1.3..12us) */
+#define GOLD_ID_HI10      600
+#define VAR_MIN_ID        900L          /* sigma >= 3 ID */
+#define VAR_MIN_FE        225L
+#define VAR_MAX           40000L
+#define DISC_HOLD_MS      1500          /* نگه داشتن نتیجه هدف روی صفحه */
+#define SWEEP_WIN_MS      4000          /* پنجره شمارنده هدف‌های جارو */
+#define PINPOINT_HOLD_MS  600           /* نگه داشتن DOWN => پین‌پوینت */
+#define DEPTH_DEF_X       64            /* بدون Depth Cal: هدف مرجع = 64 برابر آستانه */
+#define DEPTH_A2_DEF      150           /* بدون کالیبره: شعاع موثر کویل ~12cm (a^2 cm^2) */
+#define DEPTH_A2_MIN      25
+#define DEPTH_A2_MAX      22500         /* شعاع موثر تا 150cm (کویل بزرگ) */
+#define DEPTH_MAX_CM      999
+#define GT_FRZ_MS         8000
+#define CAP_FRAMES        250           /* حداکثر ~5s نمونه‌برداری کالیبره (تا 8s با تمدید) */
+#define BAT_LOW_DV        150           /* هشدار باتری ثابت: 15.0V (باتری نرمال 18.5V) */
+#define BAT_LOW()         (s_bat_mv > 3000U && (s_bat_mv + 50U) / 100U < BAT_LOW_DV)
+#define CAP_MIN_HITS      6             /* حداقل منحنی ET معتبر */
+
+#define SENS_MIN          1
+#define SENS_MAX          20
+#define MENU_TICK_MS      20
+#define MENU_TIMEOUT_TK   1500          /* ~30s بی‌کاری => خروج از منو */
+#define MENU_SAVE_TK      50            /* ~1s بعد از تغییر => ذخیره خودکار */
+#define AUTOSAVE_IDLE_MS  2000
+
+#define EEPROM_MAGIC      0xF380u
+#define EEPROM_VERSION    28
+#define EEPROM_BASE       2
+
+/* ---------------------------- Types --------------------------------- */
+typedef struct __attribute__((packed)) {
+    int16_t c_id;
+    int16_t c_fe;
+    int32_t i_xx;          /* inverse covariance * 65536 */
+    int32_t i_xy;
+    int32_t i_yy;
+    int32_t i_x1;          /* 65536 / var_id (when FE not available) */
+    uint8_t valid;
+} model_t;
+
+typedef struct __attribute__((packed)) {
+    uint8_t  version;
+    uint16_t frequency;
+    uint16_t pulse_width;
+    uint8_t  delay_us;     /* 0 = AUTO */
+    uint8_t  integral;     /* Integ.W به میکروثانیه (مثل اورجینال، پیش‌فرض 44) */
+    uint8_t  ground;       /* 0=OFF..10 */
+    uint8_t  speed;        /* 1..10 */
+    uint8_t  iron_reject;  /* 0..9 */
+    uint8_t  soil_reject;  /* 0..9 */
+    uint8_t  sens;         /* 1..20 */
+    uint8_t  contrast;     /* 0..50 */
+    uint8_t  backlight;    /* 0..10 */
+    uint8_t  tone;         /* 1..12 */
+    uint8_t  gold_mode;    /* 0..3 */
+    uint8_t  audio_disc;   /* 0/1 */
+    uint8_t  soil_type;    /* 0..2 */
+    uint8_t  mf;           /* Multi Freq 0/1 (فقط Full) */
+    uint8_t  bat_alarm;    /* 0=OFF, else volts*10 */
+    int8_t   metal_sign;   /* قطبیت سیگنال فلز (یادگیری در کالیبره) */
+    model_t  gold[GOLD_MODEL_COUNT];
+    model_t  soil;
+    uint8_t  ns_count;
+    int16_t  ns_id[NS_MAX];
+    int16_t  ns_fe[NS_MAX];
+    uint8_t  hot_soil;     /* 0=OFF 1=ON (سطح متوسط): رد خاک پخته/قرمز */
+    uint8_t  depth_ref_cm; /* عمق هدف مرجع Depth Cal */
+    int32_t  depth_ref_amp;/* قله سیگنال هدف مرجع در 10cm (0 = کالیبره نشده) */
+    int32_t  depth_a2;     /* مربع شعاع موثر کویل از Depth Cal (cm^2، 0 = پیش‌فرض) */
+    uint8_t  auto_mode;    /* 1 = تنظیمات کویل/خاک خودکار */
+    uint8_t  gold_next;    /* خانه بعدی Gold Cal (0..4) */
+} settings_t;
+
+typedef struct {
+    uint16_t sum[TAP_COUNT];
+    uint8_t  n;
+    uint8_t  sat;
+    uint8_t  ch;           /* 0 = پالس اصلی، 1 = پالس کوتاه (Multi Freq) */
+} frame_t;
+
+typedef struct {
+    uint8_t ovl;
+    int8_t  sign;
+    int32_t strength;      /* Q2 (1 = 0.25 LSB) */
+    int32_t s4;            /* signed sum of all taps, Q2 */
+    int16_t id10;          /* 0..990, -1 = n/a */
+    int16_t fe;            /* 100 = تک‌نمایی، -1 = n/a */
+} dsp_t;
+
+typedef enum {
+    CLS_NONE = 0, CLS_IRON, CLS_NONFE, CLS_GOLD, CLS_NS, CLS_NEG, CLS_OVL
+} cls_t;
+
+typedef struct {
+    cls_t   cls;
+    int32_t strength;
+    int32_t thr;
+    int16_t id10;
+    int16_t fe;
+    int32_t s4;
+} det_t;
+
+typedef enum { KEY_NONE = 0, KEY_OK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT } key_t;
+
+/* ساختار acc_t به اینجا منتقل شد تا Arduino IDE قبل از تولید پروتوتایپ توابع آن را بشناسد */
+typedef struct {
+    int32_t s_id, s_fe;
+    int64_t s_id2, s_fe2, s_idfe;
+    uint8_t n, n_fe;
+    int16_t pos, neg;
+    int32_t st_max;
+    int8_t  pol;           /* قطبیت خود هدف */
+    uint8_t why;           /* 0=OK 1=ضعیف 2=بدون ID 3=اشباع */
+} acc_t;
+
+static void model_fit(const acc_t *a, model_t *m);
+static void balance_run(uint8_t soil);
+
+/* ---------------------------- Globals ------------------------------- */
+static settings_t cfg;
+static uint8_t    s_dirty;
+static uint16_t   s_idle_ms;
+static uint8_t    s_settings_reset;
+static uint8_t    s_auto_delay = AUTO_DLY_FALLBACK;
+static uint16_t   s_frame_ms = 20;
+static uint8_t    s_pinpoint;
+static uint16_t   s_bat_mv;
+static uint16_t   s_audio_freq;
+
+/* ISR shared */
+static volatile uint8_t  s_isr_delay_us = 20;
+#if MF_ON
+/* s_mf: 0 = خاموش، 1 = یک‌درمیان بلند/کوتاه، 2 = همه پالس‌های اصلی کوتاه (کالیبره) */
+static volatile uint8_t  s_mf, s_mf_ch, s_nxt_s, s_dly_s;
+static volatile uint16_t s_pwt_l, s_pwt_s;
+#endif
+static volatile uint8_t  s_navg = 4;
+static volatile frame_t  s_pub;
+static volatile uint8_t  s_pub_seq;
+static volatile uint16_t s_bat_pub;
+static volatile uint8_t  s_bat_seq;
+static uint16_t s_acc[TAP_COUNT];
+static uint8_t  s_acc_n, s_acc_sat, s_acc_cnt;
+static uint16_t s_bat_acc;
+static uint8_t  s_bat_cnt, s_bat_div;
+static uint8_t  s_seen_seq, s_bat_seen;
+
+/* Equivalent-time sampling */
+static const uint8_t k_et_order[ET_PH] PROGMEM = { 0, 4, 2, 6, 1, 5, 3, 7 };
+static uint16_t          s_et_stage[ET_N];
+static volatile uint16_t s_et_pub[ET_N];
+static volatile uint8_t  s_et_seq;
+static volatile uint8_t  s_et_every = 4;
+static uint8_t  s_et_cnt, s_et_ph;
+static int32_t  s_et_base[ET_N];     /* ADC << 12 */
+static int32_t  s_et_acc[ET_N];      /* Q4 * وزن */
+static uint16_t s_et_wsum;
+static uint8_t  s_et_seen, s_et_skip, s_et_base_n, s_et_pass;
+static int32_t  s_et_peak;           /* بیشترین SNR عبور (Q4) */
+static int16_t  s_et_id_raw = -1;
+static int16_t  s_et_tau10;
+static int16_t  s_et_visc16 = 16;   /* شیب اول/شیب آخر منحنی ×16 (نمایی خالص ≈ 16، خاک مغناطیسی بزرگ‌تر) */
+static int32_t  s_blk_st;
+static uint8_t  s_blk_n;
+
+/* DSP state */
+static uint8_t  s_integ_taps = 2;
+static uint8_t  s_volume = 10;
+typedef struct {
+    int32_t base[TAP_COUNT];         /* Q2 << 12 */
+    int32_t lp[TAP_COUNT];           /* Q6 */
+    int32_t nf;                      /* Q2 << 4 */
+    int16_t hist[TAP_COUNT][3];
+    int16_t med[TAP_COUNT];
+    uint8_t pos, fill;
+} dspst_t;
+static dspst_t  s_ds;
+#define s_base      s_ds.base
+#define s_lp        s_ds.lp
+#define s_nf        s_ds.nf
+#define s_hist      s_ds.hist
+#define s_med       s_ds.med
+#define s_hist_pos  s_ds.pos
+#define s_hist_fill s_ds.fill
+static uint8_t  s_learn;
+static int8_t   s_pol;               /* قطبیت سیگنال فلز (از دنباله کویل) */
+static uint16_t s_dbg_raw[TAP_COUNT];
+static uint8_t  s_coil_err;
+
+/* Detection state */
+static uint8_t  s_active;
+static int32_t  s_ema_fe;            /* Q4 */
+static uint8_t  s_fe_init;
+static cls_t    s_cls_stable, s_cls_cand;
+static uint8_t  s_cand_cnt;
+static uint16_t s_ns_hits;
+
+static const uint8_t k_ground_shift[11] PROGMEM = { 0, 11, 10, 10, 9, 9, 8, 8, 7, 6, 5 };
+static const uint8_t k_speed_lp[10]     PROGMEM = { 3, 3, 2, 2, 2, 1, 1, 1, 0, 0 };
+static const uint8_t k_speed_stable[10] PROGMEM = { 5, 5, 4, 4, 3, 3, 2, 2, 1, 1 };
+
+/* ---------------------------- Helpers ------------------------------- */
+static void wdt_delay_ms(uint16_t ms) {
+    while (ms--) { wdt_reset(); _delay_ms(1); }
+}
+
+static inline int32_t clamp32(int32_t v, int32_t lo, int32_t hi) {
+    return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
+static inline int32_t abs32(int32_t v) { return (v < 0) ? -v : v; }
+
+static inline void delay_iter(uint16_t n) __attribute__((always_inline));
+static inline void delay_iter(uint16_t n) {
+    if (!n) return;
+    __asm__ __volatile__ ("1: sbiw %0, 1" "\n\t" "brne 1b" : "+w" (n) : : "cc");
+}
+
+static uint8_t fmt_u(char *p, uint16_t v) {
+    char t[5];
+    uint8_t n = 0, k = 0;
+    do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 5);
+    while (n) p[k++] = t[--n];
+    return k;
+}
+
+static uint8_t fmt_P(char *p, PGM_P s) {
+    uint8_t k = 0;
+    char c;
+    while ((c = (char)pgm_read_byte(s + k)) != 0) { p[k] = c; k++; }
+    return k;
+}
+
+/* ---------------------------- LCD ----------------------------------- */
+static void lcd_strobe_e(void) {
+    PORTD |=  (1<<LCD_E_PIN);
+    _delay_us(1);
+    PORTD &= ~(1<<LCD_E_PIN);
+    _delay_us(45);
+}
+
+static void lcd_nibble(uint8_t n) {
+    if (n & 0x01) PORTD |= (1<<LCD_D4_PIN); else PORTD &= ~(1<<LCD_D4_PIN);
+    if (n & 0x02) PORTD |= (1<<LCD_D5_PIN); else PORTD &= ~(1<<LCD_D5_PIN);
+    if (n & 0x04) PORTD |= (1<<LCD_D6_PIN); else PORTD &= ~(1<<LCD_D6_PIN);
+    if (n & 0x08) LCD_D7_PORT |= (1<<LCD_D7_PIN); else LCD_D7_PORT &= ~(1<<LCD_D7_PIN);
+    lcd_strobe_e();
+}
+
+static void lcd_byte(uint8_t b, uint8_t rs) {
+    if (rs) PORTD |= (1<<LCD_RS_PIN); else PORTD &= ~(1<<LCD_RS_PIN);
+    lcd_nibble(b >> 4);
+    lcd_nibble(b & 0x0F);
+}
+
+static void lcd_clear(void) { lcd_byte(0x01, 0); _delay_ms(2); }
+
+/* CGRAM 0..6 = ستون‌های نمودار سنس با ارتفاع 1..7 (کد 8..14)، 0xFF = ستون کامل */
+#if LCD_BIG
+static void lcd_cg_bars(void) {
+    lcd_byte(0x40, 0);
+    for (uint8_t h = 1; h <= 7; h++)
+        for (uint8_t r = 0; r < 8; r++) lcd_byte((r >= 8 - h) ? 0x1F : 0x00, 1);
+}
+#else
+/* 16x2: CGRAM 0..6 = نقطه، ستاره پر (طلا)، مربع (آهن)، ستاره توخالی (غیرآهنی)، دایره (حفره)، صورت شاد، صورت ناراضی */
+#define CH_DOT   8
+#define CH_STAR  9
+#define CH_SQ    10
+#define CH_STARO 11
+#define CH_CIRC  12
+#define CH_HAPPY 13
+#define CH_SAD   14
+static const uint8_t k_cg16[7][8] PROGMEM = {
+    { 0x00, 0x00, 0x00, 0x04, 0x0E, 0x04, 0x00, 0x00 },
+    { 0x04, 0x04, 0x1F, 0x0E, 0x0E, 0x1B, 0x11, 0x00 },
+    { 0x00, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x00 },
+    { 0x04, 0x0A, 0x11, 0x0E, 0x0A, 0x15, 0x11, 0x00 },
+    { 0x00, 0x0E, 0x11, 0x11, 0x11, 0x11, 0x0E, 0x00 },
+    { 0x00, 0x0A, 0x0A, 0x00, 0x11, 0x0E, 0x00, 0x00 },
+    { 0x00, 0x0A, 0x0A, 0x00, 0x0E, 0x11, 0x00, 0x00 },
+};
+static void lcd_cg_bars(void) {
+    lcd_byte(0x40, 0);
+    for (uint8_t g = 0; g < 7; g++)
+        for (uint8_t r = 0; r < 8; r++) lcd_byte(pgm_read_byte(&k_cg16[g][r]), 1);
+}
+#endif
+
+/* CGRAM 0..7 در صفحه جستجوی 20x4 پویا عوض می‌شوند؛ قبل از صفحه‌های دیگر برمی‌گردند (7 را lcd_glyph7 می‌سازد) */
+static uint8_t s_cg_dyn;
+static uint8_t s_cg_cache[8];
+static void lcd_cg_restore(void) {
+    if (!s_cg_dyn) return;
+    s_cg_dyn = 0;
+    lcd_cg_bars();
+}
+
+static const uint8_t k_lcd_row[4] PROGMEM = { 0x00, 0x40, 0x14, 0x54 };
+static void lcd_goto(uint8_t row, uint8_t col) {
+    lcd_byte((uint8_t)(0x80 | (pgm_read_byte(&k_lcd_row[row & 3]) + col)), 0);
+}
+
+static void lcd_line(uint8_t row, const char *s) {
+    uint8_t i = 0;
+    lcd_goto(row, 0);
+    while (i < LCD_COLS && s[i]) lcd_byte((uint8_t)s[i++], 1);
+    while (i < LCD_COLS) { lcd_byte(' ', 1); i++; }
+}
+
+static void lcd_line_P(uint8_t row, PGM_P s) {
+    char b[LCD_COLS + 1];
+    uint8_t k = 0;
+    char c;
+    while (k < LCD_COLS && (c = (char)pgm_read_byte(s + k)) != 0) b[k++] = c;
+    b[k] = 0;
+    lcd_line(row, b);
+}
+
+static const char k_s_hi[] PROGMEM = "     Hi Kambiz";
+static const char k_s_okgo[] PROGMEM = "OK=go  LEFT=esc";
+static const char k_s_zero[] PROGMEM = "Zeroing...";
+static const char k_s_adly[] PROGMEM = "Auto Delay...";
+static const char k_s_lift[] PROGMEM = "Lift coil 30cm";
+static const char k_s_bal[] PROGMEM = "Balance...";
+static const char k_s_off[] PROGMEM = "OFF";
+
+static void lcd_msg_P(PGM_P l0, PGM_P l1) {
+    lcd_cg_restore();
+    lcd_line_P(0, l0);
+    if (l1) lcd_line_P(1, l1); else lcd_line(1, "");
+#if LCD_BIG
+    lcd_line(2, "");
+    lcd_line(3, "");
+#endif
+}
+
+#define CONTRAST_MAX      50
+#define CONTRAST_DEFAULT  5
+
+#if BOARD_VARIANT == BOARD_PI_77x70
+/* وقفه‌های naked و کوتاه (فقط sbi/cbi) تا لرزش زمانی نمونه‌برداری حداقل بماند */
+ISR(TIMER0_OVF_vect, ISR_NAKED)  { __asm__ __volatile__ ("sbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (LCD_CONTRAST_PIN)); }
+ISR(TIMER0_COMPB_vect, ISR_NAKED) { __asm__ __volatile__ ("cbi %0, %1\n\treti" :: "I" (_SFR_IO_ADDR(PORTB)), "I" (LCD_CONTRAST_PIN)); }
+#endif
+
+/* v = 0..50 ، مثل اورجینال: عدد کمتر = نوشته پررنگ‌تر. 0 => VO ثابت 0V */
+static void lcd_set_contrast(uint8_t v) {
+    if (v > CONTRAST_MAX) v = CONTRAST_MAX;
+    uint8_t duty = (uint8_t)(v * 4U);   /* 0..200 => 0..3.9V */
+#if BOARD_VARIANT == BOARD_FLEZJOO5
+    if (duty == 0) { TCCR0A &= ~((1<<COM0B1)|(1<<COM0B0)); PORTD &= ~(1<<LCD_CONTRAST_PIN); }
+    else { OCR0B = duty; TCCR0A |= (1<<COM0B1); }
+#else
+    OCR0B = duty;
+    if (duty == 0) { TIMSK0 = 0; PORTB &= ~(1<<LCD_CONTRAST_PIN); }
+    else { TIFR0 = (1<<OCF0B)|(1<<TOV0); TIMSK0 = (1<<OCIE0B)|(1<<TOIE0); }
+#endif
+}
+
+/* v = 0..10 ، 0 = خاموش کامل، 10 = روشن کامل */
+static void lcd_set_backlight(uint8_t v) {
+    if (v > 10) v = 10;
+    if (v == 0 || v == 10) {
+        TCCR0A &= ~((1<<COM0A1)|(1<<COM0A0));
+        if (v) PORTD |= (1<<LCD_BACKLIGHT_PIN); else PORTD &= ~(1<<LCD_BACKLIGHT_PIN);
+    } else {
+        OCR0A = (uint8_t)((uint16_t)v * 25U);
+        TCCR0A |= (1<<COM0A1);
+    }
+}
+
+static void lcd_init(void) {
+    TCCR0A = (1<<WGM01)|(1<<WGM00);
+    TCCR0B = (1<<CS01);
+    lcd_set_backlight(7);
+    lcd_set_contrast(CONTRAST_DEFAULT);
+    _delay_ms(50);
+    PORTD &= ~(1<<LCD_RS_PIN);
+    lcd_nibble(0x03); _delay_ms(5);
+    lcd_nibble(0x03); _delay_us(150);
+    lcd_nibble(0x03); _delay_us(150);
+    lcd_nibble(0x02); _delay_us(150);
+    lcd_byte(0x28, 0);
+    lcd_byte(0x0C, 0);
+    lcd_byte(0x06, 0);
+    lcd_cg_bars();
+    lcd_clear();
+}
+
+static const uint8_t g_diamond[8]  PROGMEM = { 0x00, 0x04, 0x0E, 0x1F, 0x0E, 0x04, 0x00, 0x00 };
+static const uint8_t g_integral[8] PROGMEM = { 0x02, 0x05, 0x04, 0x04, 0x04, 0x04, 0x14, 0x08 };
+#define CH_GLYPH7 15   /* CGRAM 7: نشانگر منو یا علامت انتگرال */
+
+static void lcd_glyph7(const uint8_t *g) {
+    lcd_byte(0x40 | (7 << 3), 0);
+    for (uint8_t r = 0; r < 8; r++) lcd_byte(pgm_read_byte(&g[r]), 1);
+    lcd_byte(0x80, 0);
+}
+
+#if LCD_BIG
+static uint8_t bar_char(uint8_t h) { return (h >= 8) ? 0xFF : (uint8_t)(7 + h); }
+#endif
+
+/* ---------------------------- Keys ---------------------------------- */
+static key_t    s_key_last = KEY_NONE;
+static uint16_t s_key_hold;
+
+static void keys_init(void) {
+    DDRB  &= ~(1<<KEY_OK_PIN);
+    PORTB |=  (1<<KEY_OK_PIN);
+    DDRC  &= ~((1<<KEY_DOWN_PIN)|(1<<KEY_RIGHT_PIN)|(1<<KEY_UP_PIN)|(1<<KEY_LEFT_PIN));
+    PORTC |=  ((1<<KEY_DOWN_PIN)|(1<<KEY_RIGHT_PIN)|(1<<KEY_UP_PIN)|(1<<KEY_LEFT_PIN));
+}
+
+static key_t keys_raw(void) {
+    if (!(PINB & (1<<KEY_OK_PIN)))    return KEY_OK;
+    if (!(PINC & (1<<KEY_UP_PIN)))    return KEY_UP;
+    if (!(PINC & (1<<KEY_DOWN_PIN)))  return KEY_DOWN;
+    if (!(PINC & (1<<KEY_LEFT_PIN)))  return KEY_LEFT;
+    if (!(PINC & (1<<KEY_RIGHT_PIN))) return KEY_RIGHT;
+    return KEY_NONE;
+}
+
+static key_t keys_get(uint8_t repeat) {
+    key_t now = keys_raw();
+    if (now == KEY_NONE) { s_key_last = KEY_NONE; s_key_hold = 0; return KEY_NONE; }
+    if (now != s_key_last) {
+        wdt_delay_ms(20);
+        if (keys_raw() == now) { s_key_last = now; s_key_hold = 0; return now; }
+        return KEY_NONE;
+    }
+    if (!repeat) return KEY_NONE;
+    if (s_key_hold < 0xFFFF) s_key_hold++;
+    if (s_key_hold == 25) return now;
+    if (s_key_hold > 25 && (s_key_hold % 6) == 0) return now;
+    return KEY_NONE;
+}
+
+static void keys_wait_release(void) {
+    uint8_t stable = 0;
+    while (stable < 3) {
+        wdt_delay_ms(10);
+        if (keys_raw() == KEY_NONE) stable++; else stable = 0;
+    }
+    s_key_last = KEY_NONE;
+    s_key_hold = 0;
+}
+
+/* منتظر OK (برمی‌گرداند 1) یا LEFT برای لغو (برمی‌گرداند 0) */
+static uint8_t keys_wait_ok(void) {
+    keys_wait_release();
+    for (;;) {
+        key_t k = keys_get(0);
+        if (k == KEY_OK)   { keys_wait_release(); return 1; }
+        if (k == KEY_LEFT) { keys_wait_release(); return 0; }
+        wdt_delay_ms(10);
+    }
+}
+
+/* ---------------------------- Audio --------------------------------- */
+/* صدا: تایمر2 CTC؛ لبه‌ها را خود سخت‌افزار روی OC2A می‌سازد (بدون لرزش).
+ * ولوم 10: toggle خالص 50% مثل اورجینال. ولوم 1..9: پایه در هر تطابق set/clear می‌شود
+ * و وقفه فقط طول بازه بعدی را می‌نویسد؛ اگر وقفه دیر برسد، لبه با FOC2A زده می‌شود. */
+#define A_SET  ((1<<COM2A1) | (1<<COM2A0) | (1<<WGM21))
+#define A_CLR  ((1<<COM2A1) | (1<<WGM21))
+#define A_TGL  ((1<<COM2A0) | (1<<WGM21))
+static volatile uint8_t s_a_hi, s_a_lo, s_a_per;
+static uint8_t s_a_mode;   /* 0=خاموش 1=toggle 2=دیوتی */
+static uint8_t s_a_cs;
+
+ISR(TIMER2_COMPA_vect) {
+    if (TCCR2A & (1<<COM2A0)) {            /* پایه همین الان HIGH شد */
+        uint8_t h = s_a_hi;
+        OCR2A = h; TCCR2A = A_CLR;
+        if ((uint8_t)(TCNT2 + 1) >= h) {   /* دیر رسیدیم: LOW همین حالا، دوره حفظ می‌شود */
+            TCCR2B |= (1<<FOC2A);
+            TCCR2A = A_SET;
+            uint8_t pr = s_a_per;
+            if ((uint8_t)(TCNT2 + 1) >= pr) { TCNT2 = 0; pr = s_a_lo; }
+            OCR2A = pr;
+        }
+    } else {                               /* پایه همین الان LOW شد */
+        uint8_t lo = s_a_lo;
+        OCR2A = lo; TCCR2A = A_SET;
+        if ((uint8_t)(TCNT2 + 1) >= lo) {
+            TCCR2B |= (1<<FOC2A);
+            TCCR2A = A_CLR;
+            TCNT2 = 0;
+            OCR2A = s_a_hi;
+        }
+    }
+}
+
+static void audio_stop(void) {
+    TIMSK2 = 0;
+    TCCR2B = 0;
+    TCCR2A = 0;
+    PORTB &= ~(1<<AUDIO_PIN);
+    s_audio_freq = 0;
+    s_a_mode = 0;
+}
+
+static void audio_init(void) {
+    DDRB |= (1<<AUDIO_PIN);
+    audio_stop();
+}
+
+/* دیوتی ولوم 1..9 (از 256): دامنه هارمونیک اول ≈ sin(pi*D)، گام‌ها تقریباً لگاریتمی */
+static const uint8_t k_vol_duty[9] PROGMEM = { 5, 10, 15, 23, 33, 46, 61, 82, 102 };
+
+static void audio_tone(uint16_t f) {
+    static const uint16_t pres[5] PROGMEM = { 32, 64, 128, 256, 1024 };
+    if (f < 40 || s_volume == 0) { audio_stop(); return; }
+    if (f == s_audio_freq) return;
+    uint32_t ocr = 0;
+    uint8_t k;
+    for (k = 0; k < 5; k++) {
+        ocr = F_CPU / ((uint32_t)pgm_read_word(&pres[k]) * (uint32_t)f * 2UL);   /* نیم‌دوره */
+        if (ocr <= 128UL) break;
+    }
+    if (k >= 5) { k = 4; ocr = 128; }
+    if (ocr < 4) ocr = 4;
+    uint8_t cs = (uint8_t)(k + 3);   /* Timer2: 3=/32 4=/64 5=/128 6=/256 7=/1024 */
+    uint8_t mode = (s_volume >= 10) ? 1 : 2;
+    uint8_t per = (uint8_t)(ocr * 2U);          /* دوره کامل (تیک) */
+    uint8_t hi = 0, lo = 0;
+    if (mode == 2) {
+        hi = (uint8_t)(((uint16_t)per * pgm_read_byte(&k_vol_duty[s_volume - 1]) + 128U) >> 8);
+        if (hi < 2) hi = 2;
+        lo = (uint8_t)(per - hi);
+    }
+    if (mode == s_a_mode && cs == s_a_cs) {
+        if (mode == 1) {
+            OCR2A = (uint8_t)(ocr - 1);
+            if (TCNT2 > OCR2A) TCNT2 = 0;
+        } else {
+            uint8_t sreg = SREG; cli();
+            s_a_hi = (uint8_t)(hi - 1); s_a_lo = (uint8_t)(lo - 1); s_a_per = (uint8_t)(per - 1);
+            SREG = sreg;
+        }
+    } else {
+        TIMSK2 = 0;
+        TCCR2B = 0;
+        TCNT2  = 0;
+        PORTB &= ~(1<<AUDIO_PIN);
+        if (mode == 1) {
+            OCR2A  = (uint8_t)(ocr - 1);
+            TCCR2A = A_TGL;
+        } else {
+            s_a_hi = (uint8_t)(hi - 1); s_a_lo = (uint8_t)(lo - 1); s_a_per = (uint8_t)(per - 1);
+            OCR2A  = s_a_lo;
+            TCCR2A = A_SET;
+            TIFR2  = (1<<OCF2A);
+            TIMSK2 = (1<<OCIE2A);
+        }
+        TCCR2B = cs;
+        s_a_mode = mode;
+        s_a_cs = cs;
+    }
+    s_audio_freq = f;
+}
+
+static void audio_beep(uint16_t f, uint16_t ms) {
+    audio_tone(f);
+    wdt_delay_ms(ms);
+    audio_stop();
+}
+
+/* ---------------------------- ADC ----------------------------------- */
+static inline uint16_t adc_conv(void) {
+    ADCSRA |= (1<<ADSC);
+    while (ADCSRA & (1<<ADSC)) ;
+    return ADC;
+}
+
+static void adc_init(void) {
+    ADMUX  = (1<<REFS0) | ADC_CH_SIGNAL;
+    ADCSRA = (1<<ADEN) | ADC_PRESCALER_BITS;
+    (void)adc_conv();
+}
+
+static uint16_t bat_raw16_to_mv(uint16_t sum16) {
+    uint32_t mv = ((uint32_t)sum16 * 5000UL) / (1024UL * BAT_SUM_N);
+    mv = (mv * BAT_DIV_NUM) / BAT_DIV_DEN;
+    return (mv > 30000UL) ? 30000U : (uint16_t)mv;
+}
+
+/* فقط قبل از فعال شدن وقفه نمونه‌برداری */
+static uint16_t battery_read_direct(void) {
+    uint16_t s = 0;
+    ADMUX = (1<<REFS0) | ADC_CH_BAT;
+    (void)adc_conv();
+    for (uint8_t i = 0; i < BAT_SUM_N; i++) s += adc_conv();
+    ADMUX = (1<<REFS0) | ADC_CH_SIGNAL;
+    (void)adc_conv();
+    return bat_raw16_to_mv(s);
+}
+
+#ifdef LAT_PROBE
+volatile uint16_t g_lat_min = 0xFFFF, g_lat_max;
+#endif
+/* ======================= Sampling ISR ================================ */
+ISR(TIMER1_COMPB_vect) {
+    uint16_t r0, r1, r2, r3;
+    {   /* جبران تأخیر ورود وقفه (مثلاً وقتی وقفه صدا در جریان بوده): زمان از لبه خاموشی TX */
+#if MF_ON
+        uint16_t it = (uint16_t)((s_nxt_s && s_mf == 1) ? s_dly_s : s_isr_delay_us) * ITER_PER_US;
+#else
+        uint16_t it = (uint16_t)s_isr_delay_us * ITER_PER_US;
+#endif
+        if (TCCR1B & (1<<CS10)) { delay_iter(it); }
+        else {
+            uint16_t lat = TCNT1 - OCR1B;
+#ifdef LAT_PROBE
+            if (lat < g_lat_min) g_lat_min = lat;
+            if (lat > g_lat_max) g_lat_max = lat;
+#endif
+            if (lat > ISR_LAT_BASE) {
+                uint16_t c = (lat - ISR_LAT_BASE) * 2U;    /* 1 تیک (0.4us) = 2 حلقه */
+                it = (it > c + 1U) ? (uint16_t)(it - c) : 1U;
+            }
+            delay_iter(it);
+        }
+    }
+    if (++s_et_cnt >= s_et_every) {
+        /* پالس ET: 5 تبدیل با فاصله 16 کلاک ADC، شروع با فاز چرخشی ph*3.2us */
+        s_et_cnt = 0;
+        uint8_t ph = pgm_read_byte(&k_et_order[s_et_ph]);
+        delay_iter((uint16_t)ph * ET_STEP_IT);
+        uint16_t *p = &s_et_stage[ph];
+        for (uint8_t j = 0; j < ET_CONV; j++) {
+            uint16_t v = adc_conv();
+            *p = (v >= ADC_SAT_RAW) ? ET_SAT : v;
+            p += ET_PH;
+            delay_iter(ET_GAP_IT);
+        }
+        if (++s_et_ph >= ET_PH) {
+            s_et_ph = 0;
+            for (uint8_t k = 0; k < ET_N; k++) s_et_pub[k] = s_et_stage[k];
+            s_et_seq++;
+        }
+        goto battery;
+    }
+    r0 = adc_conv();
+    delay_iter(TAP_GAP1_IT);
+    r1 = adc_conv();
+    delay_iter(TAP_GAP2_IT);
+    r2 = adc_conv();
+    delay_iter(TAP_GAP3_IT);
+    r3 = adc_conv();
+
+    if (r0 >= ADC_SAT_RAW || r1 >= ADC_SAT_RAW || r2 >= ADC_SAT_RAW || r3 >= ADC_SAT_RAW) {
+        s_acc_sat++;
+    } else {
+        s_acc[0] += r0; s_acc[1] += r1; s_acc[2] += r2; s_acc[3] += r3;
+        s_acc_n++;
+    }
+
+    if (++s_acc_cnt >= s_navg) {
+        for (uint8_t i = 0; i < TAP_COUNT; i++) { s_pub.sum[i] = s_acc[i]; s_acc[i] = 0; }
+        s_pub.n   = s_acc_n;
+        s_pub.sat = s_acc_sat;
+#if MF_ON
+        s_pub.ch  = s_mf_ch;
+        if (s_mf == 1) s_mf_ch ^= 1;
+#endif
+        s_acc_n = 0; s_acc_sat = 0; s_acc_cnt = 0;
+        s_pub_seq++;
+    }
+
+battery:
+    if (++s_bat_div >= BAT_EVERY_PULSES) {
+        s_bat_div = 0;
+        ADMUX = (1<<REFS0) | ADC_CH_BAT;
+        (void)adc_conv();
+        s_bat_acc += adc_conv();
+        ADMUX = (1<<REFS0) | ADC_CH_SIGNAL;
+        if (++s_bat_cnt >= BAT_SUM_N) {
+            s_bat_pub = s_bat_acc;
+            s_bat_acc = 0;
+            s_bat_cnt = 0;
+            s_bat_seq++;
+        }
+    }
+#if MF_ON
+    /* پهنای پالس بعدی (OCR1B دو بافره است و از پالس بعد اعمال می‌شود). پالس ET همیشه بلند است */
+    if (s_mf) {
+        s_nxt_s = (s_mf == 2 || s_mf_ch) && (uint8_t)(s_et_cnt + 1) < s_et_every;
+        OCR1B = s_nxt_s ? s_pwt_s : s_pwt_l;
+    }
+#endif
+}
+
+/* خواندن فریم بدون cli (seqlock) تا زمان‌بندی وقفه دقیق بماند */
+static uint8_t frame_get(frame_t *f) {
+    uint8_t s = s_pub_seq;
+    if (s == s_seen_seq) return 0;
+    for (;;) {
+        for (uint8_t i = 0; i < TAP_COUNT; i++) f->sum[i] = s_pub.sum[i];
+        f->n   = s_pub.n;
+        f->sat = s_pub.sat;
+        f->ch  = s_pub.ch;
+        uint8_t s2 = s_pub_seq;
+        if (s2 == s) break;
+        s = s2;
+    }
+    s_seen_seq = s;
+    return 1;
+}
+
+static uint8_t battery_poll(void) {
+    uint8_t s = s_bat_seq;
+    if (s == s_bat_seen) return 0;
+    uint16_t v;
+    for (;;) {
+        v = s_bat_pub;
+        uint8_t s2 = s_bat_seq;
+        if (s2 == s) break;
+        s = s2;
+    }
+    s_bat_seen = s;
+    uint16_t mv = bat_raw16_to_mv(v);
+    s_bat_mv = s_bat_mv ? (uint16_t)(((uint32_t)s_bat_mv * 3U + mv) / 4U) : mv;
+    return 1;
+}
+
+/* ---------------------------- TX (Timer1) --------------------------- */
+static uint16_t pw_max_for(uint16_t pps) {
+    uint32_t m = MAX_DUTY_US_PER_SEC / (pps ? pps : 1);
+    if (m > TX_PW_MAX_US) m = TX_PW_MAX_US;
+    m -= m % TX_PW_STEP_US;
+    return (uint16_t)m;
+}
+
+static uint8_t delay_eff(void) {
+    uint16_t d = (uint16_t)s_auto_delay + cfg.delay_us + (cfg.hot_soil ? 8U : 0U);
+    return (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
+}
+
+static void tx_apply(void) {
+    uint16_t pps = cfg.frequency;
+    uint16_t pw  = cfg.pulse_width;
+    uint8_t  d64 = ((F_CPU / (8UL * pps)) > 65536UL);
+    uint32_t tick_hz = F_CPU / (d64 ? 64UL : 8UL);
+    uint32_t period  = tick_hz / pps;
+    if (!d64) period = (period + 2UL) & ~3UL;
+    if (period > 65536UL) period = 65536UL;
+    uint16_t top = (uint16_t)(period - 1UL);
+    uint32_t pwt = ((uint32_t)pw * tick_hz + 500000UL) / 1000000UL;
+    if (pwt < 1UL) pwt = 1UL;
+    if (pwt >= top) pwt = top - 1U;
+    uint8_t cs = d64 ? ((1<<CS11)|(1<<CS10)) : (1<<CS11);
+
+    uint8_t navg = (uint8_t)((pps + MAINS_HZ / 2) / MAINS_HZ);
+    if (navg < 1) navg = 1;
+    if (navg > NAVG_MAX) navg = NAVG_MAX;
+    /* هر فریم = navg پالس که آخرینش پالس ET است (برای navg < 3: هر 3 پالس یک ET) */
+    uint8_t et_every, nmain;
+    uint16_t fp2;                      /* پالس‌های هر فریم * 2 */
+    if (navg >= 3) { et_every = navg; nmain = (uint8_t)(navg - 1); fp2 = (uint16_t)navg * 2U; }
+    else           { et_every = 3;    nmain = navg;                fp2 = (uint16_t)navg * 3U; }
+    s_frame_ms = (uint16_t)(((uint32_t)fp2 * 500UL) / pps);
+    if (s_frame_ms < 1) s_frame_ms = 1;
+#if MF_ON
+    uint32_t pws = pw / MF_PW_DIV;
+    if (pws < MF_PW_MIN_US) pws = MF_PW_MIN_US;
+    pws = (pws * tick_hz + 500000UL) / 1000000UL;
+    if (s_mf == 1) s_frame_ms <<= 1;           /* هر کانال یک فریم در میان */
+#endif
+
+    uint8_t sreg = SREG;
+    cli();
+    TIMSK1 = 0;
+    TCCR1B = 0;
+    TCCR1A = 0;
+    TCNT1  = 0;
+    OCR1B  = (uint16_t)pwt;
+    ICR1   = top;
+#if TX_POLARITY_INVERTED
+    TCCR1A = (1<<COM1B1) | (1<<COM1B0) | (1<<WGM11);
+#else
+    TCCR1A = (1<<COM1B1) | (1<<WGM11);
+#endif
+    TCCR1B = (1<<WGM13) | (1<<WGM12);
+    OCR1B  = (uint16_t)pwt;
+    s_navg = nmain;
+    s_et_every = et_every;
+    s_et_cnt = 0; s_et_ph = 0;
+    s_acc_cnt = 0; s_acc_n = 0; s_acc_sat = 0;
+    for (uint8_t i = 0; i < TAP_COUNT; i++) s_acc[i] = 0;
+    s_isr_delay_us = delay_eff();
+#if MF_ON
+    s_pwt_l = (uint16_t)pwt; s_pwt_s = (uint16_t)pws; s_mf_ch = 0; s_nxt_s = 0;
+#endif
+    TIFR1  = (1<<OCF1B);
+    TIMSK1 = (1<<OCIE1B);
+    TCCR1B |= cs;
+    SREG = sreg;
+}
+
+static uint8_t frame_wait(frame_t *f) {
+    uint32_t guard = ((uint32_t)s_frame_ms * 3UL + 60UL) * 10UL;
+    while (!frame_get(f)) {
+        wdt_reset();
+        _delay_us(100);
+        if (--guard == 0) {
+            tx_apply();
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* ---------------------------- Settings / EEPROM --------------------- */
+static void soil_type_apply(uint8_t t) {
+    switch (t) {
+        case 0:
+            cfg.delay_us = 10; cfg.ground = 8; cfg.speed = 5;
+ cfg.frequency = 150; cfg.pulse_width = 150;
+            break;
+        case 2:
+            cfg.delay_us = 6; cfg.ground = 4; cfg.speed = 7;
+ cfg.frequency = 250; cfg.pulse_width = 150;
+            break;
+        default:
+            cfg.delay_us = 0; cfg.ground = 5; cfg.speed = 6;
+ cfg.frequency = 200; cfg.pulse_width = 150;
+            break;
+    }
+    if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);
+}
+
+static void settings_defaults(void) {
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.version     = EEPROM_VERSION;
+    cfg.integral    = INTEG_DEFAULT_US;
+    cfg.depth_ref_cm = 10;
+    cfg.auto_mode   = 1;
+    cfg.sens        = 10;
+    cfg.contrast    = CONTRAST_DEFAULT;
+    cfg.backlight   = 7;
+    cfg.tone        = 5;
+    cfg.audio_disc  = 1;
+    cfg.mf          = 0;
+    cfg.soil_type   = 1;
+    cfg.soil_reject = 2;
+    soil_type_apply(1);
+    cfg.iron_reject = IRON_SET_DEFAULT;
+    s_dirty = 1;
+}
+
+static void model_sanitize(model_t *m) {
+    if (m->valid != 1) memset(m, 0, sizeof(*m));
+}
+
+static void settings_clamp(void) {
+    if (cfg.frequency < TX_PPS_MIN || cfg.frequency > TX_PPS_MAX) cfg.frequency = TX_PPS_DEFAULT;
+    if (cfg.pulse_width < TX_PW_MIN_US || cfg.pulse_width > TX_PW_MAX_US) cfg.pulse_width = TX_PW_DEFAULT_US;
+    if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);
+    if (cfg.delay_us > DELAY_MAX_US) cfg.delay_us = 20;
+    if (cfg.integral < INTEG_MIN_US || cfg.integral > INTEG_MAX_US) cfg.integral = INTEG_DEFAULT_US;
+    if (cfg.ground > 10) cfg.ground = 5;
+    if (cfg.speed < 1 || cfg.speed > 10) cfg.speed = 6;
+    if (cfg.iron_reject > IRON_SET_MAX) cfg.iron_reject = IRON_SET_DEFAULT;
+    if (cfg.soil_reject > 9) cfg.soil_reject = 0;
+    if (cfg.hot_soil > 1) cfg.hot_soil = 0;
+    if (cfg.depth_ref_cm < 2 || cfg.depth_ref_cm > 60) cfg.depth_ref_cm = 10;
+    if (cfg.depth_ref_amp < 0) cfg.depth_ref_amp = 0;
+    if (cfg.sens < SENS_MIN || cfg.sens > SENS_MAX) cfg.sens = 10;
+    if (cfg.contrast > CONTRAST_MAX) cfg.contrast = CONTRAST_DEFAULT;
+    if (cfg.backlight > 10) cfg.backlight = 7;
+    if (cfg.tone < 1 || cfg.tone > 12) cfg.tone = 5;
+    if (cfg.gold_mode > 2) cfg.gold_mode = 0;
+    if (cfg.auto_mode > 1) cfg.auto_mode = 1;
+    if (cfg.gold_next >= GOLD_MODEL_COUNT) cfg.gold_next = 0;
+    if (cfg.depth_a2 < 0 || cfg.depth_a2 > DEPTH_A2_MAX) cfg.depth_a2 = 0;
+    if (cfg.audio_disc > 2) cfg.audio_disc = 1;
+    if (cfg.soil_type > 2) cfg.soil_type = 1;
+    if (cfg.mf > 1 || !MF_ON) cfg.mf = 0;
+    if (cfg.metal_sign > 1 || cfg.metal_sign < -1) cfg.metal_sign = 0;
+    for (uint8_t i = 0; i < GOLD_MODEL_COUNT; i++) model_sanitize(&cfg.gold[i]);
+    model_sanitize(&cfg.soil);
+    if (cfg.ns_count > NS_MAX) cfg.ns_count = 0;
+}
+
+static uint16_t crc16_ccitt(const uint8_t *d, uint16_t len) {
+    uint16_t crc = 0xFFFF;
+    while (len--) {
+        crc ^= (uint16_t)(*d++) << 8;
+        for (uint8_t i = 0; i < 8; i++)
+            crc = (crc & 0x8000) ? (uint16_t)((crc << 1) ^ 0x1021) : (uint16_t)(crc << 1);
+    }
+    return crc;
+}
+
+static void settings_save(void) {
+    wdt_reset();
+    cfg.version = EEPROM_VERSION;
+    uint16_t crc = crc16_ccitt((const uint8_t *)&cfg, sizeof(cfg));
+    eeprom_update_block(&cfg, (void *)(uintptr_t)EEPROM_BASE, sizeof(cfg));
+    eeprom_update_word((uint16_t *)(uintptr_t)(EEPROM_BASE + sizeof(cfg)), crc);
+    eeprom_update_word((uint16_t *)(uintptr_t)0, EEPROM_MAGIC);
+    wdt_reset();
+    s_dirty = 0;
+    s_idle_ms = 0;
+}
+
+static void settings_load(void) {
+    uint8_t ok = 0;
+    if (eeprom_read_word((const uint16_t *)(uintptr_t)0) == EEPROM_MAGIC) {
+        eeprom_read_block(&cfg, (const void *)(uintptr_t)EEPROM_BASE, sizeof(cfg));
+        uint16_t crc = eeprom_read_word((const uint16_t *)(uintptr_t)(EEPROM_BASE + sizeof(cfg)));
+        ok = (cfg.version == EEPROM_VERSION || cfg.version == EEPROM_VERSION - 1) &&
+             (crc == crc16_ccitt((const uint8_t *)&cfg, sizeof(cfg)));
+    }
+    if (ok && cfg.version != EEPROM_VERSION) {
+        /* v16.3 => v16.4: مدل عمق عوض شد؛ فقط Depth Cal پاک می‌شود */
+        cfg.depth_ref_cm = 10;
+        cfg.depth_ref_amp = 0;
+        cfg.depth_a2 = 0;
+        settings_clamp();
+        settings_save();
+        return;
+    }
+    if (!ok) {
+        settings_defaults();
+        s_settings_reset = 1;
+        return;
+    }
+    settings_clamp();
+    s_dirty = 0;
+}
+
+/* ---------------------------- DSP ----------------------------------- */
+static int16_t median3(int16_t a, int16_t b, int16_t c) {
+    if (a > b) { int16_t t = a; a = b; b = t; }
+    if (b > c) { b = c; }
+    return (a > b) ? a : b;
+}
+
+static uint16_t log2q8(uint32_t x) {
+    if (!x) return 0;
+    uint8_t p = 31;
+    while (!(x & (1UL << p))) p--;
+    uint32_t fr = (p >= 8) ? ((x >> (p - 8)) & 0xFFUL) : ((x << (8 - p)) & 0xFFUL);
+    uint16_t corr = (uint16_t)((fr * (256UL - fr) * 88UL) >> 16);
+    return (uint16_t)(((uint16_t)p << 8) + fr + corr);
+}
+
+static uint16_t isqrt32(uint32_t x) {
+    uint32_t r = 0, b = 1UL << 30;
+    while (b > x) b >>= 2;
+    while (b) {
+        if (x >= r + b) { x -= r + b; r = (r >> 1) + b; } else r >>= 1;
+        b >>= 2;
+    }
+    return (uint16_t)r;
+}
+
+/* 2^(l/256) * 256 */
+static uint32_t pow2q8(int32_t l) {
+    int8_t ip = (int8_t)clamp32(l >> 8, -8, 8);
+    uint32_t f = (uint32_t)(l & 255);
+    uint32_t m = 256UL + ((f * (172UL + ((f * 84UL) >> 8))) >> 8);
+    return (ip >= 0) ? (m << ip) : (m >> -ip);
+}
+
+
+static void dsp_reset(void) {
+    memset(s_hist, 0, sizeof(s_hist));
+    memset(s_lp, 0, sizeof(s_lp));
+    memset(s_med, 0, sizeof(s_med));
+    s_hist_pos = 0;
+    s_hist_fill = 0;
+    s_nf = NF_INIT;
+    s_learn = LEARN_FRAMES;
+}
+
+static void detect_reset(void) {
+    s_active = 0;
+    s_fe_init = 0;
+    s_cls_stable = CLS_NONE;
+    s_cls_cand = CLS_NONE;
+    s_cand_cnt = 0;
+}
+
+static void dsp_frame(const frame_t *f, dsp_t *o) {
+    o->ovl = (f->n == 0) || ((uint16_t)f->sat * 2U > (uint16_t)(f->n + f->sat));
+    o->strength = 0; o->s4 = 0; o->id10 = -1; o->fe = -1; o->sign = 1;
+    if (f->n == 0) return;
+
+    /* تپ‌هایی که داخل پنجره Integ.W قرار می‌گیرند (0، 24، 56، 120us بعد از Delay) */
+    s_integ_taps = 1 + (cfg.integral > TAP_T1_US) + (cfg.integral > TAP_T2_US) + (cfg.integral > TAP_T3_US);
+    uint8_t sh = pgm_read_byte(&k_speed_lp[cfg.speed - 1]);
+    if (s_pinpoint && sh < 2) sh = 2;
+    if (s_hist_fill < 3) s_hist_fill++;
+
+    int32_t sn = 0, s4 = 0;
+    for (uint8_t i = 0; i < TAP_COUNT; i++) {
+        int16_t avg = (int16_t)(((uint32_t)f->sum[i] * 4UL + (f->n >> 1)) / f->n);
+        s_dbg_raw[i] = (uint16_t)(avg >> 2);
+        int16_t d   = avg - (int16_t)((s_base[i] + 2048L) >> 12);
+        s_hist[i][s_hist_pos] = d;
+        int16_t m = (s_hist_fill >= 3) ? median3(s_hist[i][0], s_hist[i][1], s_hist[i][2]) : d;
+        s_med[i] = m;
+        s_lp[i] += ((((int32_t)m) << 4) - s_lp[i]) >> sh;
+        if (i < s_integ_taps) sn += s_lp[i];
+        s4 += s_lp[i];
+    }
+    if (++s_hist_pos >= 3) s_hist_pos = 0;
+
+    o->strength = abs32(sn) >> 4;
+    o->s4 = s4 / 16;
+    o->sign = (s4 >= 0) ? 1 : -1;
+
+    int32_t a[TAP_COUNT];
+    for (uint8_t i = 0; i < TAP_COUNT; i++) a[i] = (o->sign > 0) ? s_lp[i] : -s_lp[i];
+    if (a[0] > 16) {
+        if (a[3] >= FE_MIN_Q6 && a[1] > a[3] && a[0] > a[1]) {
+            int32_t e = (int32_t)log2q8((uint32_t)a[0]) - (int32_t)log2q8((uint32_t)a[1]);
+            int32_t l = (int32_t)log2q8((uint32_t)a[1]) - (int32_t)log2q8((uint32_t)a[3]);
+            if (e < 1) e = 1;
+            o->fe = (l <= 0) ? 400 : (int16_t)clamp32(((int32_t)FE_K * 100L * e) / l, 0, 400);
+        }
+    }
+}
+
+static int32_t threshold_now(void) {
+    uint8_t ds = (uint8_t)(SENS_MAX - cfg.sens);
+    int32_t base = 3L + (int32_t)ds * 2L;
+    int32_t nthr = (s_nf * (24L + (int32_t)ds * 3L)) >> 7;
+    int32_t t = (base > nthr) ? base : nthr;
+    return (t > THR_MAX) ? THR_MAX : t;
+}
+
+/* هدف ضعیف (st > thr): 8 برابر کندتر؛ هدف قوی (st > 1.5*thr): فریز تا هدف در خاک جذب نشود.
+   فریز حداکثر ~8 ثانیه؛ بعد (تغییر واقعی خاک) آهسته دنبال می‌شود تا صدای دائمی نماند */
+static uint16_t s_gt_frz;
+static void ground_track(int32_t st, int32_t thr) {
+    if (s_pinpoint || cfg.ground == 0) return;
+    if (st <= thr + (thr >> 1)) s_gt_frz = 0;
+    else if (s_gt_frz < GT_FRZ_MS / s_frame_ms) { s_gt_frz++; return; }
+    uint8_t gs = pgm_read_byte(&k_ground_shift[cfg.ground]);
+    if (st > thr) gs += 3;
+    for (uint8_t i = 0; i < TAP_COUNT; i++)
+        s_base[i] += (((int32_t)s_med[i]) << 12) >> gs;
+}
+
+/* ---------------------------- Equivalent-time ID ------------------- */
+static void et_flush(void) {
+    s_et_seen = s_et_seq;
+    s_et_skip = 1;               /* دور نیمه‌کاره قبلی دور ریخته شود */
+}
+
+static uint8_t et_get(uint16_t *dst) {
+    uint8_t s = s_et_seq;
+    if (s == s_et_seen) return 0;
+    for (;;) {
+        for (uint8_t k = 0; k < ET_N; k++) dst[k] = s_et_pub[k];
+        uint8_t s2 = s_et_seq;
+        if (s2 == s) break;
+        s = s2;
+    }
+    s_et_seen = s;
+    if (s_et_skip) { s_et_skip--; return 0; }
+    for (uint8_t k = 0; k < ET_N; k++) if (dst[k] == ET_SAT) return 0;
+    return 1;
+}
+
+/* برازش نمایی: کمترین مربعات وزن‌دار روی log2 از قله تا جایی که دامنه به 1/16 برسد.
+ * وزن = (دامنه نسبی)^2 چون خطای log با 1/دامنه بزرگ می‌شود. خروجی: ID*10 یا -1 */
+static int16_t et_fit(const int32_t *c, int32_t min_amp) {
+    int32_t mx = 0;
+    uint8_t km = 0;
+    for (uint8_t k = 0; k < ET_N; k++) if (c[k] > mx) { mx = c[k]; km = k; }
+    if (mx < min_amp || mx <= 0 || km > ET_PEAK_MAX_K) return -1;
+    int32_t lim = mx >> 4;
+    int64_t sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    uint8_t np = 0, below = 0;
+    int32_t gw[3] = { 0, 0, 0 }, gx[3] = { 0, 0, 0 }, gy[3] = { 0, 0, 0 }, y0 = -1;
+    for (uint8_t k = km; k < ET_N; k++) {
+        int32_t v = c[k];
+        if (v < lim) { if (++below >= 2) break; continue; }
+        below = 0;
+        int32_t q = (int32_t)(((int64_t)v * 64) / mx);
+        int32_t w = q * q;
+        int32_t x = (int32_t)(k - km);
+        int32_t y = (int32_t)log2q8((uint32_t)v);
+        sw  += w;
+        sx  += (int64_t)w * x;
+        sy  += (int64_t)w * y;
+        sxx += (int64_t)w * x * x;
+        sxy += (int64_t)w * x * y;
+        np++;
+        {
+            uint8_t gi = (x < 2) ? 0 : (x < 5) ? 1 : 2;
+            int32_t ww = (w >> 4) + 1;
+            if (y0 < 0) y0 = y;
+            gw[gi] += ww; gx[gi] += ww * x * 16; gy[gi] += ww * (y - y0);
+        }
+    }
+    s_et_visc16 = 16;
+    if (gw[0] && gw[1] && gw[2]) {
+        int32_t xa = gx[0] / gw[0], xb = gx[1] / gw[1], xc = gx[2] / gw[2];
+        int32_t de = gy[1] / gw[1] - gy[0] / gw[0];
+        int32_t dl = gy[2] / gw[2] - gy[1] / gw[1];
+        if (de < 0 && xb > xa && xc > xb) {
+            if (dl >= 0) s_et_visc16 = 999;
+            else s_et_visc16 = (int16_t)clamp32((int32_t)(((int64_t)de * (xc - xb) * 16) / ((int64_t)dl * (xb - xa))), 0, 999);
+        }
+    }
+    int32_t b16;                 /* شیب log2 در هر گام 3.2us، Q16 */
+    if (np >= 3) {
+        int64_t den = sw * sxx - sx * sx;
+        if (den <= 0) return -1;
+        b16 = (int32_t)(((sw * sxy - sx * sy) * 256) / den);
+    } else {
+        int32_t v1 = (km + 1 < ET_N) ? c[km + 1] : 0;
+        b16 = (v1 > 0) ? ((int32_t)log2q8((uint32_t)v1) - (int32_t)log2q8((uint32_t)mx)) * 256L
+                       : -2048L * 256L;
+    }
+    int32_t tau10 = (b16 < 0) ? (ET_TAU_K16 / -b16) : 30000L;
+    if (tau10 < 1) tau10 = 1;
+    if (tau10 > 30000L) tau10 = 30000L;
+    s_et_tau10 = (int16_t)tau10;
+    int32_t id = ((140L * ((int32_t)log2q8((uint32_t)tau10) - 850L)) >> 8) + 100L;
+    return (int16_t)clamp32(id, 0, 990);
+}
+
+/* پردازش یک منحنی ET. active=0: به‌روزرسانی خط مبنا. w>0: جمع در منحنی عبور
+ * (وزن ∝ قدرت سیگنال => سهم ∝ قدرت^2). خروجی: ID همین منحنی (برای کالیبره) */
+static int16_t et_block(const uint16_t *raw, uint8_t active, int8_t pol, uint8_t w) {
+    if (!active || !s_et_base_n) {
+        uint8_t sh = cfg.ground ? ET_BASE_SHIFT : (ET_BASE_SHIFT + 2);
+        for (uint8_t k = 0; k < ET_N; k++) {
+            int32_t x = (int32_t)raw[k] << 12;
+            s_et_base[k] = s_et_base_n ? s_et_base[k] + ((x - s_et_base[k]) >> sh) : x;
+        }
+        s_et_base_n = 1;
+        s_et_pass = 0;
+        return -1;
+    }
+    if (!s_et_pass) {
+        memset(s_et_acc, 0, sizeof(s_et_acc));
+        s_et_wsum = 0;
+        s_et_pass = 1;
+    }
+    int32_t d[ET_N];
+    for (uint8_t k = 0; k < ET_N; k++) {
+        int32_t v = ((((int32_t)raw[k] << 12) - s_et_base[k]) >> 8);   /* Q4 */
+        d[k] = (pol < 0) ? -v : v;
+    }
+    int16_t bid = et_fit(d, ET_MIN_AMP_Q4);
+    if (w) {
+        uint8_t big = 0;
+        for (uint8_t k = 0; k < ET_N; k++) {
+            s_et_acc[k] += d[k] * (int32_t)w;
+            if (abs32(s_et_acc[k]) > (1L << 30)) big = 1;
+        }
+        s_et_wsum += w;
+        if (big || s_et_wsum > 60000U) {
+            for (uint8_t k = 0; k < ET_N; k++) s_et_acc[k] /= 2;
+            s_et_wsum /= 2;
+        }
+        s_et_id_raw = et_fit(s_et_acc, (int32_t)ET_MIN_AMP_Q4 * s_et_wsum);
+    }
+    return bid;
+}
+
+static void et_reset_pass(void) {
+    s_et_pass = 0;
+    s_et_peak = 0;
+    s_et_id_raw = -1;
+}
+
+/* منحنی ET در حالت جستجو: وزن = SNR متوسط همین بازه (Q4، حداکثر 255) */
+static void et_search_block(const uint16_t *eb, const dsp_t *d, const det_t *r) {
+    int32_t st = s_blk_n ? s_blk_st / s_blk_n : 0;
+    s_blk_st = 0; s_blk_n = 0;
+    uint8_t act = s_active && !d->ovl;
+    uint8_t w = 0;
+    if (act && !(s_pol && d->sign != s_pol)) {
+        int32_t snr16 = (st * 16L) / (r->thr ? r->thr : 1);
+        if (snr16 >= 16) {
+            w = (uint8_t)clamp32(snr16 / 2, 1, 255);
+            if (snr16 > s_et_peak) s_et_peak = snr16;
+        }
+    } else if (act && st * 2L >= (int32_t)r->thr * 4L) {
+        et_reset_pass();               /* هدف قوی با قطبیت مخالف => ID قبلی کهنه است */
+    }
+    et_block(eb, act, s_pol ? s_pol : d->sign, w);
+}
+
+/* ---------------------------- Models -------------------------------- */
+static int32_t model_score(const model_t *m, int16_t id, int16_t fe) {
+    if (!m->valid) return INT32_MAX;
+    int32_t dx = (int32_t)id - m->c_id;
+    int64_t q;
+    if (fe < 0) {
+        q = (int64_t)dx * dx * m->i_x1;
+    } else {
+        int32_t dy = (int32_t)fe - m->c_fe;
+        q = (int64_t)dx * dx * m->i_xx + 2LL * (int64_t)dx * dy * m->i_xy +
+            (int64_t)dy * dy * m->i_yy;
+    }
+    if (q < 0) q = 0;
+    return (q > INT32_MAX) ? INT32_MAX : (int32_t)q;
+}
+
+static uint8_t gold_model_count(void) {
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < GOLD_MODEL_COUNT; i++) if (cfg.gold[i].valid) n++;
+    return n;
+}
+
+static uint8_t ns_match(int16_t id, int16_t fe) {
+    for (uint8_t i = 0; i < cfg.ns_count; i++) {
+        if (abs32((int32_t)id - cfg.ns_id[i]) > NS_ID_TOL) continue;
+        if (fe >= 0 && cfg.ns_fe[i] >= 0 && abs32((int32_t)fe - cfg.ns_fe[i]) > NS_FE_TOL) continue;
+        return 1;
+    }
+    return 0;
+}
+
+static int16_t iron_gate(void) {
+    return (int16_t)(IRON_GATE_TOP - (int16_t)cfg.iron_reject * IRON_GATE_STEP);
+}
+
+static cls_t classify(int16_t id, int16_t fe) {
+    if (ns_match(id, fe)) return CLS_NS;
+    if (cfg.soil_reject && cfg.soil.valid &&
+        model_score(&cfg.soil, id, fe) < (int32_t)cfg.soil_reject * M2_ONE)
+        return CLS_NONE;
+    if (cfg.iron_reject && fe >= 0 && fe > iron_gate()) return CLS_IRON;
+    if (cfg.gold_mode) {
+        if (gold_model_count()) {
+            for (uint8_t i = 0; i < GOLD_MODEL_COUNT; i++)
+                if (model_score(&cfg.gold[i], id, fe) < GOLD_ACCEPT_M2) return CLS_GOLD;
+        } else if (id >= GOLD_ID_LO10 && id <= GOLD_ID_HI10) {
+            return CLS_GOLD;
+        }
+    }
+    return CLS_NONFE;
+}
+
+/* ---------------------------- Detection ----------------------------- */
+static void detect_run(const dsp_t *d, det_t *r) {
+    int32_t st = d->strength;
+    r->strength = st;
+    r->s4 = d->s4;
+    r->id10 = -1;
+    r->fe = -1;
+
+    if (d->ovl) {
+        r->cls = CLS_OVL;
+        r->thr = threshold_now();
+        s_active = 0;
+        s_cls_stable = CLS_NONE;
+        return;
+    }
+    if (s_learn) {
+        s_learn--;
+        uint8_t ds = (uint8_t)(SENS_MAX - cfg.sens);
+        int32_t cap = ((3L + (int32_t)ds * 2L) * 8L) / (24L + (int32_t)ds * 3L) + 1L;
+        int32_t sc = (st > cap) ? cap : st;
+        s_nf += ((sc << 4) - s_nf) >> 2;
+        r->thr = threshold_now();
+        r->cls = CLS_NONE;
+        ground_track(0, 1);
+        return;
+    }
+
+    int32_t thr = threshold_now();
+    r->thr = thr;
+    if (!s_active && st > thr) s_active = 1;
+    else if (s_active && st < (thr * 3L) / 4L) s_active = 0;
+
+    if (!s_pinpoint) {
+        int32_t sc = s_active ? ((st > 2 * thr) ? 2 * thr : st) : ((st > thr / 2) ? thr / 2 : st);
+        if (sc > THR_MAX) sc = THR_MAX;
+        s_nf += ((sc << 4) - s_nf) >> (s_active ? 9 : 5);
+        if (s_nf < 8) s_nf = 8;
+    }
+    ground_track(st, thr);
+
+    cls_t raw;
+    if (!s_active) {
+        et_reset_pass();
+        s_fe_init = 0;
+        s_cls_stable = CLS_NONE;
+        s_cls_cand = CLS_NONE;
+        s_cand_cnt = 0;
+        r->cls = CLS_NONE;
+        return;
+    }
+    if (s_pol && d->sign != s_pol) {
+        raw = CLS_NEG;
+        r->id10 = -1;
+    } else {
+        if (d->fe >= 0) {
+            if (!s_fe_init) { s_ema_fe = (int32_t)d->fe << 4; s_fe_init = 1; }
+            else s_ema_fe += (((int32_t)d->fe << 4) - s_ema_fe) >> 2;
+        }
+        r->id10 = (s_et_peak >= ET_MIN_SNR16) ? s_et_id_raw : -1;
+        r->fe   = s_fe_init ? (int16_t)(s_ema_fe >> 4) : -1;
+        raw = (r->id10 >= 0) ? classify(r->id10, r->fe) : CLS_NONFE;
+        if (cfg.hot_soil && r->id10 >= 0 && raw != CLS_NS &&
+            s_et_visc16 > 40) raw = CLS_NONE;
+    }
+
+    if (raw == s_cls_stable) {
+        s_cls_cand = raw;
+        s_cand_cnt = 0;
+    } else {
+        uint8_t need = pgm_read_byte(&k_speed_stable[cfg.speed - 1]);
+        if (raw == s_cls_cand) {
+            if (s_cand_cnt < 255) s_cand_cnt++;
+        } else {
+            s_cls_cand = raw;
+            s_cand_cnt = 1;
+        }
+        if (s_cand_cnt >= need) {
+            if (raw == CLS_NS && s_cls_stable != CLS_NS && s_ns_hits < 999) s_ns_hits++;
+            s_cls_stable = raw;
+            s_cand_cnt = 0;
+        }
+    }
+    r->cls = s_cls_stable;
+}
+
+/* ---------------------------- Zero / Auto delay --------------------- */
+static void zero_run(uint8_t frames, uint8_t set_air) {
+    frame_t f;
+    int32_t tot[TAP_COUNT] = { 0, 0, 0, 0 };
+    uint16_t eb[ET_N];
+    uint8_t cnt = 0, ecnt = 0;
+    frame_wait(&f);
+    frame_wait(&f);
+    et_flush();
+    for (uint8_t k = 0; k < frames || (ecnt < 2 && k < 4 * frames); k++) {
+        if (!frame_wait(&f) || f.n == 0) continue;
+        if (et_get(eb)) {
+            /* خط مبنای منحنی ET = میانگین دقیق منحنی‌های زمان صفر کردن */
+            for (uint8_t i = 0; i < ET_N; i++) {
+                int32_t x = (int32_t)eb[i] << 12;
+                s_et_base[i] = ecnt ? s_et_base[i] + (x - s_et_base[i]) / (ecnt + 1) : x;
+            }
+            if (ecnt < 255) ecnt++;
+        }
+        if (k >= frames) continue;
+        for (uint8_t i = 0; i < TAP_COUNT; i++)
+            tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n >> 1)) / f.n);
+        cnt++;
+    }
+    if (cnt) {
+        for (uint8_t i = 0; i < TAP_COUNT; i++) {
+            s_base[i] = (tot[i] << 12) / cnt;
+        }
+    }
+    if (ecnt) s_et_base_n = 1;
+    et_reset_pass();
+    s_gt_frz = 0;
+    s_blk_st = 0; s_blk_n = 0;
+    dsp_reset();
+    detect_reset();
+}
+
+/* 1 = OK, 0 = no coil (flat decay), 2 = unstable / saturated (last Delay kept) */
+static uint8_t auto_delay_run(void) {
+    int16_t a[AUTO_DLY_STEPS];
+    frame_t f;
+    uint8_t res = 0;
+    int8_t best = -1, first = -1;
+    int16_t ref = 0;
+    for (uint8_t t = 0; t < 3 && res != 1; t++) {
+        for (uint8_t k = 0; k < AUTO_DLY_STEPS; k++) {
+            uint32_t sm = 0;
+            uint16_t n = 0;
+            s_isr_delay_us = (uint8_t)(AUTO_DLY_MIN_US + k * AUTO_DLY_STEP_US);
+            frame_wait(&f);
+            for (uint8_t j = 0; j < 2; j++)
+                if (frame_wait(&f) && f.n && f.sat <= f.n) { sm += f.sum[0]; n += f.n; }
+            a[k] = n ? (int16_t)((sm * 4UL + (n >> 1)) / n) : -1;
+        }
+        int32_t acc = 0;
+        int16_t tol = AUTO_DLY_SLOPE_Q2;
+        res = 2;
+        for (uint8_t k = AUTO_DLY_STEPS - 4; k < AUTO_DLY_STEPS; k++) {
+            if (a[k] < 0) { res = 3; break; }
+            acc += a[k];
+        }
+        if (res == 3) { res = 2; continue; }
+        ref = (int16_t)(acc / 4);
+        for (uint8_t k = AUTO_DLY_STEPS - 4; k < AUTO_DLY_STEPS; k++) {
+            int16_t e = (int16_t)abs32((int32_t)a[k] - ref);
+            if (e + AUTO_DLY_SLOPE_Q2 > tol) tol = (int16_t)(e + AUTO_DLY_SLOPE_Q2);
+        }
+        best = AUTO_DLY_STEPS - 4;
+        for (int8_t k = AUTO_DLY_STEPS - 5; k >= 0; k--) {
+            if (a[k] < 0 || abs32((int32_t)a[k] - ref) > tol) break;
+            best = k;
+        }
+        first = -1;
+        for (uint8_t k = 0; k < AUTO_DLY_STEPS; k++) if (a[k] >= 0) { first = (int8_t)k; break; }
+        res = (best == 0 && first == 0 && abs32((int32_t)a[0] - ref) < 8) ? 0 : 1;
+    }
+    if (res == 1) {
+        uint16_t d = AUTO_DLY_MIN_US + (uint16_t)best * AUTO_DLY_STEP_US + AUTO_DLY_MARGIN;
+        s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
+        /* حدس قطبیت از افت کویل فقط تا وقتی کالیبره (Gold Cal/Not Sense) قطبیت هدف را نداده */
+        if (!cfg.metal_sign && first >= 0 && abs32((int32_t)a[first] - ref) >= 16) s_pol = (a[first] > ref) ? 1 : -1;
+    } else if (res == 0) {
+        s_auto_delay = AUTO_DLY_FALLBACK;
+    }
+    s_isr_delay_us = delay_eff();
+    return res;
+}
+
+#if POWER_LIMIT
+static uint16_t pwr_read(uint8_t i) {
+    const uint16_t *p = (const uint16_t *)(uintptr_t)(EEPROM_PWR_ADDR + i * 4);
+    uint16_t v = eeprom_read_word(p), c = eeprom_read_word(p + 1);
+    if (v == 0xFFFF && c == 0xFFFF) return 0;          /* EEPROM پاک (بعد از پروگرام) */
+    return ((uint16_t)~c == v) ? v : 0xFFFF;            /* 0xFFFF = خراب */
+}
+
+/* شمارش روشن شدن؛ با رسیدن به حد، دستگاه قفل می‌ماند (TX هنوز روشن نشده) */
+static void power_limit_check(void) {
+    uint16_t n = 0;
+    uint8_t ok = 0;
+    for (uint8_t i = 0; i < 3; i++) {
+        uint16_t v = pwr_read(i);
+        if (v == 0xFFFF) continue;
+        if (!ok || v > n) n = v;
+        ok = 1;
+    }
+    if (!ok) n = POWER_LIMIT;                           /* هر سه نسخه خراب => قفل */
+    if (n < POWER_LIMIT) {
+        n++;
+        for (uint8_t i = 0; i < 3; i++) {
+            uint16_t *p = (uint16_t *)(uintptr_t)(EEPROM_PWR_ADDR + i * 4);
+            eeprom_update_word(p, n);
+            eeprom_update_word(p + 1, (uint16_t)~n);
+        }
+        if (n + 20 > POWER_LIMIT) {
+            char l[LCD_COLS + 1];
+#if LCD_BIG
+            uint8_t k = fmt_P(l, PSTR("Power-on left: "));
+#else
+            uint8_t k = fmt_P(l, PSTR("Power left: "));
+#endif
+            k += fmt_u(l + k, (uint16_t)(POWER_LIMIT - n));
+            l[k] = 0;
+            lcd_msg_P(PSTR("  Trial version"), NULL);
+            lcd_line(1, l);
+            audio_beep(800, 300);
+            wdt_delay_ms(2000);
+        }
+        return;
+    }
+#if LCD_BIG
+    lcd_msg_P(PSTR("   DEVICE LOCKED"), PSTR(" Power-on limit end"));
+    lcd_line_P(2, PSTR("  Remove the IC and"));
+    lcd_line_P(3, PSTR("  reprogram it"));
+#else
+    lcd_msg_P(PSTR(" DEVICE LOCKED"), PSTR("Reprogram the IC"));
+#endif
+    for (;;) {
+        wdt_reset();
+        audio_stop();
+        _delay_ms(100);
+    }
+}
+#endif
+
+/* ---------------------------- Capture / Calibration ----------------- */
+/* تعریف acc_t به بالای فایل منتقل شد */
+
+static uint16_t s_cap_frames = CAP_FRAMES;
+
+static void capture_run(acc_t *a) {
+    frame_t f;
+    dsp_t d;
+    char bar[17];
+    memset(a, 0, sizeof(*a));
+    uint8_t keep_pp = s_pinpoint;
+    s_pinpoint = 1;
+    dsp_reset();
+    s_learn = 0;
+    s_nf = NF_INIT * 2;
+    uint16_t eb[ET_N];
+    int32_t st_sum = 0, fe_sum = 0;
+    uint8_t st_n = 0;
+    uint16_t nst = 0, nfe = 0, novl = 0, kmax = s_cap_frames;
+    uint16_t kext = (uint16_t)(8000U / (s_frame_ms ? s_frame_ms : 20));
+    int8_t pol = 0;
+    lcd_line_P(0, PSTR("Sampling..."));
+    et_flush();
+    et_reset_pass();
+    for (uint16_t k = 0; k < kmax; k++) {
+        /* نمونه کم => تمدید تا 8 ثانیه */
+        if (k + 1 == kmax && kmax < kext && nst < CAP_MIN_HITS * 2) kmax = kext;
+        if (!frame_wait(&f)) continue;
+        dsp_frame(&f, &d);
+        if (d.ovl) novl++;
+        st_sum += d.strength; st_n++;
+        if (k >= 6 && !d.ovl && d.strength > a->st_max) a->st_max = d.strength;
+        if (!et_get(eb)) goto progress;
+        {
+            int32_t st = st_sum / st_n;
+            st_sum = 0; st_n = 0;
+            int32_t thr = threshold_now();
+            uint8_t ok = (k >= 6 && !d.ovl && st > thr);
+            if (ok && !pol) pol = d.sign;               /* قطبیت از خود هدف */
+            uint8_t w = ok ? (uint8_t)clamp32((st * 8L) / (thr ? thr : 1), 1, 255) : 0;
+            int16_t id = et_block(eb, 1, pol ? pol : d.sign, w);   /* منحنی‌ها مثل جستجو جمع می‌شوند */
+            if (!ok) goto progress;
+            nst++;
+            if (d.sign > 0) a->pos++; else a->neg++;
+            if (d.fe >= 0) { fe_sum += d.fe; nfe++; }
+            if (id < 0 || a->n >= 250) goto progress;
+            a->s_id  += id;
+            a->s_id2 += (int64_t)id * id;
+            if (d.fe >= 0) {
+                a->s_fe   += d.fe;
+                a->s_fe2  += (int64_t)d.fe * d.fe;
+                a->s_idfe += (int64_t)id * d.fe;
+                a->n_fe++;
+            }
+            a->n++;
+        }
+progress:
+        if ((k & 7) == 7) {
+            memset(bar, ' ', 16); bar[16] = 0;
+            uint8_t p = fmt_P(bar, PSTR("Sampling Hit:"));
+            fmt_u(bar + p, nst > 999 ? 999 : nst);
+            lcd_line(0, bar);
+            uint8_t nb = (uint8_t)(((uint32_t)(k + 1) * 16UL) / kmax);
+            for (uint8_t b = 0; b < 16; b++) bar[b] = (b < nb) ? (char)0xFF : ' ';
+            bar[16] = 0;
+            lcd_line(1, bar);
+        }
+    }
+    /* منحنی تکی ضعیف بود ولی منحنی جمع‌شده ID دارد => از آن استفاده شود */
+    if (a->n < CAP_MIN_HITS && nst >= CAP_MIN_HITS && s_et_id_raw >= 0) {
+        int32_t id = s_et_id_raw;
+        uint8_t n = (uint8_t)(nst > 250 ? 250 : nst);
+        a->n = n;
+        a->s_id = id * n;
+        a->s_id2 = (int64_t)id * id * n;
+        if (nfe >= 4) {
+            int32_t fe = fe_sum / (int32_t)nfe;
+            a->n_fe = n;
+            a->s_fe = fe * n;
+            a->s_fe2 = (int64_t)fe * fe * n;
+            a->s_idfe = (int64_t)id * fe * n;
+        } else {
+            a->n_fe = 0; a->s_fe = 0; a->s_fe2 = 0; a->s_idfe = 0;
+        }
+    }
+    a->pol = pol ? pol : 1;
+    /* قطبیت ناپایدار: بیش از 1/4 ضربه‌ها مخالف قطبیت اول => کالیبره رد */
+    if ((pol > 0 ? a->neg : a->pos) * 4 > a->pos + a->neg) a->n = 0;
+    if (a->n >= CAP_MIN_HITS) a->why = 0;
+    else if (novl > kmax / 4) a->why = 3;
+    else if (nst < CAP_MIN_HITS) a->why = 1;
+    else a->why = 2;
+    et_reset_pass();
+    s_pinpoint = keep_pp;
+}
+
+static void model_fit(const acc_t *a, model_t *m) {
+    int32_t n = a->n;
+    int32_t mid = a->s_id / n;
+    int64_t vx = a->s_id2 / n - (int64_t)mid * mid;
+    int32_t mfe = 100;
+    int64_t vy = VAR_MAX, cv = 0;
+    if (a->n_fe >= 4) {
+        int32_t nf = a->n_fe;
+        mfe = a->s_fe / nf;
+        vy = a->s_fe2 / nf - (int64_t)mfe * mfe;
+        cv = a->s_idfe / nf - (int64_t)(a->s_id / n) * mfe;
+        if (vy < VAR_MIN_FE) vy = VAR_MIN_FE;
+        if (vy > VAR_MAX) vy = VAR_MAX;
+    }
+    if (vx < VAR_MIN_ID) vx = VAR_MIN_ID;
+    if (vx > VAR_MAX) vx = VAR_MAX;
+    int64_t lim2 = (vx * vy * 81LL) / 100LL;
+    if (cv * cv > lim2) {
+        int64_t r = 1;
+        while ((r + 1) * (r + 1) <= lim2) r <<= 1;
+        int64_t lo = r >> 1, hi = r << 1;
+        while (lo < hi) { int64_t mm = (lo + hi + 1) >> 1; if (mm * mm <= lim2) lo = mm; else hi = mm - 1; }
+        cv = (cv > 0) ? lo : -lo;
+    }
+    int64_t det = vx * vy - cv * cv;
+    if (det < 1) det = 1;
+    m->c_id = (int16_t)mid;
+    m->c_fe = (int16_t)mfe;
+    m->i_xx = (int32_t)((M2_ONE * vy) / det);
+    m->i_yy = (int32_t)((M2_ONE * vx) / det);
+    m->i_xy = (int32_t)((-M2_ONE * cv) / det);
+    m->i_x1 = (int32_t)(M2_ONE / vx);
+    m->valid = 1;
+}
+
+static void cal_run(uint8_t target) {
+    acc_t a;
+    audio_stop();
+    lcd_msg_P(PSTR("Lift coil/target"), k_s_okgo);
+    if (!keys_wait_ok()) return;
+    lcd_msg_P(k_s_zero, NULL);
+    zero_run(ZERO_FRAMES, 1);
+    lcd_msg_P(PSTR("Sweep target"), PSTR("over coil + OK"));
+    if (!keys_wait_ok()) return;
+    capture_run(&a);
+
+    if (a.why) {
+        PGM_P m = (a.why == 3) ? PSTR("Overload! raise") : (a.why == 1) ? PSTR("Weak signal!") : PSTR("No valid ID!");
+        lcd_msg_P(m, PSTR("Not saved"));
+        audio_beep(300, 400);
+        wdt_delay_ms(1500);
+    } else {
+        int16_t mid = (int16_t)(a.s_id / a.n);
+        int16_t mfe = (a.n_fe >= 4) ? (int16_t)(a.s_fe / a.n_fe) : -1;
+        if (target < GOLD_MODEL_COUNT) {
+            model_fit(&a, &cfg.gold[target]);
+            cfg.gold_next = (uint8_t)((target + 1) % GOLD_MODEL_COUNT);
+        } else if (cfg.ns_count < NS_MAX) {
+            cfg.ns_id[cfg.ns_count] = mid;
+            cfg.ns_fe[cfg.ns_count] = mfe;
+            cfg.ns_count++;
+        }
+        cfg.metal_sign = a.pol;
+        s_pol = a.pol;
+        settings_save();
+        char l[17];
+        uint8_t p = fmt_P(l, PSTR("Saved ID:"));
+        p += fmt_u(l + p, (uint16_t)(mid / 10));
+        if (mfe >= 0) { l[p++] = ' '; l[p++] = 'F'; p += fmt_u(l + p, (uint16_t)mfe); }
+        l[p] = 0;
+        lcd_line(0, l);
+        if (target < GOLD_MODEL_COUNT) {
+            p = fmt_P(l, PSTR("Gold "));
+            p += fmt_u(l + p, gold_model_count()); l[p++] = '/'; p += fmt_u(l + p, GOLD_MODEL_COUNT);
+            l[p] = 0;
+            lcd_line(1, l);
+        } else lcd_line(1, "");
+        audio_beep(1500, 150);
+        wdt_delay_ms(1200);
+    }
+    lcd_msg_P(PSTR("Remove target"), PSTR("then press OK"));
+    keys_wait_ok();
+    lcd_msg_P(k_s_zero, NULL);
+    zero_run(ZERO_FRAMES, 1);
+}
+
+static void auto_cal_run(void) {
+    acc_t a;
+    char l[17];
+    audio_stop();
+    lcd_msg_P(k_s_lift, PSTR("DOWN=go LEFT=esc"));
+    keys_wait_release();
+    for (;;) {
+        key_t k = keys_get(0);
+        if (k == KEY_LEFT || k == KEY_OK) { keys_wait_release(); return; }
+        if (k == KEY_DOWN) break;
+        wdt_delay_ms(10);
+    }
+    keys_wait_release();
+    cfg.delay_us = 0;
+    tx_apply();
+    balance_run(0);
+    if (s_coil_err) return;
+    /* سایز کویل از زمان افت خود کویل (Auto Delay): کویل کند/بزرگ => فرکانس کمتر، پالس پهن‌تر */
+    {
+        uint8_t cd = s_auto_delay;
+        cfg.frequency   = (cd <= 12) ? 200 : (cd <= 20) ? 150 : 100;
+        cfg.pulse_width = (cd <= 12) ? 150 : (cd <= 20) ? 200 : 250;
+        if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);
+        tx_apply();
+        balance_run(0);
+        if (s_coil_err) return;
+    }
+    lcd_msg_P(PSTR("Pump coil 5s"), PSTR("over the ground"));
+    audio_beep(1500, 100);
+    s_cap_frames = (uint16_t)(5000U / (s_frame_ms ? s_frame_ms : 20));
+    capture_run(&a);
+    s_cap_frames = CAP_FRAMES;
+    audio_beep(1500, 100);
+    int32_t thr = threshold_now();
+    int32_t m = (a.st_max * 4L) / (thr ? thr : 1);      /* شدت خاک نسبت به آستانه */
+    uint8_t lvl;
+    if (!a.why) model_fit(&a, &cfg.soil);
+    if (m < 4)       { lvl = 0; cfg.ground = 8; cfg.speed = 6; cfg.delay_us = 0;  cfg.soil_reject = 0; }
+    else if (m < 16) { lvl = 1; cfg.ground = 5; cfg.speed = 6; cfg.delay_us = 4;  cfg.soil_reject = cfg.soil.valid ? 3 : 0; }
+    else             { lvl = 2; cfg.ground = 3; cfg.speed = 5; cfg.delay_us = 10; cfg.soil_reject = cfg.soil.valid ? 5 : 0; }
+    cfg.soil_type = (uint8_t)(2 - lvl);
+    cfg.hot_soil = (lvl == 2);
+    cfg.auto_mode = 1;
+    s_isr_delay_us = delay_eff();
+    settings_save();
+    tx_apply();
+    memset(l, ' ', 16); l[16] = 0;
+    uint8_t p = fmt_P(l, lvl == 0 ? PSTR("Soil: Low") : (lvl == 1 ? PSTR("Soil: Medium") : PSTR("Soil: High")));
+    (void)p;
+    lcd_line(0, l);
+    memset(l, ' ', 16); l[16] = 0;
+    p = 0;
+    l[p++] = 'D'; l[p++] = '+'; p += fmt_u(l + p, cfg.delay_us); l[p++] = ' ';
+    l[p++] = 'G'; p += fmt_u(l + p, cfg.ground); l[p++] = ' ';
+    l[p++] = 'R'; p += fmt_u(l + p, cfg.soil_reject);
+    lcd_line(1, l);
+#if LCD_BIG
+    memset(l, ' ', 16); l[16] = 0;
+    p = 0;
+    l[p++] = 'F'; p += fmt_u(l + p, cfg.frequency); l[p++] = ' ';
+    l[p++] = 'P'; p += fmt_u(l + p, cfg.pulse_width); l[p++] = ' ';
+    l[p++] = 'H'; l[p++] = cfg.hot_soil ? '1' : '0';
+    lcd_line(2, l);
+#endif
+    wdt_delay_ms(2500);
+    lcd_msg_P(k_s_lift, k_s_bal);
+    wdt_delay_ms(1500);
+    balance_run(0);
+}
+
+/* ---------------------------- Menu ---------------------------------- */
+typedef enum {
+    MI_AUTO = 0, MI_FREQUENCY, MI_PW, MI_DELAY, MI_GROUND, MI_SPEED, MI_SOILTYPE, MI_HOTSOIL,
+#if MF_ON
+    MI_MF,
+#endif
+    MI_INTEG, MI_IRONGATE, MI_AUDIOMODE,
+    MI_GOLD, MI_GOLDCAL, MI_NSENSE, MI_NSLIST, MI_NSCLEAR, MI_TONE, MI_VOLUME,
+    MI_DEPTHCAL, MI_BACKLIGHT, MI_CONTRAST, MI_FACTORY, MI_ALL
+} menu_item_t;
+
+static const char menu_names[MI_ALL][12] PROGMEM = {
+    "Auto", "Frequency", "Pulse Width", "Delay", "Ground", "Speed", "Soil Type", "Hot Soil",
+#if MF_ON
+    "Multi Freq",
+#endif
+    "Integ.W", "Iron Gate", "Audio Mode",
+    "Gold Sense", "Gold Cal", "Not Sense", "NS List", "Clear NS", "Tone", "Volume",
+    "Depth Cal", "BackLight", "Contrast", "Factory Rst"
+};
+static const char gold_names[3][4] PROGMEM = { "OFF", "ON", "ALL" };
+static const char soil_names[3][5] PROGMEM = { "Wet", "Norm", "Rock" };
+static const char audio_names[3][8] PROGMEM = { "Normal", "Gold SP", "Silent" };
+
+#define CAL_SOIL 10
+#define CAL_NS   11
+
+static uint8_t fmt_onoff(char *p, uint8_t v) { return v ? fmt_P(p, PSTR("ON")) : fmt_P(p, k_s_off); }
+static uint8_t fmt_level(char *p, uint8_t v) { return v ? fmt_u(p, v) : fmt_P(p, k_s_off); }
+
+static uint8_t menu_value(uint8_t it, char *v) {
+    uint8_t p = 0;
+    if (cfg.auto_mode && it >= MI_FREQUENCY && it <= MI_HOTSOIL && !(it == MI_DELAY && !cfg.delay_us)) v[p++] = 'A';
+    switch ((menu_item_t)it) {
+        case MI_AUTO:       p = fmt_onoff(v, cfg.auto_mode); v[p++] = 0x7E; break;
+        case MI_FREQUENCY:  p += fmt_u(v + p, cfg.frequency); break;
+        case MI_PW:         p += fmt_u(v + p, cfg.pulse_width); break;
+        case MI_DELAY:
+            if (cfg.delay_us) { v[p++] = '+'; p += fmt_u(v + p, cfg.delay_us); }
+            else { p = fmt_P(v, PSTR("Auto")); p += fmt_u(v + p, s_auto_delay); }
+            break;
+        case MI_GROUND:     p += fmt_level(v + p, cfg.ground); break;
+        case MI_SPEED:      p += fmt_u(v + p, cfg.speed); break;
+        case MI_SOILTYPE:   p += fmt_P(v + p, soil_names[cfg.soil_type % 3]); break;
+        case MI_HOTSOIL:    p += fmt_onoff(v + p, cfg.hot_soil); break;
+#if MF_ON
+        case MI_MF:         p = fmt_onoff(v, cfg.mf); break;
+#endif
+        case MI_INTEG:      p = fmt_u(v, cfg.integral); break;
+        case MI_IRONGATE:   p = fmt_u(v, cfg.iron_reject); break;
+        case MI_AUDIOMODE:  p = fmt_P(v, audio_names[cfg.audio_disc % 3]); break;
+        case MI_NSLIST:     p = fmt_u(v, cfg.ns_count); v[p++] = 0x7E; break;
+        case MI_GOLD:       p = fmt_P(v, gold_names[cfg.gold_mode % 3]); break;
+        case MI_GOLDCAL:    p = fmt_u(v, gold_model_count()); v[p++] = '/'; p += fmt_u(v + p, GOLD_MODEL_COUNT); v[p++] = 0x7E; break;
+        case MI_NSENSE:     p = fmt_u(v, cfg.ns_count); v[p++] = '/'; p += fmt_u(v + p, NS_MAX); v[p++] = 0x7E; break;
+        case MI_TONE:       p = fmt_u(v, cfg.tone); break;
+        case MI_VOLUME:     p = fmt_level(v, s_volume); break;
+        case MI_DEPTHCAL:
+            if (cfg.depth_ref_amp) v[p++] = '*';
+            if (cfg.depth_a2) v[p++] = '*';
+            v[p++] = 0x7E; break;
+        case MI_BACKLIGHT:  p = fmt_level(v, cfg.backlight); break;
+        case MI_CONTRAST:   p = fmt_u(v, cfg.contrast); break;
+        case MI_NSCLEAR: case MI_FACTORY: v[p++] = 0x7E; break;
+        default: break;
+    }
+    return p;
+}
+
+static void menu_row(uint8_t row, uint8_t it, uint8_t cursor) {
+    char l[LCD_COLS + 1], v[8];
+    memset(l, ' ', LCD_COLS);
+    l[LCD_COLS] = 0;
+    l[0] = cursor ? (char)CH_GLYPH7 : ' ';
+    char nm[12];
+    uint8_t n = fmt_P(nm, menu_names[it]);
+    uint8_t vl = menu_value(it, v);
+    uint8_t room = (uint8_t)(LCD_COLS - 1 - vl - (vl ? 1 : 0));
+    if (n > room) n = room;
+    memcpy(l + 1, nm, n);
+    memcpy(l + LCD_COLS - vl, v, vl);
+    lcd_line(row, l);
+}
+
+static void menu_draw(uint8_t sel) {
+#define MENU_ROWS (LCD_BIG ? 3 : 2)
+    uint8_t top = (uint8_t)((sel / MENU_ROWS) * MENU_ROWS);
+    for (uint8_t i = 0; i < MENU_ROWS; i++) {
+        uint8_t it = (uint8_t)(top + i);
+        if (it < MI_ALL) menu_row(i, it, sel == it); else lcd_line(i, "");
+    }
+#if LCD_BIG
+    lcd_line_P(3, PSTR("\x7F\x7E:Set  OK:Exit"));
+#endif
+}
+
+static uint8_t adj_u8(uint8_t v, int8_t d, uint8_t lo, uint8_t hi) {
+    int16_t n = (int16_t)v + d;
+    if (n < lo) n = lo;
+    if (n > hi) n = hi;
+    return (uint8_t)n;
+}
+
+static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
+    if (sel >= MI_FREQUENCY && sel <= MI_HOTSOIL) cfg.auto_mode = 0;   /* تغییر دستی => Auto خاموش */
+    switch ((menu_item_t)sel) {
+        case MI_FREQUENCY: {
+            int16_t f = (int16_t)cfg.frequency + dir * (fast ? 10 : 1);
+            if (f < TX_PPS_MIN) f = TX_PPS_MIN;
+            if (f > TX_PPS_MAX) f = TX_PPS_MAX;
+            cfg.frequency = (uint16_t)f;
+            if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);
+            tx_apply();
+            break;
+        }
+        case MI_PW: {
+            int16_t w = (int16_t)cfg.pulse_width + dir * (fast ? 25 : TX_PW_STEP_US);
+            int16_t mx = (int16_t)pw_max_for(cfg.frequency);
+            if (w < TX_PW_MIN_US) w = TX_PW_MIN_US;
+            if (w > mx) w = mx;
+            cfg.pulse_width = (uint16_t)w;
+            tx_apply();
+            break;
+        }
+        case MI_DELAY: {
+            uint8_t od = cfg.delay_us;
+            cfg.delay_us = adj_u8(od, (int8_t)(dir * (fast ? 5 : 1)), 0, DELAY_MAX_US);
+            if (!cfg.delay_us && dir < 0 && (od || !fast)) {
+                /* Delay = Auto: دیلی کویل دوباره اندازه‌گیری می‌شود (کویل دور از فلز) */
+                lcd_msg_P(k_s_adly, PSTR("coil in the air"));
+                auto_delay_run();
+                keys_wait_release();
+            }
+            s_isr_delay_us = delay_eff();
+            break;
+        }
+        case MI_VOLUME:
+            s_volume = adj_u8(s_volume, dir, 0, 10);
+            eeprom_update_byte((uint8_t *)(uintptr_t)EEPROM_VOL_ADDR, s_volume);
+            audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
+            return 0;
+        case MI_GROUND:    cfg.ground = adj_u8(cfg.ground, dir, 0, 10); break;
+        case MI_SPEED:     cfg.speed = adj_u8(cfg.speed, dir, 1, 10); break;
+        case MI_BACKLIGHT: cfg.backlight = adj_u8(cfg.backlight, dir, 0, 10); lcd_set_backlight(cfg.backlight); break;
+        case MI_CONTRAST:  cfg.contrast = adj_u8(cfg.contrast, dir, 0, CONTRAST_MAX); lcd_set_contrast(cfg.contrast); break;
+        case MI_TONE:
+            cfg.tone = adj_u8(cfg.tone, dir, 1, 12);
+            audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
+            break;
+        case MI_GOLD:      cfg.gold_mode = adj_u8(cfg.gold_mode, dir, 0, 2); tx_apply(); break;
+#if MF_ON
+        case MI_MF:        cfg.mf ^= 1; break;
+#endif
+        case MI_INTEG:     cfg.integral = adj_u8(cfg.integral, (int8_t)(dir * (fast ? 10 : 2)), INTEG_MIN_US, INTEG_MAX_US); break;
+        case MI_IRONGATE:  cfg.iron_reject = adj_u8(cfg.iron_reject, dir, 0, IRON_SET_MAX); break;
+        case MI_AUDIOMODE: cfg.audio_disc = adj_u8(cfg.audio_disc, dir, 0, 2); break;
+        case MI_SOILTYPE:
+            cfg.soil_type = adj_u8(cfg.soil_type, dir, 0, 2);
+            soil_type_apply(cfg.soil_type);
+            tx_apply();
+            break;
+        case MI_HOTSOIL:
+            cfg.hot_soil ^= 1;
+            s_isr_delay_us = delay_eff();
+            break;
+        default: return 0;
+    }
+    return 1;
+}
+
+static void audio_update(const det_t *r, uint8_t frame_no);
+
+/* Depth Cal: یک هدف مرجع در عمق Depth Ref جارو می‌شود و قله سیگنال آن ذخیره می‌شود */
+static int32_t depth_sweep(uint8_t cm) {
+    char l[LCD_COLS + 1];
+    frame_t f;
+    dsp_t d;
+    det_t r;
+    uint16_t eb[ET_N];
+    int32_t mx = 0, thr = 1;
+    memset(l, ' ', LCD_COLS); l[LCD_COLS] = 0;
+    uint8_t p = fmt_P(l, PSTR("Target @"));
+    p += fmt_u(l + p, cm);
+    l[p++] = 'c'; l[p++] = 'm';
+    lcd_line(0, l);
+    lcd_line_P(1, k_s_okgo);
+    if (!keys_wait_ok()) return -1;
+    lcd_line_P(1, PSTR("Sweeping..."));
+    memset(&r, 0, sizeof(r));
+    uint8_t keep_pp = s_pinpoint;
+    s_pinpoint = 1;
+    dsp_reset();
+    s_learn = 0;
+    s_nf = NF_INIT * 2;
+    et_flush();
+    for (uint16_t t = 0; t < 5000U; ) {
+        wdt_reset();
+        if (!frame_get(&f)) continue;
+        dsp_frame(&f, &d);
+        detect_run(&d, &r);
+        if (et_get(eb)) et_search_block(eb, &d, &r);
+        audio_update(&r, (uint8_t)(t >> 4));
+        if (r.cls != CLS_OVL && r.strength > mx) { mx = r.strength; thr = r.thr; }
+        t += s_frame_ms;
+    }
+    audio_stop();
+    s_pinpoint = keep_pp;
+    if (mx < ((cm > 10) ? 2 : 3) * thr) {
+        lcd_msg_P(PSTR("No target seen"), PSTR("not saved"));
+        p = fmt_P(l, PSTR("Sig:"));
+        p += fmt_u(l + p, (uint16_t)clamp32(mx, 0, 9999));
+        p += fmt_P(l + p, PSTR(" Thr:"));
+        p += fmt_u(l + p, (uint16_t)clamp32(thr, 0, 9999));
+        l[p] = 0;
+        lcd_line(2, l);
+        wdt_delay_ms(1200);
+        return 0;
+    }
+    return mx;
+}
+
+/* a^2 از دو نقطه: q = (A1/A2)^(1/3) = (a^2+z2^2)/(a^2+z1^2) */
+static int32_t depth_fit_a2(int32_t a1, int32_t a2, uint8_t z2) {
+    int32_t q = (int32_t)pow2q8(((int32_t)log2q8((uint32_t)a1) - (int32_t)log2q8((uint32_t)a2)) / 3);
+    int32_t num = (int32_t)z2 * z2 * 256L - q * 100L;
+    int32_t den = q - 256;
+    if (den <= 0 || num <= 0) return DEPTH_A2_MIN;
+    return clamp32(num / den, DEPTH_A2_MIN, DEPTH_A2_MAX);
+}
+
+/* Depth Cal سه‌نقطه‌ای: همان هدف در 10، 30 و 60cm => شعاع موثر کویل و مرجع دورترین نقطه */
+static const uint8_t k_dcal_cm[3] PROGMEM = { 10, 30, 60 };
+static void depth_cal_run(void) {
+    audio_stop();
+    lcd_msg_P(PSTR("Depth Cal: lift"), k_s_okgo);
+    if (!keys_wait_ok()) return;
+    balance_run(0);
+    int32_t a1 = depth_sweep(10);
+    if (a1 <= 0) return;
+    int32_t af = a1;
+    uint8_t zf = 10;
+    for (uint8_t i = 1; i < 3; i++) {
+        audio_beep(1500, 100);
+        uint8_t z = pgm_read_byte(&k_dcal_cm[i]);
+        int32_t a = depth_sweep(z);
+        if (a <= 0 || a >= af) break;
+        af = a; zf = z;
+    }
+    cfg.depth_ref_cm = zf;
+    cfg.depth_ref_amp = af;
+    cfg.depth_a2 = (zf > 10) ? depth_fit_a2(a1, af, zf) : 0;
+    settings_save();
+    char l[LCD_COLS + 1];
+    memset(l, ' ', LCD_COLS); l[LCD_COLS] = 0;
+    uint8_t p = fmt_P(l, PSTR("10-"));
+    p += fmt_u(l + p, zf);
+    p += fmt_P(l + p, PSTR("cm r="));
+    if (cfg.depth_a2) { p += fmt_u(l + p, isqrt32((uint32_t)cfg.depth_a2)); l[p++] = 'c'; l[p++] = 'm'; }
+    else l[p++] = '?';
+    lcd_msg_P(PSTR("Depth saved"), PSTR(""));
+    lcd_line(1, l);
+    wdt_delay_ms(1500);
+}
+
+static uint8_t confirm_P(PGM_P what) {
+    lcd_msg_P(what, PSTR("OK=Yes LEFT=No"));
+    return keys_wait_ok();
+}
+
+static void ns_list_run(void) {
+    uint8_t sel = 0;
+    char l[LCD_COLS + 1];
+    keys_wait_release();
+    while (cfg.ns_count) {
+        uint8_t p;
+        memset(l, ' ', LCD_COLS); l[LCD_COLS] = 0;
+        p = fmt_P(l, PSTR("NS"));
+        p += fmt_u(l + p, (uint16_t)(sel + 1));
+        l[p++] = '/';
+        p += fmt_u(l + p, cfg.ns_count);
+        p += fmt_P(l + p, PSTR(" ID"));
+        p += fmt_u(l + p, (uint16_t)(cfg.ns_id[sel] / 10));
+        if (cfg.ns_fe[sel] >= 0) { p += fmt_P(l + p, PSTR(" F")); fmt_u(l + p, (uint16_t)cfg.ns_fe[sel]); }
+        lcd_line(0, l);
+        lcd_line_P(1, PSTR("OK=Del LEFT=Back"));
+#if LCD_BIG
+        lcd_line_P(2, PSTR("UP/DOWN=Select"));
+        lcd_line(3, "");
+#endif
+        key_t k;
+        while ((k = keys_get(0)) == KEY_NONE) wdt_delay_ms(20);
+        keys_wait_release();
+        if (k == KEY_LEFT) return;
+        if (k == KEY_UP) sel = sel ? (uint8_t)(sel - 1) : (uint8_t)(cfg.ns_count - 1);
+        else if (k == KEY_DOWN) { if (++sel >= cfg.ns_count) sel = 0; }
+        else if (k == KEY_OK && confirm_P(PSTR("Delete this NS?"))) {
+            for (uint8_t i = sel; i + 1 < cfg.ns_count; i++) {
+                cfg.ns_id[i] = cfg.ns_id[i + 1];
+                cfg.ns_fe[i] = cfg.ns_fe[i + 1];
+            }
+            cfg.ns_count--;
+            cfg.ns_id[cfg.ns_count] = 0;
+            cfg.ns_fe[cfg.ns_count] = 0;
+            s_ns_hits = 0;
+            settings_save();
+            if (sel >= cfg.ns_count) sel = 0;
+        }
+    }
+    lcd_msg_P(PSTR("NS list empty"), NULL);
+    wdt_delay_ms(800);
+}
+
+static uint8_t menu_run(void) {
+    uint16_t f0 = cfg.frequency, pw0 = cfg.pulse_width;
+    uint8_t  d0 = cfg.delay_us, i0 = cfg.integral, a0 = s_auto_delay, m0 = cfg.mf, h0 = cfg.hot_soil;
+    uint8_t  sel = 0;
+    uint16_t idle = 0;
+    uint8_t  save_tk = 0;
+
+    audio_stop();
+    lcd_cg_restore();
+    lcd_glyph7(g_diamond);
+    keys_wait_release();
+    menu_draw(sel);
+
+    while (idle < MENU_TIMEOUT_TK) {
+        wdt_reset();
+        battery_poll();
+        key_t k = keys_get(1);
+        if (k == KEY_NONE) {
+            wdt_delay_ms(MENU_TICK_MS);
+            idle++;
+            /* ذخیره خودکار: 1 ثانیه بعد از آخرین تغییر */
+            if (s_dirty && ++save_tk >= MENU_SAVE_TK) { settings_save(); save_tk = 0; }
+            continue;
+        }
+        idle = 0;
+        save_tk = 0;
+        if (k == KEY_OK) break;
+        if (k == KEY_UP) sel = sel ? (uint8_t)(sel - 1) : (uint8_t)(MI_ALL - 1);
+        if (k == KEY_DOWN) sel = (sel + 1 < MI_ALL) ? (uint8_t)(sel + 1) : 0;
+        if (k == KEY_LEFT || k == KEY_RIGHT) {
+            int8_t dir = (k == KEY_RIGHT) ? 1 : -1;
+            uint8_t act = 1;
+            if (sel == MI_AUTO) {
+                if (dir > 0) auto_cal_run();
+                else { cfg.auto_mode = 0; s_dirty = 1; act = 0; }
+            } else if (sel == MI_GOLDCAL) {
+                if (dir > 0) cal_run(cfg.gold_next);
+                else {
+                    uint8_t last = (uint8_t)((cfg.gold_next + GOLD_MODEL_COUNT - 1) % GOLD_MODEL_COUNT);
+                    if (cfg.gold[last].valid && confirm_P(PSTR("Delete last?"))) {
+                        memset(&cfg.gold[last], 0, sizeof(model_t));
+                        cfg.gold_next = last;
+                        settings_save();
+                    }
+                }
+            } else if (dir > 0 && sel == MI_NSENSE) {
+                if (cfg.ns_count >= NS_MAX) {
+                    lcd_msg_P(PSTR("NS list full"), PSTR("use Clear NS"));
+                    wdt_delay_ms(1000);
+                } else cal_run(CAL_NS);
+            } else if (dir > 0 && sel == MI_NSLIST) {
+                ns_list_run();
+            } else if (dir > 0 && sel == MI_DEPTHCAL) {
+                depth_cal_run();
+            } else if (dir > 0 && sel == MI_NSCLEAR) {
+                if (confirm_P(PSTR("Clear Not-Sense?"))) {
+                    cfg.ns_count = 0;
+                    memset(cfg.ns_id, 0, sizeof(cfg.ns_id));
+                    memset(cfg.ns_fe, 0, sizeof(cfg.ns_fe));
+                    s_ns_hits = 0;
+                    settings_save();
+                }
+            } else if (dir > 0 && sel == MI_FACTORY) {
+                if (confirm_P(PSTR("Factory reset?"))) {
+                    settings_defaults();
+                    s_pol = 0;
+                    lcd_set_contrast(cfg.contrast);
+                    lcd_set_backlight(cfg.backlight);
+                    tx_apply();
+                    settings_save();
+                }
+            } else {
+                act = 0;
+                if (menu_adjust(sel, dir, s_key_hold > 60)) s_dirty = 1;
+            }
+            if (act) { lcd_glyph7(g_diamond); keys_wait_release(); }
+        }
+        menu_draw(sel);
+    }
+
+    if (s_dirty) settings_save();
+    keys_wait_release();
+    lcd_clear();
+    return (cfg.frequency != f0 || cfg.pulse_width != pw0 || cfg.delay_us != d0 || cfg.integral != i0 ||
+            s_auto_delay != a0 || cfg.mf != m0 || cfg.hot_soil != h0);
+}
+
+/* ---------------------------- Search display ------------------------ */
+static uint8_t s_dbg_mode;
+static det_t   s_disc;
+static uint16_t s_disc_hold;
+static int32_t  s_disc_pk;
+static uint8_t  s_cn, s_cf, s_pass_on;   /* شمارنده عبور روی هدف: غیرآهنی / آهنی */
+static uint32_t s_pp_peak;
+
+static uint8_t fmt_s(char *p, int16_t v) {
+    p[0] = (v < 0) ? '-' : '+';
+    return (uint8_t)(1 + fmt_u(p + 1, (uint16_t)((v < 0) ? -v : v)));
+}
+
+static void put_right(char *l, const char *v, uint8_t n) { memcpy(l + 16 - n, v, n); }
+
+static void line1_settings(char *l) {
+    char t[24];
+    uint8_t p = 0;
+    for (uint8_t sp = 1; ; sp = 0) {
+        p = 0;
+        t[p++] = 'S'; p += fmt_u(t + p, cfg.sens); if (sp) t[p++] = ' ';
+        t[p++] = 'D'; if (cfg.delay_us) p += fmt_u(t + p, cfg.delay_us); else t[p++] = 'A';
+        if (sp) t[p++] = ' ';
+        t[p++] = 'F'; p += fmt_u(t + p, cfg.frequency); if (sp) t[p++] = ' ';
+        t[p++] = 'P'; p += fmt_u(t + p, cfg.pulse_width);
+        if (p <= 16 || !sp) break;
+    }
+    memcpy(l, t, (p > 16) ? 16 : p);
+}
+
+
+/* مدل حلقه + هدف دوقطبی: A(z) = K * (a^2/(a^2+z^2))^3 ؛ a = شعاع موثر کویل.
+   نزدیک کویل بزرگ سیگنال تخت است و دور از آن ~ z^-6 ؛ عمق فقط برای هدف هم‌اندازه مرجع درست است */
+static int16_t depth_cm(int32_t a, int32_t thr) {
+    if (a <= 0) return -1;
+    int32_t ref = cfg.depth_ref_amp ? cfg.depth_ref_amp : ((thr > 0) ? thr : 1) * DEPTH_DEF_X;
+    uint32_t zr = cfg.depth_ref_amp ? cfg.depth_ref_cm : 10;
+    uint32_t a2 = cfg.depth_a2 ? (uint32_t)cfg.depth_a2 : DEPTH_A2_DEF;
+    int32_t l = ((int32_t)log2q8((uint32_t)ref) - (int32_t)log2q8((uint32_t)a)) / 3;
+    uint32_t sq = ((zr * zr + a2) * pow2q8(l)) >> 8;
+    return (int16_t)clamp32((sq > a2) ? isqrt32(sq - a2) : 1, 1, DEPTH_MAX_CM);
+}
+
+#if LCD_BIG
+/* ---------------- صفحه جستجوی 20x4 (طرح 6) ----------------
+ * ستون 0-1: میتر عمق (از بالا به پایین)      ستون 18-19: میتر تفکیک/ارزش (از پایین به بالا)
+ * سطر 0: نوع هدف + ID   سطر 1: مقیاس Fe..GOLD با نشانگر   سطر 2: میتر سنس خطی (توخالی = حفره)
+ * سطر 3: عمق cm | عدد سنس 0..999 | شمارنده جارو | درصد تفکیک */
+static uint8_t  s_sweep_bits;
+static uint16_t s_sweep_ms;
+static int16_t  s_sn_disp;
+static uint8_t  s_sn_hold;
+
+static const char cls_names[7][9] PROGMEM = { "", "IRON", "NON-FE", "GOLD", "N-SENSE", "VOID", "OVERLOAD" };
+
+static void put_P(char *dst, PGM_P s) {
+    char c;
+    while ((c = (char)pgm_read_byte(s++)) != 0) *dst++ = c;
+}
+
+/* اسلات 0..5: مثلث عمق (نوک بالا، قاعده پایین) 2 ستون x 3 سطر، key = ردیف‌های پر
+ * اسلات 6: سنس ناقص (bit3=توخالی)   اسلات 7: مربع توخالی */
+static uint8_t tri_in(int8_t x, int8_t py) {
+    if (x < 0 || x > 9 || py < 0) return 0;
+    int8_t dx = (int8_t)(2 * x - 9);
+    if (dx < 0) dx = (int8_t)-dx;
+    return (uint16_t)dx * 24U < 10U * (uint16_t)(py + 1);
+}
+
+static void cg_update(uint8_t slot, uint8_t key) {
+    if (s_cg_cache[slot] == key) return;
+    s_cg_cache[slot] = key;
+    lcd_byte((uint8_t)(0x40 | (slot << 3)), 0);
+    uint8_t n = key & 7;
+    for (uint8_t y = 0; y < 8; y++) {
+        uint8_t b = 0;
+        if (slot < 6) {
+            int8_t py = (int8_t)((slot >> 1) * 8 + y);
+            for (uint8_t bit = 0; bit < 5; bit++) {
+                int8_t x = (int8_t)((slot & 1) * 5 + bit);
+                if (!tri_in(x, py)) continue;
+                uint8_t edge = (py == 23) || !tri_in(x - 1, py) || !tri_in(x + 1, py) || !tri_in(x, py - 1);
+                if (edge || y < key) b |= (uint8_t)(0x10 >> bit);
+            }
+        } else if (slot == 6) {
+            uint8_t m = (uint8_t)((0x1F << (5 - n)) & 0x1F);
+            b = ((key & 8) && y > 0 && y < 7) ? (uint8_t)(0x10 | (0x10 >> (n - 1))) : m;
+        } else b = (y == 0 || y == 7) ? 0x1F : 0x11;
+        lcd_byte(b, 1);
+    }
+}
+
+/* شاخص نرم‌افزاری ارزش هدف 0..99 (طلا 79..99، غیرآهنی 40..65، آهن 2..15) */
+static uint8_t value_pct(const det_t *d) {
+    int32_t id = d->id10;
+    switch (d->cls) {
+        case CLS_GOLD: {
+            int32_t e;
+            if (gold_model_count()) {
+                int32_t best = INT32_MAX;
+                for (uint8_t i = 0; i < GOLD_MODEL_COUNT; i++) {
+                    int32_t sc = model_score(&cfg.gold[i], d->id10, d->fe);
+                    if (sc < best) best = sc;
+                }
+                e = best / (GOLD_ACCEPT_M2 / 20);
+            } else {
+                e = (abs32(id - (GOLD_ID_LO10 + GOLD_ID_HI10) / 2) * 20L) / ((GOLD_ID_HI10 - GOLD_ID_LO10) / 2);
+            }
+            return (uint8_t)(99 - clamp32(e, 0, 20));
+        }
+        case CLS_NONFE:
+            return (uint8_t)(40 + clamp32((id < GOLD_ID_LO10) ? (id * 25L) / GOLD_ID_LO10
+                                                              : 25L - (id - GOLD_ID_HI10) / 16, 0, 25));
+        case CLS_IRON:
+            return (uint8_t)clamp32(15L - ((int32_t)d->fe - iron_gate()) / 8, 2, 15);
+        case CLS_NS:
+            return 10;
+        default:
+            return 0;
+    }
+}
+
+static void show_search_big(const det_t *r, uint8_t blink) {
+    char l[LCD_COLS + 1], v[8];
+    uint8_t n;
+    const det_t *d = &s_disc;
+    uint8_t held = (s_disc_hold != 0);
+    uint8_t metal = (r->cls == CLS_IRON || r->cls == CLS_NONFE || r->cls == CLS_GOLD || r->cls == CLS_NS);
+    int32_t sg = (s_pol < 0) ? -r->s4 : r->s4;
+    uint16_t bt = (uint16_t)((s_bat_mv + 50U) / 100U);
+    uint8_t low = BAT_LOW();
+    int16_t sn = 0;
+
+    if (r->cls == CLS_OVL) sn = 999;
+    else if (metal) sn = (int16_t)clamp32(sg / 2, 0, 999);
+    if (sn >= s_sn_disp) { s_sn_disp = sn; s_sn_hold = 3; }      /* قله 0.6s نگه داشته می‌شود */
+    else if (s_sn_hold) s_sn_hold--;
+    else s_sn_disp = (s_sn_disp > sn + 80) ? (int16_t)(s_sn_disp - 80) : sn;
+
+    uint8_t val = held ? value_pct(d) : 0;
+    int16_t cm  = held ? depth_cm(s_disc_pk, d->thr) : -1;
+    uint8_t dlv = (cm > 0) ? (uint8_t)clamp32(((int32_t)cm * 24L + 12L) / ((int32_t)cfg.depth_ref_cm * 4L), 1, 24) : 0;
+    uint8_t hpx = (uint8_t)(((uint32_t)s_sn_disp * 65UL + 998UL) / 999UL);
+
+    if (!s_cg_dyn) { s_cg_dyn = 1; memset(s_cg_cache, 0xFF, sizeof(s_cg_cache)); }
+    for (uint8_t i = 0; i < 6; i++) {
+        int8_t f = (int8_t)dlv - (int8_t)((i >> 1) * 8);
+        cg_update(i, (uint8_t)clamp32(f, 0, 8));
+    }
+    if (hpx % 5) cg_update(6, (uint8_t)(hpx % 5));
+    cg_update(7, 1);
+
+    for (uint8_t row = 0; row < 4; row++) {
+        memset(l, ' ', LCD_COLS);
+        l[LCD_COLS] = 0;
+        if (row < 3) { l[0] = (char)(8 + row * 2); l[1] = (char)(9 + row * 2); }
+        if (row == 0) {
+            PGM_P t = 0;
+            if (low) { if (blink) t = PSTR("LOW BATTERY"); }
+            else if (r->cls == CLS_OVL) t = PSTR("OVERLOAD");
+            else if (s_pinpoint) t = PSTR("PINPOINT");
+            else if (held && d->cls == CLS_GOLD && cfg.gold_mode == 1) t = PSTR("[GOLD]");
+            if (t) put_P(l + 3 + (13 - strlen_P(t)) / 2, t);
+            if (held && !low && r->cls != CLS_OVL && d->id10 >= 0) {
+                uint8_t id = (uint8_t)clamp32(d->id10 / 10, 0, 99);
+                put_P(l + 16, PSTR("ID"));
+                l[18] = (char)('0' + id / 10);
+                l[19] = (char)('0' + id % 10);
+            }
+        } else if (row == 1) {
+            l[3] = 'F'; l[4] = 'e';
+            for (uint8_t i = 0; i < 11; i++) l[5 + i] = '-';
+            if (held) l[5 + ((uint16_t)val * 10U) / 99U] = '^';
+            put_P(l + 16, PSTR("GOLD"));
+        } else if (row == 2) {
+            for (uint8_t i = 0; i < 13; i++) {
+                int16_t q = (int16_t)hpx - (int16_t)(i * 5);
+                l[3 + i] = (q >= 5) ? (char)0xFF : (q > 0) ? (char)(8 + 6) : ' ';
+            }
+            n = fmt_u(v, (uint16_t)s_sn_disp);
+            memcpy(l + LCD_COLS - n, v, n);
+        } else {
+            if (cm > 0) {
+                n = fmt_u(v, (uint16_t)cm); v[n++] = 'c'; v[n++] = 'm';
+                if (!cfg.depth_ref_amp) v[n++] = '?';
+                memcpy(l, v, n);
+            } else {
+                put_P(l, PSTR("--cm"));
+            }
+            if (s_sweep_bits) {
+                uint8_t c = 0;
+                for (uint8_t i = 0; i < 4; i++)
+                    if (s_sweep_bits & (1 << i)) { l[9 + c] = "FNGV"[i]; c++; }
+                l[7] = (char)('0' + c);
+                l[8] = ':';
+            }
+            n = fmt_u(v, bt / 10); v[n++] = '.'; v[n++] = (char)('0' + bt % 10); v[n++] = 'V';
+            memcpy(l + LCD_COLS - n, v, n);
+        }
+        lcd_line(row, l);
+    }
+}
+#endif
+
+#if !LCD_BIG
+/* ---------------- صفحه‌های 16x2 ----------------
+ * جستجو:  سطر 0 = ID، نوع هدف و عمق (بدون هدف: تنظیمات)  سطر 1 = میتر 7 خانه، عدد سنس، شمارنده یا باتری
+ * UP:      سطر 0 = میتر 4 خانه، عمق، شمارنده              سطر 1 = مقیاس Fe..GOLD با نشانگر ID
+ * پین‌پوینت: سطر 0 = صورت، علامت، عمق، شمارنده              سطر 1 = میتر 10 خانه (ریشه دوم) و عدد */
+static uint8_t sym_for(cls_t c) {
+    switch (c) {
+        case CLS_GOLD:  return CH_STAR;
+        case CLS_IRON:  return CH_SQ;
+        case CLS_NONFE:
+        case CLS_NS:    return CH_STARO;
+        case CLS_NEG:   return CH_CIRC;
+        case CLS_OVL:   return 0xFF;
+        default:        return CH_DOT;
+    }
+}
+
+static void meter16(char *l, uint8_t cells, uint8_t lvl, cls_t c) {
+    uint8_t sy = sym_for(c);
+    for (uint8_t i = 0; i < cells; i++) l[i] = (char)((i < lvl) ? sy : CH_DOT);
+}
+
+static uint8_t fmt_depth(char *v, int16_t cm) {
+    uint8_t n;
+    if (cm < 0) { v[0] = '-'; v[1] = '-'; v[2] = 'c'; v[3] = 'm'; return 4; }
+    if (cm < 100) { n = fmt_u(v, (uint16_t)cm); v[n++] = 'c'; v[n++] = 'm'; }
+    else { v[0] = (char)('0' + cm / 100); v[1] = '.'; v[2] = (char)('0' + (cm / 10) % 10); v[3] = 'm'; n = 4; }
+    if (!cfg.depth_ref_amp) v[n++] = '?';
+    return n;
+}
+
+static void put_counts(char *l) {
+    l[12] = (char)('0' + s_cn); l[13] = 'N'; l[14] = (char)('0' + s_cf); l[15] = 'F';
+}
+
+static void show_pinpoint16(const det_t *r) {
+    char l[17], v[8];
+    uint8_t n;
+    cls_t c = r->cls;
+    memset(l, ' ', 16); l[16] = 0;
+    l[0] = (char)((c == CLS_GOLD || c == CLS_NONFE) ? CH_HAPPY : (c == CLS_IRON) ? CH_SAD : ' ');
+    l[2] = (char)sym_for(c);
+    n = fmt_depth(v, (c != CLS_NONE && c != CLS_NEG && c != CLS_OVL) ? depth_cm(r->strength, r->thr) : -1);
+    memcpy(l + 4, v, n);
+    put_counts(l);
+    lcd_line(0, l);
+    memset(l, ' ', 16);
+    uint32_t pk = s_pp_peak ? s_pp_peak : 1, st = (r->strength > 0) ? (uint32_t)r->strength : 0;
+    while (pk > 0xFFFFFFUL) { pk >>= 1; st >>= 1; }
+    if (st > pk) st = pk;
+    uint8_t lvl = (c == CLS_OVL) ? 10 : (uint8_t)(isqrt32(((st << 8) / pk) * 100UL) / 16U);
+    meter16(l, 10, lvl, (c == CLS_NONE) ? CLS_OVL : c);
+    n = fmt_u(v, (uint16_t)clamp32(r->strength / 2, 0, 999));
+    memcpy(l + 14 - n, v, n);
+    lcd_line(1, l);
+}
+#endif
+
+static void show_search(const det_t *r, uint8_t blink) {
+    char l[17], v[12];
+    uint8_t n;
+    (void)blink;
+#if LCD_BIG
+    if (!s_dbg_mode) { show_search_big(r, blink); return; }
+    lcd_cg_restore();
+    lcd_line(2, "");
+    lcd_line(3, "");
+#else
+    if (s_pinpoint) { show_pinpoint16(r); return; }
+#endif
+    memset(l, ' ', 16); l[16] = 0;
+    int32_t thr = r->thr ? r->thr : 1;
+    uint8_t held = s_disc_hold != 0;
+    const det_t *d = held ? &s_disc : r;
+
+    if (s_dbg_mode == 2) {
+        l[0] = (char)CH_GLYPH7;
+        uint8_t p = 2;
+        for (uint8_t i = 1; i < TAP_COUNT; i++) { p += fmt_u(l + p, s_dbg_raw[i]); p++; }
+        lcd_line(0, l);
+        memset(l, ' ', 16);
+        uint16_t sum = 0;
+        for (uint8_t i = 0; i < s_integ_taps; i++) sum += s_dbg_raw[i];
+        l[0] = (char)CH_GLYPH7;
+        n = fmt_u(v, sum); put_right(l, v, n);
+        lcd_line(1, l);
+        return;
+    }
+#if !LCD_BIG
+    int16_t cm = held ? depth_cm(s_disc_pk, d->thr) : -1;
+    if (s_dbg_mode == 1) {
+        meter16(l, 4, (uint8_t)clamp32(r->strength / thr, 0, 4), r->cls);
+        n = fmt_depth(v, cm);
+        memcpy(l + 5, v, n);
+        put_counts(l);
+        lcd_line(0, l);
+        memset(l, '-', 16);
+        l[0] = 'F'; l[1] = 'e';
+        memcpy_P(l + 12, PSTR("GOLD"), 4);
+        if (held && d->id10 >= 0) l[2 + clamp32(d->id10 / 100, 0, 9)] = (char)sym_for(d->cls);
+        lcd_line(1, l);
+        return;
+    }
+    if (r->cls == CLS_OVL) {
+        fmt_P(l, PSTR("ID:-- OVERLOAD"));
+    } else if (held || r->cls == CLS_NEG) {
+        PGM_P t;
+        switch (d->cls) {
+            case CLS_GOLD: t = PSTR("GOLD"); break;
+            case CLS_IRON: t = PSTR("IRON"); break;
+            case CLS_NS:   t = PSTR("NS"); break;
+            case CLS_NEG:  t = PSTR("VOID"); break;
+            default:       t = PSTR("NONF"); break;
+        }
+        fmt_P(l, PSTR("ID:--"));
+        if (held && d->id10 >= 0) {
+            uint8_t id = (uint8_t)clamp32(d->id10 / 10, 0, 99);
+            l[3] = (char)('0' + id / 10); l[4] = (char)('0' + id % 10);
+        }
+        fmt_P(l + 6, t);
+        n = fmt_depth(v, cm);
+        put_right(l, v, n);
+    } else {
+        line1_settings(l);
+    }
+    lcd_line(0, l);
+
+    memset(l, ' ', 16);
+    int32_t sg = (s_pol < 0) ? -r->s4 : r->s4;
+    if (r->cls == CLS_NEG) sg = -sg;
+    if (BAT_LOW() && !held) {
+        fmt_P(l, PSTR("Low Battery"));
+    } else {
+        uint8_t lvl = (r->cls == CLS_OVL) ? 7 : (r->cls == CLS_NONE) ? 0 : (uint8_t)clamp32((r->strength * 2L) / thr, 1, 7);
+        meter16(l, 7, lvl, r->cls);
+        n = fmt_u(v, (uint16_t)((r->cls == CLS_OVL) ? 999 : clamp32(sg / 2, 0, 999)));
+        memcpy(l + 11 - n, v, n);
+        if (held) put_counts(l);
+        else {
+            uint16_t bt = (uint16_t)((s_bat_mv + 50U) / 100U);
+            n = fmt_u(v, bt / 10); v[n++] = '.'; v[n++] = (char)('0' + bt % 10);
+            put_right(l, v, n);
+        }
+    }
+    lcd_line(1, l);
+#endif
+}
+
+static void show_sensitivity(void) {
+    char l[17];
+    uint8_t p;
+    lcd_cg_restore();
+    lcd_line_P(0, PSTR("Sensitivity"));
+    memset(l, ' ', 16); l[16] = 0;
+    p = fmt_u(l, cfg.sens);
+    l[p++] = ' ';
+#if LCD_BIG
+    for (uint8_t b = 0; b < 8; b++) if (b * 5U < cfg.sens * 2U) l[p + b] = (char)bar_char((uint8_t)(b + 1));
+#else
+    for (uint8_t b = 0; b < 8; b++) l[p + b] = (char)((b * 5U < cfg.sens * 2U) ? CH_SQ : CH_DOT);
+#endif
+    lcd_line(1, l);
+#if LCD_BIG
+    lcd_line(2, "");
+    lcd_line(3, "");
+#endif
+}
+
+/* ---------------------------- Audio logic --------------------------- */
+static uint16_t tone_scale(uint32_t f) {
+    f = (f * (uint32_t)(cfg.tone + 8U)) / 12U;
+    if (f > 4000UL) f = 4000UL;
+    return (uint16_t)f;
+}
+
+static void audio_update(const det_t *r, uint8_t frame_no) {
+    uint16_t f = 0;
+    int32_t thr = r->thr ? r->thr : 1;
+    uint32_t off = 0;
+    int32_t ratio16 = (r->strength * 16L) / thr;
+    if (ratio16 > 16) off = (uint32_t)clamp32((ratio16 - 16) * 10L, 0, 600);
+
+    if (BAT_LOW()) {
+        f = 0;
+    } else if (r->cls == CLS_OVL) {
+        f = (frame_no & 4) ? 1800 : 1400;
+    } else if (s_pinpoint) {
+        if (r->cls != CLS_NONE && r->cls != CLS_NEG)
+            f = tone_scale(400UL + (uint32_t)clamp32((ratio16 - 16) * 15L, 0, 2000));
+    } else if (cfg.audio_disc == 2) {
+        f = 0;
+    } else {
+        uint8_t mute = 0;
+        uint16_t base = 700;
+        switch (r->cls) {
+            case CLS_IRON:      /* Iron Gate > 0: آهن حذف (بی‌صدا) */
+                mute = 1;
+                break;
+            case CLS_NONFE:
+                mute = (cfg.gold_mode == 1);
+                base = 850;
+                break;
+            case CLS_GOLD:
+                base = (cfg.audio_disc == 1) ? 1200 : 850;
+                break;
+            default:
+                mute = 1;
+                break;
+        }
+        if (!mute) f = tone_scale(base + off);
+    }
+    if (f) {
+        f = (uint16_t)((f / 10U) * 10U);
+        if (s_audio_freq == 0 || f > s_audio_freq + 5U || f + 5U < s_audio_freq) audio_tone(f);
+    } else if (s_audio_freq) {
+        audio_stop();
+    }
+}
+
+static void system_init(void) {
+    MCUSR = 0;
+    wdt_disable();
+    PORTD = 0;
+    PORTC = 0;
+    PORTB = 0;
+#if TX_POLARITY_INVERTED
+    PORTB |= (1<<TX_PIN);
+#endif
+    DDRD |= (1<<LCD_E_PIN) | (1<<LCD_RS_PIN) | (1<<LCD_D4_PIN) | (1<<LCD_D5_PIN) |
+            (1<<LCD_D6_PIN) | (1<<LCD_BACKLIGHT_PIN);
+    LCD_D7_DDR |= (1<<LCD_D7_PIN);
+#if BOARD_VARIANT == BOARD_FLEZJOO5
+    DDRD |= (1<<LCD_CONTRAST_PIN);
+#else
+    DDRB |= (1<<LCD_CONTRAST_PIN);
+#endif
+    DDRB |= (1<<TX_PIN) | (1<<AUDIO_PIN);
+    DDRC  &= ~((1<<PC0) | (1<<PC1));
+    PORTC &= ~((1<<PC0) | (1<<PC1));
+    DIDR0 |= (1<<ADC0D) | (1<<ADC1D);
+}
+
+/* ---------------------------- Balance ------------------------------- */
+#if MF_ON
+/* ---------------------------- Multi Freq ---------------------------
+ * دو پالس یک‌درمیان: پالس اصلی (Pulse Width) و پالس کوتاه (PW/3). جریان کمتر کویل در پالس کوتاه
+ * یعنی ولتاژ برگشتی کوچک‌تر و بازیابی سریع‌تر تقویت‌کننده، پس نمونه‌برداری زودتر (Delay کوتاه‌تر، با
+ * Auto Delay جدا اندازه‌گیری می‌شود) و سیگنال بیشتر از اهداف سریع مثل طلای ریز. هر کانال خط مبنا،
+ * فیلتر و نویز خودش را دارد و قوی‌ترین سیگنال (نسبت به آستانه همان کانال) برای تشخیص استفاده می‌شود.
+ * ID و Fe همیشه از پالس اصلی است تا کالیبره‌ها معتبر بمانند. */
+static dspst_t s_ds2;
+static int32_t s_mf_q;
+static uint8_t s_mf_learn;
+
+static void mf_swap(void) {
+    uint8_t *a = (uint8_t *)&s_ds, *b = (uint8_t *)&s_ds2;
+    for (uint8_t i = 0; i < sizeof(dspst_t); i++) { uint8_t t = a[i]; a[i] = b[i]; b[i] = t; }
+}
+
+static void mf_frame(const frame_t *f) {
+    dsp_t d;
+    mf_swap();
+    dsp_frame(f, &d);
+    int32_t thr = threshold_now();
+    int32_t st = d.ovl ? 0 : d.strength;
+    if (st > THR_MAX) st = THR_MAX;
+    int32_t sc = (st > thr / 2) ? thr / 2 : st;
+    if (s_mf_learn || st <= thr) s_nf += ((sc << 4) - s_nf) >> (s_mf_learn ? 2 : 5);
+    if (s_nf < 8) s_nf = 8;
+    if (s_mf_learn) { s_mf_learn--; st = 0; }
+    ground_track(st, thr);
+    s_mf_q = (st << 8) / thr;
+    mf_swap();
+}
+
+static void mf_cal(void) {
+    frame_t f;
+    int32_t tot[TAP_COUNT] = { 0, 0, 0, 0 };
+    uint8_t c = 0;
+    s_mf = 0; s_dly_s = 0;
+    if (cfg.mf) {
+        uint8_t dl = s_auto_delay;
+        int8_t pol = s_pol;
+        s_mf = 2; tx_apply();
+        if (auto_delay_run() == 1) s_dly_s = delay_eff();
+        s_auto_delay = dl; s_pol = pol;
+        if (s_dly_s) {
+            s_isr_delay_us = s_dly_s;
+            frame_wait(&f); frame_wait(&f);
+            for (uint8_t k = 0; k < ZERO_FRAMES; k++) {
+                if (!frame_wait(&f) || !f.n) continue;
+                for (uint8_t i = 0; i < TAP_COUNT; i++)
+                    tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n >> 1)) / f.n);
+                c++;
+            }
+        }
+        mf_swap();
+        dsp_reset();
+        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] = (tot[i] << 12) / c;
+        mf_swap();
+        s_mf_learn = LEARN_FRAMES;
+        s_mf = c ? 1 : 0;
+        if (!c) { lcd_msg_P(PSTR("Multi Freq fail"), NULL); wdt_delay_ms(900); }
+    }
+    tx_apply();
+    et_flush();
+}
+
+static void mf_pause(void) { s_mf = 0; tx_apply(); }
+#endif
+
+static void balance_run(uint8_t soil) {
+    char l[17];
+    uint8_t p;
+    audio_stop();
+#if MF_ON
+    mf_pause();
+#endif
+    lcd_msg_P(k_s_adly, NULL);
+    p = auto_delay_run();
+    if (!p) {
+        s_coil_err = 1;
+        lcd_msg_P(PSTR("Coil Error !"), PSTR("Press DOWN"));
+        audio_beep(300, 600);
+        return;
+    }
+    s_coil_err = 0;
+    if (p == 2) {
+        lcd_msg_P(PSTR("Signal unstable"), PSTR("Lift coil, retry"));
+        audio_beep(600, 150);
+        wdt_delay_ms(900);
+    }
+    memset(l, ' ', 16); l[16] = 0;
+    p = fmt_P(l, PSTR("Delay: "));
+    p += fmt_u(l + p, s_auto_delay);
+    fmt_P(l + p, PSTR("us"));
+    lcd_line(0, l);
+    lcd_line_P(1, k_s_bal);
+    zero_run(ZERO_FRAMES, 0);
+    if (soil) {
+        acc_t a;
+        lcd_msg_P(PSTR("Soil Calibrate"), PSTR("Pump coil..."));
+        wdt_delay_ms(600);
+        capture_run(&a);
+        if (a.n >= CAP_MIN_HITS) {
+            model_fit(&a, &cfg.soil);
+            settings_save();
+            memset(l, ' ', 16); l[16] = 0;
+            p = fmt_P(l, PSTR("Soil ID:"));
+            p += fmt_u(l + p, (uint16_t)(cfg.soil.c_id / 10));
+            lcd_line(0, l);
+            lcd_line_P(1, PSTR("Saved"));
+        } else {
+            lcd_msg_P(PSTR("Low mineral soil"), PSTR("No soil signal"));
+        }
+        wdt_delay_ms(900);
+        lcd_msg_P(k_s_bal, NULL);
+        zero_run(ZERO_FRAMES, 0);
+    }
+#if MF_ON
+    mf_cal();
+#endif
+    audio_beep(1500, 80);
+    lcd_clear();
+}
+
+/* تنظیم اولیه کنتراست (مثل اورجینال): شمارنده کنتراست را عوض می‌کند؛
+ * به محض خوانا شدن نوشته OK بزنید */
+static void contrast_setup(void) {
+    char l[17];
+    keys_wait_release();
+    for (;;) {
+        for (uint8_t c = 0; c <= CONTRAST_MAX; c++) {
+            lcd_set_contrast(c);
+            lcd_line_P(0, PSTR("Press OK !"));
+            memset(l, ' ', 16); l[16] = 0;
+            fmt_u(l, c);
+            lcd_line(1, l);
+            for (uint8_t t = 0; t < 15; t++) {
+                if (keys_get(0) == KEY_OK) {
+                    cfg.contrast = c;
+                    keys_wait_release();
+                    return;
+                }
+                wdt_delay_ms(20);
+            }
+        }
+        wdt_delay_ms(1000);
+    }
+}
+
+int main(void) {
+    system_init();
+    lcd_init();
+    keys_init();
+    adc_init();
+    audio_init();
+    wdt_enable(WDTO_2S);
+    settings_load();
+    lcd_set_contrast(cfg.contrast);
+    lcd_set_backlight(cfg.backlight);
+    sei();   /* PWM نرم‌افزاری کنتراست (برد 77x70)؛ وقفه نمونه‌برداری هنوز فعال نیست */
+    s_pol = cfg.metal_sign;
+    { uint8_t vv = eeprom_read_byte((const uint8_t *)(uintptr_t)EEPROM_VOL_ADDR); s_volume = (vv <= 10) ? vv : 10; }
+    s_bat_mv = battery_read_direct();
+#if POWER_LIMIT
+    power_limit_check();
+#endif
+
+    audio_beep(1200, 60);
+    if (s_settings_reset) {
+        contrast_setup();
+        settings_save();
+    }
+#if LCD_BIG
+    lcd_msg_P(k_s_hi, k_s_hi);
+    lcd_line_P(2, k_s_hi);
+    lcd_line_P(3, k_s_hi);
+    wdt_delay_ms(2000);
+    lcd_msg_P(PSTR("        FPI"), PSTR("   Design: Hamid"));
+    lcd_line_P(3, PSTR("   FelezJoo " FW_VERSION_STR));
+#else
+    lcd_msg_P(PSTR("   Hi Kambiz"), PSTR("   Hi Kambiz"));
+    wdt_delay_ms(2000);
+    lcd_msg_P(PSTR("      FPI"), PSTR(" Design: Hamid"));
+#endif
+    wdt_delay_ms(1000);
+
+    tx_apply();
+    sei();
+    wdt_delay_ms(200);
+#ifdef DIAG_BUILD
+    /* HEX تست سخت‌افزار: مقدار خام ADC در 5/15/30/60us بعد از پالس + وضعیت کلیدها */
+    {
+        static const uint8_t dl[4] PROGMEM = { 5, 15, 30, 60 };
+        uint16_t v[4];
+        int32_t base = -1;
+        char l[17];
+        for (;;) {
+            wdt_reset();
+            uint8_t sat = 0;
+            for (uint8_t i = 0; i < 4; i++) {
+                frame_t g;
+                s_isr_delay_us = pgm_read_byte(&dl[i]);
+                frame_wait(&g);
+                if (!frame_wait(&g) || g.n == 0) { v[i] = 9999; continue; }
+                if (g.sat) sat = 1;
+                v[i] = (uint16_t)(((uint32_t)g.sum[0] + (g.n >> 1)) / g.n);
+            }
+            memset(l, ' ', 16); l[16] = 0;
+            for (uint8_t i = 0; i < 3; i++) {
+                uint16_t x = v[i]; char *q = l + i * 5 + 3;
+                do { *q-- = (char)('0' + x % 10); x /= 10; } while (x && q >= l + i * 5);
+            }
+            if (sat) l[15] = 'S';
+            lcd_line(0, l);
+            memset(l, ' ', 16);
+            { uint16_t x = v[3]; char *q = l + 3; do { *q-- = (char)('0' + x % 10); x /= 10; } while (x && q >= l); }
+            l[5] = 'K'; l[6] = ':';
+            l[7]  = (PINB & (1<<KEY_OK_PIN))    ? '-' : 'O';
+            l[8]  = (PINC & (1<<KEY_LEFT_PIN))  ? '-' : 'L';
+            l[9]  = (PINC & (1<<KEY_UP_PIN))    ? '-' : 'U';
+            l[10] = (PINC & (1<<KEY_RIGHT_PIN)) ? '-' : 'R';
+            l[11] = (PINC & (1<<KEY_DOWN_PIN))  ? '-' : 'D';
+            { uint16_t b = (uint16_t)(s_bat_mv / 100U);
+              l[12] = (char)('0' + (b / 100) % 10); l[13] = (char)('0' + (b / 10) % 10);
+              l[14] = '.'; l[15] = (char)('0' + b % 10); }
+            lcd_line(1, l);
+            if (v[2] < 1024) {
+                int32_t x16 = (int32_t)v[2] * 16;
+                if (base < 0) base = x16;
+                int32_t dd = abs32(x16 - base) / 16;
+                base += (x16 - base) / 64;
+                if (dd >= 3) audio_tone((uint16_t)(500 + ((dd > 100) ? 100 : dd) * 20));
+                else audio_stop();
+            }
+        }
+    }
+#endif
+    balance_run(0);
+
+    frame_t f;
+    dsp_t   d;
+    det_t   r;
+    uint16_t eb[ET_N];
+    memset(&r, 0, sizeof(r));
+    uint8_t  frame_no = 0, blink = 0;
+    uint16_t disp_ms = 0, msg_ms = 0, bat_beep_ms = 0, starve = 0, dn_ms = 0;
+
+    for (;;) {
+        wdt_reset();
+
+        if (s_coil_err) {
+            key_t k = keys_get(0);
+            if (k == KEY_DOWN) balance_run(0);
+            else if (k == KEY_OK) { menu_run(); balance_run(0); }
+            wdt_delay_ms(10);
+            continue;
+        }
+
+        if (frame_get(&f)) {
+            starve = 0;
+#if MF_ON
+            if (f.ch) { mf_frame(&f); continue; }
+#endif
+            dsp_frame(&f, &d);
+#if MF_ON
+            if (s_mf == 1 && !d.ovl) {
+                int32_t c = (s_mf_q * threshold_now()) >> 8;
+                if (c > d.strength) d.strength = c;
+            }
+#endif
+            detect_run(&d, &r);
+            s_blk_st += r.strength;
+            if (++s_blk_n == 0) { s_blk_n = 255; }
+            if (et_get(eb)) et_search_block(eb, &d, &r);
+            audio_update(&r, frame_no);
+            frame_no++;
+            battery_poll();
+            if (dn_ms && dn_ms < 60000U) dn_ms += s_frame_ms;
+
+            uint8_t metal = (r.cls == CLS_IRON || r.cls == CLS_NONFE || r.cls == CLS_GOLD || r.cls == CLS_NS);
+            if (metal && r.id10 >= 0 && r.strength >= 2 * r.thr) {
+                if (!s_disc_hold || r.strength > s_disc_pk) s_disc_pk = r.strength;
+                if (!s_pass_on) {
+                    s_pass_on = 1;
+                    if (r.cls == CLS_IRON) { if (s_cf < 9) s_cf++; }
+                    else if (s_cn < 9) s_cn++;
+                }
+                s_disc = r;
+                s_disc_hold = DISC_HOLD_MS;
+            } else if (s_disc_hold) {
+                s_disc_hold = (s_disc_hold > s_frame_ms) ? (uint16_t)(s_disc_hold - s_frame_ms) : 0;
+            }
+            if (r.strength < r.thr) s_pass_on = 0;
+            if (!s_disc_hold) { s_cn = 0; s_cf = 0; }
+            if (s_pinpoint && r.cls != CLS_OVL && r.strength > (int32_t)s_pp_peak) s_pp_peak = (uint32_t)r.strength;
+
+#if LCD_BIG
+            {   /* شمارنده نوع هدف‌های جارو: F=آهن N=غیرآهنی G=طلا V=حفره */
+                uint8_t tb = 0;
+                if (metal && r.id10 >= 0 && r.strength >= 2 * r.thr)
+                    tb = (r.cls == CLS_IRON) ? 1 : (r.cls == CLS_NONFE) ? 2 : (r.cls == CLS_GOLD) ? 4 : 0;
+                else if (!metal && r.cls == CLS_NEG)
+                    tb = 8;
+                if (tb) { s_sweep_bits |= tb; s_sweep_ms = 0; }
+                else if (s_sweep_bits && (s_sweep_ms += s_frame_ms) >= SWEEP_WIN_MS) s_sweep_bits = 0;
+            }
+#endif
+
+            if (s_dirty) {
+                s_idle_ms += s_frame_ms;
+                if (s_idle_ms >= AUTOSAVE_IDLE_MS) settings_save();
+            }
+
+            disp_ms += s_frame_ms;
+            if (msg_ms) msg_ms = (msg_ms > s_frame_ms) ? (uint16_t)(msg_ms - s_frame_ms) : 0;
+            if (msg_ms == 0 && disp_ms >= 200) {
+                disp_ms = 0;
+                blink ^= 1;
+                show_search(&r, blink);
+            }
+            if (BAT_LOW()) {
+                bat_beep_ms += s_frame_ms;
+                if (bat_beep_ms >= 30000U) {
+                    bat_beep_ms = 0;
+                    audio_beep(2000, 60); wdt_delay_ms(60); audio_beep(1500, 60);
+                }
+            }
+        } else {
+            _delay_us(100);
+            if (++starve > (uint16_t)(s_frame_ms * 30U + 2000U)) {
+                starve = 0;
+                lcd_msg_P(PSTR("TX restart"), NULL);
+                tx_apply();
+                msg_ms = 500;
+            }
+        }
+
+        key_t k = keys_get(0);
+        if (k == KEY_OK) {
+            audio_stop();
+#if MF_ON
+            uint8_t mf = s_mf;
+            mf_pause();
+#endif
+            if (menu_run()) balance_run(0);
+            else {
+                dsp_reset(); detect_reset();
+#if MF_ON
+                if (mf) { s_mf = 1; tx_apply(); et_flush(); }
+#endif
+            }
+            if (s_dbg_mode) lcd_glyph7(g_integral);
+            memset(&r, 0, sizeof(r));
+            s_disc_hold = 0;
+            disp_ms = 200;
+            msg_ms = 0;
+        } else if (k == KEY_LEFT || k == KEY_RIGHT) {
+            if (k == KEY_LEFT  && cfg.sens > SENS_MIN) cfg.sens--;
+            if (k == KEY_RIGHT && cfg.sens < SENS_MAX) cfg.sens++;
+            s_dirty = 1;
+            s_idle_ms = 0;
+            show_sensitivity();
+            msg_ms = 1500;
+        } else if (k == KEY_UP) {
+            s_dbg_mode = (uint8_t)((s_dbg_mode + 1) % 3);
+            if (s_dbg_mode) lcd_glyph7(g_integral);
+            disp_ms = 200;
+        } else if (k == KEY_DOWN) {
+            if (!dn_ms) dn_ms = 1;
+        }
+        /* DOWN کوتاه = بالانس، DOWN نگه‌داشته = پین‌پوینت تا رها شدن */
+        if (dn_ms) {
+            if (keys_raw() == KEY_DOWN) {
+                if (!s_pinpoint && dn_ms >= PINPOINT_HOLD_MS) {
+                    s_pinpoint = 1;
+                    {   /* سقف میتر پین‌پوینت: 4 برابر هدف فعلی یا قله جارو، حداقل 4 برابر آستانه */
+                        int32_t th = r.thr ? r.thr : threshold_now();
+                        int32_t b = (s_disc_hold && s_disc_pk > 4 * th) ? s_disc_pk : 4 * (r.strength > th ? r.strength : th);
+                        s_pp_peak = (uint32_t)((b < 8) ? 8 : b);
+                    }
+                    s_gt_frz = 0;
+                    audio_beep(1500, 40);
+                    disp_ms = 200;
+                }
+            } else {
+                if (s_pinpoint) { s_pinpoint = 0; dsp_reset(); detect_reset(); }
+                else balance_run(0);
+                dn_ms = 0;
+                s_disc_hold = 0;
+                disp_ms = 200;
+                msg_ms = 0;
+            }
+        }
+    }
+    return 0;
+}
