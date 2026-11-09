@@ -776,9 +776,16 @@ static void audio_beep(uint16_t f, uint16_t ms) {
 }
 
 /* ---------------------------- ADC ----------------------------------- */
+/* SCOPE_TEST: PD7 (پایه 13) بالا = شروع تبدیل ADC، پایین = پایان تبدیل (هم‌زمان با کلاک ADC) */
 static inline uint16_t adc_conv(void) {
+#ifdef SCOPE_TEST
+    PORTD |= (1<<7);
+#endif
     ADCSRA |= (1<<ADSC);
     while (ADCSRA & (1<<ADSC)) ;
+#ifdef SCOPE_TEST
+    PORTD &= ~(1<<7);
+#endif
     return ADC;
 }
 
@@ -2770,6 +2777,9 @@ static void system_init(void) {
     LCD_D7_DDR |= (1<<LCD_D7_PIN);
 #if BOARD_VARIANT == BOARD_FLEZJOO5
     DDRD |= (1<<LCD_CONTRAST_PIN);
+#ifdef SCOPE_TEST
+    DDRD |= (1<<7);
+#endif
 #else
     DDRB |= (1<<LCD_CONTRAST_PIN);
 #endif
@@ -2959,7 +2969,11 @@ int main(void) {
     lcd_msg_P(PSTR("        FPI"), PSTR("   Design: Hamid"));
     lcd_line_P(3, PSTR("   FelezJoo " FW_VERSION_STR));
 #else
+#ifdef SCOPE_TEST
+    lcd_msg_P(PSTR("   SCOPE TEST"), PSTR("  PD7 = ADC"));
+#else
     lcd_msg_P(PSTR("   Hi Kambiz"), PSTR("   Hi Kambiz"));
+#endif
     wdt_delay_ms(2000);
     lcd_msg_P(PSTR("      FPI"), PSTR(" Design: Hamid"));
 #endif
