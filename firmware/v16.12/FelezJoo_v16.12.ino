@@ -7,7 +7,8 @@
  *   - صفحه UP: عدد Freo از -100 (آهن) تا +100 (غیرآهنی) با علامت هدف
  *   - خط تأخیر نویز در یادگیری اولیه پر می‌شود؛ توقف GT به‌خاطر hold نویز حداکثر ~1.2s
  *   - BAL! یک تک‌بوق کوتاه؛ Gold Cal از 5 به 3 (EEPROM_VERSION=31، تنظیمات یک بار پیش‌فرض می‌شود)
- *   - گزینه منوی Coil Dia: قطر کویل دستی برای مدل عمق؛ نگه‌داشتن LEFT در منو = خروج
+ *   - گزینه منوی Coil Dia: قطر کویل دستی برای مدل عمق؛ کلید LEFT در منو = خروج (مثل اورجینال)؛
+ *     چون LEFT دیگر کم نمی‌کند، RIGHT روی آخرین مقدار به اولین برمی‌گردد (چرخه)
  *
  *  v16.11 (نسبت به v16.10) — طلای ریز و عمیق گم نشود:
  *   - Gold Sense ON: غیرآهنی دیگر بی‌صدا نیست؛ صدای بم و آرام (450Hz) می‌گیرد، طلا 1200Hz
@@ -2340,14 +2341,21 @@ static uint8_t adj_u8(uint8_t v, int8_t d, uint8_t lo, uint8_t hi) {
     if (n > hi) n = hi;
     return (uint8_t)n;
 }
+/* چرخه‌ای: فقط RIGHT زیاد می‌کند؛ بعد از بیشترین به کمترین برمی‌گردد (LEFT خروج است) */
+static uint8_t adj_u8w(uint8_t v, int8_t d, uint8_t lo, uint8_t hi) {
+    int16_t n = (int16_t)v + d;
+    if (n > hi) n = lo;
+    if (n < lo) n = hi;
+    return (uint8_t)n;
+}
 
 static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
     if (sel >= MI_FREQUENCY && sel <= MI_HOTSOIL) cfg.auto_mode = 0;   /* تغییر دستی => Auto خاموش */
     switch ((menu_item_t)sel) {
         case MI_FREQUENCY: {
             int16_t f = (int16_t)cfg.frequency + dir * (fast ? 10 : 1);
-            if (f < TX_PPS_MIN) f = TX_PPS_MIN;
-            if (f > TX_PPS_MAX) f = TX_PPS_MAX;
+            if (f < TX_PPS_MIN) f = TX_PPS_MAX;
+            if (f > TX_PPS_MAX) f = TX_PPS_MIN;
             cfg.frequency = (uint16_t)f;
             if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);
             tx_apply();
@@ -2356,16 +2364,16 @@ static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
         case MI_PW: {
             int16_t w = (int16_t)cfg.pulse_width + dir * (fast ? 25 : TX_PW_STEP_US);
             int16_t mx = (int16_t)pw_max_for(cfg.frequency);
-            if (w < TX_PW_MIN_US) w = TX_PW_MIN_US;
-            if (w > mx) w = mx;
+            if (w < TX_PW_MIN_US) w = mx;
+            if (w > mx) w = TX_PW_MIN_US;
             cfg.pulse_width = (uint16_t)w;
             tx_apply();
             break;
         }
         case MI_DELAY: {
             uint8_t od = cfg.delay_us;
-            cfg.delay_us = adj_u8(od, (int8_t)(dir * (fast ? 5 : 1)), 0, DELAY_MAX_US);
-            if (!cfg.delay_us && dir < 0 && od) {
+            cfg.delay_us = adj_u8w(od, (int8_t)(dir * (fast ? 5 : 1)), 0, DELAY_MAX_US);
+            if (!cfg.delay_us && od) {
                 /* Delay = Auto: دیلی کویل دوباره اندازه‌گیری می‌شود (کویل دور از فلز) */
                 lcd_msg_P(k_s_adly, PSTR("coil in the air"));
                 auto_delay_run();
@@ -2375,27 +2383,27 @@ static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
             break;
         }
         case MI_VOLUME:
-            s_volume = adj_u8(s_volume, dir, 0, 10);
+            s_volume = adj_u8w(s_volume, dir, 0, 10);
             eeprom_update_byte((uint8_t *)(uintptr_t)EEPROM_VOL_ADDR, s_volume);
             audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
             return 0;
-        case MI_GROUND:    cfg.ground = adj_u8(cfg.ground, dir, 0, 10); break;
-        case MI_SPEED:     cfg.speed = adj_u8(cfg.speed, dir, 1, 10); break;
-        case MI_BACKLIGHT: cfg.backlight = adj_u8(cfg.backlight, dir, 0, 10); lcd_set_backlight(cfg.backlight); break;
-        case MI_CONTRAST:  cfg.contrast = adj_u8(cfg.contrast, dir, 0, CONTRAST_MAX); lcd_set_contrast(cfg.contrast); break;
+        case MI_GROUND:    cfg.ground = adj_u8w(cfg.ground, dir, 0, 10); break;
+        case MI_SPEED:     cfg.speed = adj_u8w(cfg.speed, dir, 1, 10); break;
+        case MI_BACKLIGHT: cfg.backlight = adj_u8w(cfg.backlight, dir, 0, 10); lcd_set_backlight(cfg.backlight); break;
+        case MI_CONTRAST:  cfg.contrast = adj_u8w(cfg.contrast, dir, 0, CONTRAST_MAX); lcd_set_contrast(cfg.contrast); break;
         case MI_TONE:
-            cfg.tone = adj_u8(cfg.tone, dir, 1, 12);
+            cfg.tone = adj_u8w(cfg.tone, dir, 1, 12);
             audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
             break;
-        case MI_GOLD:      cfg.gold_mode = adj_u8(cfg.gold_mode, dir, 0, 2); break;
+        case MI_GOLD:      cfg.gold_mode = adj_u8w(cfg.gold_mode, dir, 0, 2); break;
 #if MF_ON
         case MI_MF:        cfg.mf ^= 1; break;
 #endif
-        case MI_INTEG:     cfg.integral = adj_u8(cfg.integral, (int8_t)(dir * (fast ? 10 : 2)), INTEG_MIN_US, INTEG_MAX_US); break;
-        case MI_IRONGATE:  cfg.iron_reject = adj_u8(cfg.iron_reject, dir, 0, IRON_SET_MAX); break;
-        case MI_AUDIOMODE: cfg.audio_disc = adj_u8(cfg.audio_disc, dir, 0, 2); break;
+        case MI_INTEG:     cfg.integral = adj_u8w(cfg.integral, (int8_t)(dir * (fast ? 10 : 2)), INTEG_MIN_US, INTEG_MAX_US); break;
+        case MI_IRONGATE:  cfg.iron_reject = adj_u8w(cfg.iron_reject, dir, 0, IRON_SET_MAX); break;
+        case MI_AUDIOMODE: cfg.audio_disc = adj_u8w(cfg.audio_disc, dir, 0, 2); break;
         case MI_SOILTYPE:
-            cfg.soil_type = adj_u8(cfg.soil_type, dir, 0, 2);
+            cfg.soil_type = adj_u8w(cfg.soil_type, dir, 0, 2);
             soil_type_apply(cfg.soil_type);
             tx_apply();
             break;
@@ -2404,9 +2412,8 @@ static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
             s_isr_delay_us = delay_eff();
             break;
         case MI_COIL:
-            /* قطر کویل دستی => شعاع موثر مدل عمق؛ تخمین Depth Cal برای کویل‌های بزرگ کم می‌آید */
-            cfg.coil_cm = adj_u8(cfg.coil_cm, (int8_t)(dir * (fast ? 10 : 5)), 0, 99);
-            cfg.depth_a2 = cfg.coil_cm ? ((int32_t)cfg.coil_cm * cfg.coil_cm) / 4 : 0;
+            /* قطر کویل دستی (چرخه‌ای)؛ depth_a2 جدا می‌ماند: قطر دستی بر تخمین Depth Cal اولویت دارد */
+            cfg.coil_cm = adj_u8w(cfg.coil_cm, (int8_t)(dir * (fast ? 10 : 5)), 0, 99);
             break;
         default: return 0;
     }
@@ -2587,12 +2594,11 @@ static uint8_t menu_run(void) {
         }
         idle = 0;
         save_tk = 0;
-        if (k == KEY_OK) break;
-        if (k == KEY_LEFT && s_key_hold > 60) break;   /* نگه‌داشتن LEFT = خروج از منو */
+        if (k == KEY_OK || k == KEY_LEFT) break;      /* LEFT = کلید منو/خروج (مثل اورجینال) */
         if (k == KEY_UP) sel = sel ? (uint8_t)(sel - 1) : (uint8_t)(MI_ALL - 1);
         if (k == KEY_DOWN) sel = (sel + 1 < MI_ALL) ? (uint8_t)(sel + 1) : 0;
-        if (k == KEY_LEFT || k == KEY_RIGHT) {
-            int8_t dir = (k == KEY_RIGHT) ? 1 : -1;
+        if (k == KEY_RIGHT) {
+            int8_t dir = 1;
             uint8_t act = 1;
             if (sel == MI_AUTO) {
                 if (dir > 0) auto_cal_run();
@@ -2688,7 +2694,9 @@ static int16_t depth_cm(int32_t a, int32_t thr) {
     if (a <= 0) return -1;
     int32_t ref = cfg.depth_ref_amp ? cfg.depth_ref_amp : ((thr > 0) ? thr : 1) * DEPTH_DEF_X;
     uint32_t zr = cfg.depth_ref_amp ? cfg.depth_ref_cm : 10;
-    uint32_t a2 = cfg.depth_a2 ? (uint32_t)cfg.depth_a2 : DEPTH_A2_DEF;
+    /* قطر کویل دستی (Coil Dia) بر تخمین Depth Cal و پیش‌فرض اولویت دارد */
+    uint32_t a2 = cfg.coil_cm ? ((uint32_t)cfg.coil_cm * cfg.coil_cm) / 4
+                            : (cfg.depth_a2 ? (uint32_t)cfg.depth_a2 : DEPTH_A2_DEF);
     int32_t l = ((int32_t)log2q8((uint32_t)ref) - (int32_t)log2q8((uint32_t)a)) / 3;
     uint32_t sq = ((zr * zr + a2) * pow2q8(l)) >> 8;
     return (int16_t)clamp32((sq > a2) ? isqrt32(sq - a2) : 1, 1, DEPTH_MAX_CM);
