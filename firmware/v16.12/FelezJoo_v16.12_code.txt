@@ -2246,7 +2246,7 @@ typedef enum {
     MI_MF,
 #endif
     MI_INTEG, MI_IRONGATE, MI_AUDIOMODE,
-    MI_GOLD, MI_GOLDCAL, MI_NSENSE, MI_NSLIST, MI_NSCLEAR, MI_TONE, MI_VOLUME,
+    MI_GOLD, MI_GOLDCAL, MI_GOLDCLEAR, MI_NSENSE, MI_NSLIST, MI_NSCLEAR, MI_TONE, MI_VOLUME,
     MI_DEPTHCAL, MI_COIL, MI_BACKLIGHT, MI_CONTRAST, MI_FACTORY, MI_ALL
 } menu_item_t;
 
@@ -2256,7 +2256,7 @@ static const char menu_names[MI_ALL][12] PROGMEM = {
     "Multi Freq",
 #endif
     "Integ.W", "Iron Gate", "Audio Mode",
-    "Gold Sense", "Gold Cal", "Not Sense", "NS List", "Clear NS", "Tone", "Volume",
+    "Gold Sense", "Gold Cal", "Clear Gold", "Not Sense", "NS List", "Clear NS", "Tone", "Volume",
     "Depth Cal", "Coil Dia", "BackLight", "Contrast", "Factory Rst"
 };
 static const char gold_names[3][4] PROGMEM = { "OFF", "ON", "ALL" };
@@ -2305,7 +2305,7 @@ static uint8_t menu_value(uint8_t it, char *v) {
             break;
         case MI_BACKLIGHT:  p = fmt_level(v, cfg.backlight); break;
         case MI_CONTRAST:   p = fmt_u(v, cfg.contrast); break;
-        case MI_NSCLEAR: case MI_FACTORY: v[p++] = 0x7E; break;
+        case MI_GOLDCLEAR: case MI_NSCLEAR: case MI_FACTORY: v[p++] = 0x7E; break;
         default: break;
     }
     return p;
@@ -2605,14 +2605,6 @@ static uint8_t menu_run(void) {
                 else { cfg.auto_mode = 0; s_dirty = 1; act = 0; }
             } else if (sel == MI_GOLDCAL) {
                 if (dir > 0) cal_run(cfg.gold_next);
-                else {
-                    uint8_t last = (uint8_t)((cfg.gold_next + GOLD_MODEL_COUNT - 1) % GOLD_MODEL_COUNT);
-                    if (cfg.gold[last].valid && confirm_P(PSTR("Delete last?"))) {
-                        memset(&cfg.gold[last], 0, sizeof(model_t));
-                        cfg.gold_next = last;
-                        settings_save();
-                    }
-                }
             } else if (dir > 0 && sel == MI_NSENSE) {
                 if (cfg.ns_count >= NS_MAX) {
                     lcd_msg_P(PSTR("NS list full"), PSTR("use Clear NS"));
@@ -2622,6 +2614,12 @@ static uint8_t menu_run(void) {
                 ns_list_run();
             } else if (dir > 0 && sel == MI_DEPTHCAL) {
                 depth_cal_run();
+            } else if (dir > 0 && sel == MI_GOLDCLEAR) {
+                if (confirm_P(PSTR("Clear Gold Cal?"))) {
+                    memset(cfg.gold, 0, sizeof(cfg.gold));
+                    cfg.gold_next = 0;
+                    settings_save();
+                }
             } else if (dir > 0 && sel == MI_NSCLEAR) {
                 if (confirm_P(PSTR("Clear Not-Sense?"))) {
                     cfg.ns_count = 0;
