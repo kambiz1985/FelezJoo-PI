@@ -654,6 +654,7 @@ static void lcd_cg_unstair(void) {
 /* CGRAM 0..7 در صفحه جستجوی 20x4 پویا عوض می‌شوند؛ قبل از صفحه‌های دیگر برمی‌گردند (7 را lcd_glyph7 می‌سازد) */
 static uint8_t s_cg_dyn;
 static void lcd_cg_restore(void) {
+    lcd_cg_unstair();                /* میتر پله‌ای جستجو: قبل از صفحه‌های دیگر نمادها برگردند */
     if (!s_cg_dyn) return;
     s_cg_dyn = 0;
     lcd_cg_bars();
