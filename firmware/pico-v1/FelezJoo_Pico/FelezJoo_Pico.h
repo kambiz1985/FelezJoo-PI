@@ -159,6 +159,8 @@
 #define P_K_LEFT   5
 #define P_K_RIGHT  6
 #define PICO_BUILD 1
+/* شمارنده شروع نوشتن فریم روی core1 (قبل از نوشتن ++)؛ خواننده فقط وقتی قبول می‌کند که با seq برابر باشد */
+static volatile uint8_t s_wr_seq;
 #define LCD_16X2 1
 #ifndef sei
 #define sei()
@@ -973,8 +975,9 @@ static uint8_t frame_get(frame_t *f) {
         f->n   = s_pub.n;
         f->sat = s_pub.sat;
         f->ch  = s_pub.ch;
+        __dmb();
         uint8_t s2 = s_pub_seq;
-        if (s2 == s) break;
+        if (s2 == s && s_wr_seq == s) break;
         s = s2;
     }
     s_seen_seq = s;
@@ -1078,6 +1081,8 @@ static void __not_in_flash_func(fj_sampler_run)(void) {   /* در RAM: زمان�
         if (++cnt >= PT_CYCLE) {
             uint16_t sm[TAP_COUNT] = { 0, 0, 0, 0 };
             uint8_t nsat = 0;
+            s_wr_seq++;
+            __dmb();
             for (uint8_t k = 0; k < ET_N; k++) {
                 uint16_t v;
                 uint8_t good = (uint8_t)(cnt - satk[k]);
@@ -1512,8 +1517,9 @@ static uint8_t et_get(uint16_t *dst) {
     if (s == s_et_seen) return 0;
     for (;;) {
         for (uint8_t k = 0; k < ET_N; k++) dst[k] = s_et_pub[k];
+        __dmb();
         uint8_t s2 = s_et_seq;
-        if (s2 == s) break;
+        if (s2 == s && s_wr_seq == s) break;
         s = s2;
     }
     s_et_seen = s;
