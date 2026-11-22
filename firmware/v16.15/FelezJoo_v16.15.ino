@@ -3331,7 +3331,7 @@ int main(void) {
 #if DBG_SCREEN
         } else if (k == KEY_UP) {
             s_dbg_mode = (uint8_t)((s_dbg_mode + 1) % 3);
-            audio_beep(2000, 15);         /* v16.15: تیک تأیید کلید UP */
+            if (cfg.audio_disc != 2) audio_beep(2000, 15);   /* v16.15: تیک تأیید کلید UP (نه در حالت Silent) */
             disp_ms = 200;
             msg_ms = 0;                   /* پیام حساسیت/منو فوراً کنار برود و صفحه جدید دیده شود */
 #endif
