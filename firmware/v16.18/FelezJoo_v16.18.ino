@@ -1903,8 +1903,12 @@ static void detect_run(const dsp_t *d, det_t *r) {
         if (raw != CLS_NONE && raw != CLS_NS && st >= thr && s_pol && d->sign == s_pol) s_mt_ms = MT_VOID_MS;
     }
 
+    /* نگه‌داشت آهن فقط با IRON_HOLD_FR فریم غیرآهنی «پشت‌سرهم» آزاد می‌شود؛ فریم دیگر شمارش را از نو می‌کند */
     if (raw == CLS_IRON) s_raw_iron = IRON_HOLD_FR;
-    else if (s_raw_iron && (raw == CLS_NONFE || raw == CLS_GOLD || raw == CLS_NS)) s_raw_iron--;
+    else if (s_raw_iron) {
+        if (raw == CLS_NONFE || raw == CLS_GOLD || raw == CLS_NS || raw == CLS_UNK) s_raw_iron--;
+        else s_raw_iron = IRON_HOLD_FR;
+    }
     if (raw == s_cls_stable) {
         s_cls_cand = raw;
         s_cand_cnt = 0;
@@ -2399,6 +2403,7 @@ static uint8_t adj_u8(uint8_t v, int8_t d, uint8_t lo, uint8_t hi) {
     return (uint8_t)n;
 }
 
+static uint16_t tone_preview(void);
 static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
     if (sel >= MI_FREQUENCY && sel <= MI_HOTSOIL) cfg.auto_mode = 0;   /* تغییر دستی => Auto خاموش */
     switch ((menu_item_t)sel) {
@@ -2435,7 +2440,7 @@ static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
         case MI_VOLUME:
             s_volume = adj_u8(s_volume, dir, 0, 10);
             eeprom_update_byte((uint8_t *)(uintptr_t)EEPROM_VOL_ADDR, s_volume);
-            audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
+            audio_beep(tone_preview(), 60);
             return 0;
         case MI_GROUND:    cfg.ground = adj_u8(cfg.ground, dir, 0, 10); break;
         case MI_SPEED:     cfg.speed = adj_u8(cfg.speed, dir, 1, 10); break;
@@ -2443,7 +2448,7 @@ static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
         case MI_CONTRAST:  cfg.contrast = adj_u8(cfg.contrast, dir, 0, CONTRAST_MAX); lcd_set_contrast(cfg.contrast); break;
         case MI_TONE:
             cfg.tone = adj_u8(cfg.tone, dir, 1, 12);
-            audio_beep((uint16_t)((850UL * (cfg.tone + 8U)) / 12U), 60);
+            audio_beep(tone_preview(), 60);
             break;
         case MI_GOLD:      cfg.gold_mode = adj_u8(cfg.gold_mode, dir, 0, 2); break;
 #if MF_ON
@@ -3039,6 +3044,16 @@ static uint16_t tone_freq(const det_t *r, int16_t x, uint8_t frame_no) {
     return f;
 }
 
+/* پیش‌نمایش منو: همان صدای شروع سنس تون انتخاب‌شده */
+static uint16_t tone_preview(void) {
+    det_t d;
+    memset(&d, 0, sizeof d);
+    d.cls = CLS_NONFE;
+    d.id10 = -1;
+    s_t8lev = 0;
+    return tone_freq(&d, 0, 0);
+}
+
 static void audio_update(const det_t *r, uint8_t frame_no) {
     uint16_t f = 0;
     int32_t thr = r->thr ? r->thr : 1;
@@ -3057,10 +3072,11 @@ static void audio_update(const det_t *r, uint8_t frame_no) {
         f = 0;
     } else {
         uint8_t snd = (r->cls == CLS_NONFE || r->cls == CLS_UNK || r->cls == CLS_GOLD);
-        /* Iron Reject: صدای آهن همان فریم و تا IRON_HOLD_FR فریم غیرآهنی بعد از آن قطع است */
-        if (cfg.iron_reject && (r->cls == CLS_IRON || (s_raw_iron && r->cls != CLS_GOLD))) snd = 0;
-        else if (!cfg.iron_reject && r->cls == CLS_IRON) snd = 1;
-        if (snd) f = tone_freq(r, x, frame_no);
+        /* Iron Reject: صدا (حتی کلاس قبلی طلا/حفره) از اولین فریم آهن تا IRON_HOLD_FR فریم غیرآهنی پشت‌سرهم قطع است */
+        uint8_t imute = cfg.iron_reject && (r->cls == CLS_IRON || s_raw_iron);
+        if (!cfg.iron_reject && r->cls == CLS_IRON) snd = 1;
+        if (imute) s_t8lev = 0;
+        else if (snd) f = tone_freq(r, x, frame_no);
 #if VOID_TONE
         else if (r->cls == CLS_NEGM) f = 500;   /* حفره همراه فلز */
         else if (r->cls == CLS_NEG) f = TONE_F_LO;   /* حفره */
