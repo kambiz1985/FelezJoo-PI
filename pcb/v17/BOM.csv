@@ -1,0 +1,22 @@
+Ref,Value,Package,Qty,Note
+J4,BlackPill right row,THT,1,home toner-transfer friendly
+J5,BlackPill left row,THT,1,home toner-transfer friendly
+J1,COIL HV,THT,1,home toner-transfer friendly
+Q1,IRF840 (TO-220),THT,1,home toner-transfer friendly
+D1,TVS 18V (DO-41),THT,1,home toner-transfer friendly
+C1,SNUB 4n7/1kV,THT,1,home toner-transfer friendly
+R1,GATE 10R,THT,1,home toner-transfer friendly
+U1,TC4420 / TC4427,THT,1,home toner-transfer friendly
+J2,BATTERY 12V,THT,1,home toner-transfer friendly
+D2,1N5408 reverse,THT,1,home toner-transfer friendly
+C2,470uF/25V,THT,1,home toner-transfer friendly
+J8,5V buck module,THT,1,home toner-transfer friendly
+U2,MCP6002 / TLV9302,THT,1,home toner-transfer friendly
+J9,SENSE COIL,THT,1,home toner-transfer friendly
+R2,22k,THT,1,home toner-transfer friendly
+R3,4k7,THT,1,home toner-transfer friendly
+J6,ESP32-C6 link,THT,1,home toner-transfer friendly
+J7,Angle / encoder,THT,1,home toner-transfer friendly
+J3,BUZZER,THT,1,home toner-transfer friendly
+R4,1k LED,THT,1,home toner-transfer friendly
+D3,LED green,THT,1,home toner-transfer friendly
