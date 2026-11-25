@@ -452,7 +452,7 @@ typedef struct {
     int16_t fe;            /* 100 = تک‌نمایی، -1 = n/a */
 } dsp_t;
 
-typedef enum {
+typedef enum : uint8_t {
     CLS_NONE = 0, CLS_IRON, CLS_NONFE, CLS_GOLD, CLS_NS, CLS_NEG, CLS_OVL, CLS_UNK, CLS_NEGM
 } cls_t;
 
@@ -465,7 +465,7 @@ typedef struct {
     int32_t s4;
 } det_t;
 
-typedef enum { KEY_NONE = 0, KEY_OK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT } key_t;
+typedef enum : uint8_t { KEY_NONE = 0, KEY_OK, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT } key_t;
 
 /* ساختار acc_t به اینجا منتقل شد تا Arduino IDE قبل از تولید پروتوتایپ توابع آن را بشناسد */
 typedef struct {
@@ -3083,6 +3083,7 @@ static void audio_update(const det_t *r, uint8_t frame_no) {
     /* x = log2(قدرت/آستانه) Q8 منهای 200 (هم‌ترازی پله‌ها و VCO با HEX اورجینال در شبیه‌ساز) */
     int16_t x = (ratio16 > 16) ? (int16_t)((int32_t)log2q8((uint32_t)ratio16) - 4 * 256 - 200) : 0;
 
+    uint8_t g_lo = (cfg.gold_mode == 1 && r->cls == CLS_NONFE);
     if (BAT_LOW()) {
         f = 0;
     } else if (r->cls == CLS_OVL) {
@@ -3096,10 +3097,7 @@ static void audio_update(const det_t *r, uint8_t frame_no) {
         uint8_t imute = cfg.iron_reject && (r->cls == CLS_IRON || s_raw_iron);
         if (!cfg.iron_reject && r->cls == CLS_IRON) snd = 1;
         if (imute) s_t8lev = 0;
-        else if (snd) {
-            if (cfg.gold_mode == 1 && r->cls == CLS_NONFE) f = 450;   /* v16.19: Gold Sense ON => غیرآهنی صدای بم */
-            else f = tone_freq(r, x, frame_no);
-        }
+        else if (snd) f = g_lo ? 450 : tone_freq(r, x, frame_no);   /* v16.19: Gold Sense ON => غیرآهنی صدای بم */
 #if VOID_TONE
         else if (r->cls == CLS_NEGM) f = 500;   /* حفره همراه فلز */
         else if (r->cls == CLS_NEG) f = TONE_F_LO;   /* حفره */
@@ -3107,8 +3105,7 @@ static void audio_update(const det_t *r, uint8_t frame_no) {
         else s_t8lev = 0;
     }
     if (f) {
-        if (cfg.tone >= 9 && !s_pinpoint && r->cls != CLS_OVL &&
-            !(cfg.gold_mode == 1 && r->cls == CLS_NONFE)) {
+        if (cfg.tone >= 9 && !s_pinpoint && r->cls != CLS_OVL && !g_lo) {
             /* VCO: هموارسازی نصف‌به‌نصف + گام 25Hz => صدای پایدار بدون لرزش */
             s_vco_f = s_audio_freq ? (uint16_t)((s_vco_f + f + 1U) >> 1) : f;
             f = (uint16_t)(((s_vco_f + 12U) / 25U) * 25U);
