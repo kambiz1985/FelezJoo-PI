@@ -26,7 +26,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-avr binutils-avr avr-libc
       - name: Build all HEX variants and check flash/RAM budget
-        run: make all-hex
+        run: |
+          set +e
+          make all-hex 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::$(tail -n 20 build.log | tr '\n' ' ')"
+            exit "$rc"
+          fi
+          echo "::notice::$(grep 'Size check' build.log | tr '\n' ' ')"
       - name: Upload compiled HEX artifacts
         uses: actions/upload-artifact@v4
         with:

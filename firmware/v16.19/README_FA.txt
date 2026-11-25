@@ -32,10 +32,10 @@ FelezJoo PI - نسخه v16.19 (ATmega328P @ 20MHz, LCD 16x2)
   make test       # اجرای تست‌های واحد روی سیستم میزبان (با g++)
 
 روش 2 - دستور مستقیم avr-gcc:
-  avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -flto -ffunction-sections \
-    -fdata-sections -fno-exceptions -fno-threadsafe-statics -x c++ \
+  avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -flto -ffunction-sections \
+    -fdata-sections -mcall-prologues -mrelax -fno-exceptions -fno-threadsafe-statics -x c++ \
     firmware/v16.19/FelezJoo_v16.19.ino \
-    -Wl,--gc-sections -o FelezJoo_v16.19_Full.elf
+    -Wl,--gc-sections -Wl,--relax -o FelezJoo_v16.19_Full.elf
   avr-objcopy -O ihex -R .eeprom FelezJoo_v16.19_Full.elf FelezJoo_v16.19_Full.hex
   avr-size --mcu=atmega328p -C FelezJoo_v16.19_Full.elf
 

@@ -28,9 +28,9 @@ make test      # اجرای تست‌های واحد روی سیستم میزب�
 
 ### ۲. دستور مستقیم `avr-g++`
 ```bash
-avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -flto -ffunction-sections -fdata-sections \
-  -fno-exceptions -fno-threadsafe-statics -x c++ firmware/v16.19/FelezJoo_v16.19.ino \
-  -Wl,--gc-sections -o FelezJoo_v16.19_Full.elf
+avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections \
+  -mcall-prologues -mrelax -fno-exceptions -fno-threadsafe-statics -x c++ firmware/v16.19/FelezJoo_v16.19.ino \
+  -Wl,--gc-sections -Wl,--relax -o FelezJoo_v16.19_Full.elf
 avr-objcopy -O ihex -R .eeprom FelezJoo_v16.19_Full.elf FelezJoo_v16.19_Full.hex
 avr-size --mcu=atmega328p -C FelezJoo_v16.19_Full.elf
 ```

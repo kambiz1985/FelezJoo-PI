@@ -22,10 +22,10 @@ F_CPU       ?= 20000000UL
 FLASH_MAX   ?= 32768
 RAM_MAX     ?= 2048
 
-AVR_FLAGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Os -flto -ffunction-sections -fdata-sections \
-             -fno-exceptions -fno-threadsafe-statics -funsigned-char -funsigned-bitfields \
-             -fpack-struct -fshort-enums -Wall -Wextra -Wno-unused-function -x c++
-AVR_LDFLAGS := -mmcu=$(MCU) -Os -flto -Wl,--gc-sections
+AVR_FLAGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections \
+             -mcall-prologues -mrelax -fno-exceptions -fno-threadsafe-statics \
+             -Wall -Wextra -Wno-unused-function -x c++
+AVR_LDFLAGS := -mmcu=$(MCU) -Os -flto -mcall-prologues -mrelax -Wl,--gc-sections -Wl,--relax
 
 HOST_FLAGS := -std=gnu++17 -O2 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined
 
