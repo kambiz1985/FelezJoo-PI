@@ -24,7 +24,8 @@ RAM_MAX     ?= 2048
 
 AVR_FLAGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections \
              -mcall-prologues -mrelax -fshort-enums -fno-inline-small-functions -fno-split-wide-types \
-             -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Wno-unused-function -x c++
+             --param=inline-call-cost=2 -fno-exceptions -fno-rtti -fno-threadsafe-statics \
+             -Wall -Wextra -Wno-unused-function -x c++
 AVR_LDFLAGS := -mmcu=$(MCU) -Os -flto -mcall-prologues -mrelax -Wl,--gc-sections -Wl,--relax
 
 HOST_FLAGS := -std=gnu++17 -O2 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined
@@ -56,7 +57,7 @@ hex-12v: $(BUILD_DIR)
 	$(call build_avr,FelezJoo_$(FW_VER)_12V,-DFELEZJOO_12V)
 
 demo: $(BUILD_DIR)
-	$(call build_avr,FelezJoo_$(FW_VER)_Demo,-DDEMO_MODE)
+	$(call build_avr,FelezJoo_$(FW_VER)_Demo,-DPOWER_LIMIT=100)
 
 diag: $(BUILD_DIR)
 	$(call build_avr,FelezJoo_$(FW_VER)_Diag,-DDIAG_BUILD)
@@ -67,9 +68,9 @@ test: $(BUILD_DIR)
 	@echo "==> Building and running AVR v16.19 host tests"
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock tests/test_v16_19.cpp -o $(BUILD_DIR)/test_v16_19 -lm
 	./$(BUILD_DIR)/test_v16_19
-	@echo "==> Syntax-checking AVR build variants (12V, DEMO, DIAG, PI_77x70)"
+	@echo "==> Syntax-checking AVR build variants (12V, POWER_LIMIT, DIAG, PI_77x70)"
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DFELEZJOO_12V -fsyntax-only tests/test_v16_19.cpp
-	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DDEMO_MODE -fsyntax-only tests/test_v16_19.cpp
+	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DPOWER_LIMIT=100 -fsyntax-only tests/test_v16_19.cpp
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DDIAG_BUILD -fsyntax-only tests/test_v16_19.cpp
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DBOARD_VARIANT=1 -fsyntax-only tests/test_v16_19.cpp
 	@echo "==> Building and running Pico RP2040 host tests"
