@@ -45,3 +45,12 @@ FelezJoo PI - نسخه Pico (RP2040-LCD-0.96) - پورت v16.13 Full
 1. بدون کویل روشن کنید: پیام Hi Kambiz و منو باید دیده شود و کلیدها کار کنند.
 2. با کویل: دو بار UP بزنید و AD، A، B، C، N، T را بفرستید (AD خوب حدود 18 تا 22).
 3. فاصله سنس انبردست را با نسخه اتمگا (38 تا 40 سانت با S13) مقایسه کنید.
+
+اصلاحات سورس (نیاز به کامپایل مجدد UF2)
+- سورس FelezJoo_Pico/FelezJoo_Pico.h اصلاح شده است:
+  * انتقال اتمیک (seqlock) جفت (period, pulse_width) بین هسته 0 و هسته 1 همراه با قفل ایمنی دیوتی ≤ 10%
+  * حذف فراخوانی memset از تابع RAM-resident هسته 1 (__not_in_flash_func)
+  * اصلاح Auto Delay در حضور اشباع فلایبک (ET_SAT_BIT) و شمارش مستقل نمونه‌های هر تپ
+  * حذف lcd_flush از داخل wdt_reset، اضافه شدن EEPROM.commit() به power_limit_check، اعمال فوری تغییر ولوم، و جلوگیری از سرریز بافر LCD
+- توجه: فایل FelezJoo_Pico.uf2 فعلی مربوط به بیلد قبلی است؛ برای دریافت این اصلاحات، پوشه FelezJoo_Pico را در Arduino IDE (با هسته Earle Philhower arduino-pico و برد Waveshare RP2040-LCD-0.96) یا از طریق workflow گیت‌هاب مجدداً کامپایل کنید.
+

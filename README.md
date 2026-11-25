@@ -1,33 +1,42 @@
 # FelezJoo PI — فریمور فلزیاب پالسی فلزجو (طرح مهندس حمید)
 
-میکرو: ATmega328P با کریستال 20MHz — فیوزها: `Low=0xF7  High=0xD9  Ext=0xFC`
+میکرو: **ATmega328P** با کریستال خارجی **20MHz** (بدون بوت‌لودر، استفاده از تمام 32KB فلش) — فیوزها: `Low=0xF7  High=0xD9  Ext=0xFC`
 
-## فایل‌ها
+## ساختار مخزن
 | مسیر | توضیح |
 |---|---|
-| `firmware/v15.8/` | آخرین نسخه: نمایشگر 20x4، کد `.ino` و HEX هر دو برد (20x4 و 16x2) + تصویر شبیه‌ساز |
-| `firmware/v15.6/` | نسخه قبلی (16x2) |
-| `firmware/v15.3` … `v15.5` | نسخه‌های قبلی همراه با patch تغییرات |
-| `firmware/v15.2_original/` | کد اصلی v15.2 |
-| `firmware/FelezJoo_Hamid_v13.8.3.ino` | کد قدیمی v13.8.3 |
+| `firmware/v16.19/` | **آخرین نسخه سورس ATmega328P (آماده کامپایلر)**: اصلاح Auto Delay در اشباع فلایبک، شمارش مستقل هر تپ، نمایش/صدای طلا، جلوگیری از سرریز بافر LCD، اصلاح تایمر2 و ولوم، پشتیبانی `-DFELEZJOO_12V` |
+| `firmware/v16.18/` | آخرین نسخه دارای فایل HEX کامپایل‌شده آماده (Full 18.5V، 12V و Demo) |
+| `firmware/pico-v1/` | پورت تجربی برای برد Waveshare RP2040-LCD-0.96 (سورس اصلاح‌شده در `FelezJoo_Pico/FelezJoo_Pico.h`) |
+| `firmware/v15.2_original/` … `v16.17/` | آرشیو نسخه‌های قبلی |
+| `tests/` | تست‌های واحد میزبان (با شبیه‌ساز رجیسترهای AVR و Pico) برای بررسی الگوریتم‌ها و رگرسیون‌ها |
+| `Makefile` | ساخت تک‌دستوره فایل‌های HEX (18.5V، 12V، Demo، Diag)، بررسی سقف 32KB فلش و اجرای تست‌ها |
 | `diag/` | HEX تست سخت‌افزار: مقدار خام ADC در 5، 15، 30 و 60 میکروثانیه + وضعیت کلیدها |
-| `docs/FelezJoo_v15.8_Manual_FA.pdf` | کاتالوگ مصور v15.8 (صفحه‌ها و منوها با تصویر) |
-| `docs/FelezJoo_v15.6_Manual_FA.pdf` | کاتالوگ v15.6 |
-| `docs/PCB_Project1_schematic.pdf` | شماتیک و PCB |
+| `docs/` | کاتالوگ‌ها، راهنمای اپراتوری و شماتیک PCB (`docs/PCB_Project1_schematic.pdf`) |
 
-## انتخاب HEX
-- برد **FLEZJOO5** (LCD D7=PB0، VO=PD5): `*_FLEZJOO5.hex`
-- برد **PI 77x70** (LCD D7=PD5، VO=PB0): `*_PI_77x70.hex`
-- v15.8: `*_20x4.hex` برای نمایشگر 20x4 و `*_16x2.hex` برای نمایشگر 16x2
+## کامپایل و ساخت HEX (ATmega328P)
 
-## کامپایل
+### ۱. با `Makefile` (پیشنهادی، نیازمند `avr-gcc` / `avr-libc`)
+```bash
+make hex       # ساخت نسخه کامل 18.5V -> build/FelezJoo_v16.19_Full.hex
+make hex-12v   # ساخت نسخه 12V       -> build/FelezJoo_v16.19_12V.hex
+make demo      # ساخت نسخه دمو       -> build/FelezJoo_v16.19_Demo.hex
+make diag      # ساخت نسخه عیب‌یابی  -> build/FelezJoo_v16.19_Diag.hex
+make all-hex   # ساخت هر چهار نسخه + بررسی خودکار سقف 32,768 بایت فلش
+make test      # اجرای تست‌های واحد روی سیستم میزبان (با g++)
 ```
-avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -x c++ FelezJoo_v15.6.ino -o fw.elf
-avr-objcopy -O ihex -R .eeprom fw.elf fw.hex
-```
-برد با `BOARD_VARIANT` در ابتدای کد انتخاب می‌شود.
 
-v15.8 فقط با این تنظیمات در 32KB جا می‌شود (نمایشگر با `-DLCD_ROWS=4` یا `2`):
+### ۲. دستور مستقیم `avr-g++`
+```bash
+avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -flto -ffunction-sections -fdata-sections \
+  -fno-exceptions -fno-threadsafe-statics -x c++ firmware/v16.19/FelezJoo_v16.19.ino \
+  -Wl,--gc-sections -o FelezJoo_v16.19_Full.elf
+avr-objcopy -O ihex -R .eeprom FelezJoo_v16.19_Full.elf FelezJoo_v16.19_Full.hex
+avr-size --mcu=atmega328p -C FelezJoo_v16.19_Full.elf
 ```
-avr-g++ -mmcu=atmega328p -Os -std=gnu++11 -x c++ -ffunction-sections -fdata-sections -Wl,--gc-sections -flto -mcall-prologues -mrelax -Wl,--relax -DBOARD_VARIANT=1 -DLCD_ROWS=4 FelezJoo_v15.8.ino -o fw.elf
-```
+- انتخاب برد با `-DBOARD_VARIANT=0` برای **FLEZJOO5** (پیش‌فرض: LCD D7=PB0، VO=PD5) یا `-DBOARD_VARIANT=1` برای **PI 77x70** (LCD D7=PD5، VO=PB0).
+- برای باتری 12 ولت، فلگ `-DFELEZJOO_12V` را اضافه کنید (هشدار باتری روی 10.0V).
+
+### ۳. Arduino IDE (با هسته MiniCore)
+1. برد `ATmega328`، کلاک `External 20 MHz` و `Bootloader: No bootloader` را انتخاب کنید.
+2. فایل `firmware/v16.19/FelezJoo_v16.19.ino` را باز کرده و از منوی `Sketch -> Export Compiled Binary` فایل `.hex` بگیرید.
