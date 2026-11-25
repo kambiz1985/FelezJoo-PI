@@ -24,8 +24,7 @@ RAM_MAX     ?= 2048
 
 AVR_FLAGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections \
              -mcall-prologues -mrelax -fshort-enums -fno-inline-small-functions -fno-split-wide-types \
-             --param=inline-call-cost=2 -fno-exceptions -fno-rtti -fno-threadsafe-statics \
-             -Wall -Wextra -Wno-unused-function -x c++
+             -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Wno-unused-function -x c++
 AVR_LDFLAGS := -mmcu=$(MCU) -Os -flto -mcall-prologues -mrelax -Wl,--gc-sections -Wl,--relax
 
 HOST_FLAGS := -std=gnu++17 -O2 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined
