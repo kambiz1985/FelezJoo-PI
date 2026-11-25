@@ -1,0 +1,34 @@
+name: Firmware Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    name: Host Unit Tests (AVR & Pico mocks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run host unit tests
+        run: make test
+
+  avr-build:
+    name: Build ATmega328P HEX (v16.19)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr binutils-avr avr-libc
+      - name: Build all HEX variants and check flash/RAM budget
+        run: make all-hex
+      - name: Upload compiled HEX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: felezjoo-v16.19-hex
+          path: build/*.hex
