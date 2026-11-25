@@ -624,6 +624,11 @@ static uint8_t fmt_P(char *p, PGM_P s) {
     return k;
 }
 
+static __attribute__((noinline)) void line_clr(char *l) {
+    memset(l, ' ', LCD_COLS);
+    l[LCD_COLS] = 0;
+}
+
 /* ---------------------------- LCD ----------------------------------- */
 static void lcd_strobe_e(void) {
     PORTD |=  (1<<LCD_E_PIN);
@@ -1421,7 +1426,7 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
 #endif
     for (uint8_t i = 0; i < TAP_COUNT; i++) {
         uint8_t ni = f->n[i];
-        int16_t avg = (int16_t)(((uint32_t)f->sum[i] * 4UL + (ni >> 1)) / ni);
+        int16_t avg = (int16_t)(((uint16_t)(f->sum[i] << 2) + (ni >> 1)) / ni);
 #if DBG_SCREEN
         s_dbg_raw[i] = (uint16_t)(avg >> 2);
 #endif
@@ -1961,7 +1966,7 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
         }
         if (k >= frames) continue;
         for (uint8_t i = 0; i < TAP_COUNT; i++)
-            tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n[i] >> 1)) / f.n[i]);
+            tot[i] += (int32_t)(((uint16_t)(f.sum[i] << 2) + (f.n[i] >> 1)) / f.n[i]);
         cnt++;
     }
     if (cnt) {
@@ -1984,7 +1989,7 @@ static uint8_t auto_delay_run(void) {
     /* دیلی خودکار = لحظه خروج سیگنال از اشباع (مثل اورجینال)، از منحنی 40 نقطه‌ای با شروع 4us.
      * v16.19: منحنی‌های دارای نقاط اشباع (ET_SAT_BIT) پذیرفته می‌شوند تا خروج از اشباع دیده شود. */
     uint16_t eb[ET_N];
-    int32_t c[ET_N];
+    uint16_t c[ET_N];
     frame_t f;
     uint8_t got = 0, tail_sat = 0, res = 2;
     memset(c, 0, sizeof(c));
@@ -1994,20 +1999,26 @@ static uint8_t auto_delay_run(void) {
         frame_wait(&f);
         if (et_get_ex(eb, 1)) {
             if (eb[ET_N - 1] & ET_SAT_BIT) tail_sat++;
-            for (uint8_t k = 0; k < ET_N; k++) c[k] += (int32_t)(eb[k] & ET_RAW_MASK);
+            for (uint8_t k = 0; k < ET_N; k++) c[k] += (uint16_t)(eb[k] & ET_RAW_MASK);
             got++;
         }
     }
     if (got) {
-        int32_t v0 = c[0], span = abs32(c[ET_N - 1] - v0);
+        int16_t v0 = (int16_t)c[0];
+        int16_t ds = (int16_t)c[ET_N - 1] - v0;
+        uint16_t span = (uint16_t)(ds < 0 ? -ds : ds);
         if (tail_sat * 2U >= got) {
             res = 2;
-        } else if (span < 12L * got) {
+        } else if (span < (uint16_t)(12U * got)) {
             res = 0;
         } else {
             uint8_t k = 0;
-            int32_t lim = span >> 4;
-            while (k < ET_N - 1 && abs32(c[k] - v0) <= lim) k++;
+            uint16_t lim = span >> 4;
+            while (k < ET_N - 1) {
+                int16_t dk = (int16_t)c[k] - v0;
+                if ((uint16_t)(dk < 0 ? -dk : dk) > lim) break;
+                k++;
+            }
             uint16_t d = AUTO_DLY_MIN_US + ((uint16_t)k * 16U) / 10U + AUTO_DLY_MARGIN;
             s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
             res = 1;
@@ -2275,7 +2286,7 @@ static void auto_cal_run(void) {
     }
     /* v16.16: قبل از بررسی خاک/نویز به اپراتور فرصت داده می‌شود کویل را روی زمین ببرد */
     for (uint8_t t = 5; t; t--) {
-        memset(l, ' ', 16); l[16] = 0;
+        line_clr(l);
         uint8_t q = fmt_P(l, PSTR("Pump starts: "));
         l[q] = (char)('0' + t);
         lcd_line_P(0, PSTR("Coil to ground!"));
@@ -2304,11 +2315,11 @@ static void auto_cal_run(void) {
     s_isr_delay_us = delay_eff();
     settings_save();
     tx_apply();
-    memset(l, ' ', 16); l[16] = 0;
+    line_clr(l);
     uint8_t p = fmt_P(l, lvl == 0 ? PSTR("Soil: Low") : (lvl == 1 ? PSTR("Soil: Medium") : PSTR("Soil: High")));
     (void)p;
     lcd_line(0, l);
-    memset(l, ' ', 16); l[16] = 0;
+    line_clr(l);
     p = 0;
     l[p++] = 'D'; l[p++] = '+'; p += fmt_u(l + p, cfg.delay_us); l[p++] = ' ';
     l[p++] = 'G'; p += fmt_u(l + p, cfg.ground); l[p++] = ' ';
@@ -2392,7 +2403,7 @@ static uint8_t menu_value(uint8_t it, char *v) {
 
 static void menu_row(uint8_t row, uint8_t it, uint8_t cursor) {
     char l[LCD_COLS + 1], v[8];
-    memset(l, ' ', LCD_COLS);
+    line_clr(l);
     l[LCD_COLS] = 0;
     l[0] = cursor ? (char)CH_GLYPH7 : ' ';
     char nm[12];
@@ -2502,7 +2513,7 @@ static int32_t depth_sweep(uint8_t cm) {
     det_t r;
     uint16_t eb[ET_N];
     int32_t mx = 0, thr = 1;
-    memset(l, ' ', LCD_COLS); l[LCD_COLS] = 0;
+    line_clr(l);
     uint8_t p = fmt_P(l, PSTR("Target @"));
     p += fmt_u(l + p, cm);
     l[p++] = 'c'; l[p++] = 'm';
@@ -2585,7 +2596,7 @@ static void depth_cal_run(void) {
     cfg.depth_a2 = (zf > 10) ? depth_fit_a2(a1, af, zf) : 0;
     settings_save();
     char l[LCD_COLS + 1];
-    memset(l, ' ', LCD_COLS); l[LCD_COLS] = 0;
+    line_clr(l);
     uint8_t p = fmt_P(l, PSTR("10-"));
     p += fmt_u(l + p, zf);
     p += fmt_P(l + p, PSTR("cm r="));
@@ -2607,7 +2618,7 @@ static void ns_list_run(void) {
     keys_wait_release();
     while (cfg.ns_count) {
         uint8_t p;
-        memset(l, ' ', LCD_COLS); l[LCD_COLS] = 0;
+        line_clr(l);
         p = fmt_P(l, PSTR("NS"));
         p += fmt_u(l + p, (uint16_t)(sel + 1));
         l[p++] = '/';
@@ -2818,14 +2829,14 @@ static void show_pinpoint16(const det_t *r) {
     char l[17], v[8];
     uint8_t n;
     cls_t c = r->cls;
-    memset(l, ' ', 16); l[16] = 0;
+    line_clr(l);
     l[0] = (char)((c == CLS_GOLD || c == CLS_NONFE) ? CH_HAPPY : (c == CLS_IRON) ? CH_SAD : ' ');
     l[2] = (char)sym_for(c);
     n = fmt_depth(v, (c != CLS_NONE && !IS_VOID(c) && c != CLS_OVL) ? depth_cm(r->strength, r->thr) : -1);
     memcpy(l + 4, v, n);
     put_counts(l);
     lcd_line(0, l);
-    memset(l, ' ', 16);
+    line_clr(l);
     uint32_t pk = s_pp_peak ? s_pp_peak : 1, st = (r->strength > 0) ? (uint32_t)r->strength : 0;
     while (pk > 0xFFFFFFUL) { pk >>= 1; st >>= 1; }
     if (st > pk) st = pk;
@@ -2851,7 +2862,7 @@ static void show_search(const det_t *r, uint8_t blink) {
     if (s_pinpoint) lcd_cg_unstair(); else lcd_cg_stair();
 #endif
     if (s_pinpoint) { show_pinpoint16(r); return; }
-    memset(l, ' ', 16); l[16] = 0;
+    line_clr(l);
     int32_t thr = r->thr ? r->thr : 1;
     uint8_t held = s_disc_hold != 0 && !IS_VOID(r->cls);
     const det_t *d = held ? &s_disc : r;
@@ -2867,7 +2878,7 @@ static void show_search(const det_t *r, uint8_t blink) {
             if (sp && i < 2) l[p++] = ' ';
         }
         lcd_line(0, l);
-        memset(l, ' ', 16);
+        line_clr(l);
         p = fmt_P(l, PSTR("AD")); p += fmt_u(l + p, s_auto_delay);
         p++; l[p++] = 'N'; p += fmt_u(l + p, (uint16_t)clamp32(s_nf >> 2, 0, 999));   /* v16.17: دقت 4 برابر */
         p++; l[p++] = 'T'; fmt_u(l + p, (uint16_t)clamp32(r->thr, 0, 9999));
@@ -2881,7 +2892,7 @@ static void show_search(const det_t *r, uint8_t blink) {
         memcpy(l + p, v, n);
         l[12] = (char)('0' + s_cn); l[13] = 'N'; l[14] = (char)('0' + s_cf); l[15] = 'F';   /* v16.15: شمارنده غیرآهنی/آهنی از صفحه اصلی به صفحه عمق آمد */
         lcd_line(0, l);
-        memset(l, ' ', 16);
+        line_clr(l);
         meter16(l, 10, (uint8_t)clamp32((r->strength * 2L) / thr, 0, 10), r->cls);
         n = fmt_u(v, (uint16_t)clamp32(r->strength / 2, 0, 999));
         put_right(l, v, n);
@@ -2931,7 +2942,7 @@ static void show_search(const det_t *r, uint8_t blink) {
     }
     lcd_line(0, l);
 
-    memset(l, ' ', 16);
+    line_clr(l);
     if (BAT_LOW() && !held) {
         fmt_P(l, PSTR("Low Battery"));
     } else {
@@ -2963,7 +2974,7 @@ static void show_sensitivity(void) {
     uint8_t p;
     lcd_cg_restore();
     lcd_line_P(0, PSTR("Sensitivity"));
-    memset(l, ' ', 16); l[16] = 0;
+    line_clr(l);
     p = fmt_u(l, cfg.sens);
     l[p++] = ' ';
     for (uint8_t b = 0; b < 8; b++) l[p + b] = (char)((b * 5U < cfg.sens * 2U) ? CH_SQ : '-');
@@ -3243,7 +3254,7 @@ static void balance_run(uint8_t soil) {
         audio_beep(600, 150);
         wdt_delay_ms(900);
     }
-    memset(l, ' ', 16); l[16] = 0;
+    line_clr(l);
     p = fmt_P(l, PSTR("Delay: "));
     p += fmt_u(l + p, s_auto_delay);
     fmt_P(l + p, PSTR("us"));
@@ -3258,7 +3269,7 @@ static void balance_run(uint8_t soil) {
         if (a.n >= CAP_MIN_HITS) {
             model_fit(&a, &cfg.soil);
             settings_save();
-            memset(l, ' ', 16); l[16] = 0;
+            line_clr(l);
             p = fmt_P(l, PSTR("Soil ID:"));
             p += fmt_u(l + p, (uint16_t)(cfg.soil.c_id / 10));
             lcd_line(0, l);
@@ -3286,7 +3297,7 @@ static void contrast_setup(void) {
         for (uint8_t c = 0; c <= CONTRAST_MAX; c++) {
             lcd_set_contrast(c);
             lcd_line_P(0, PSTR("Press OK !"));
-            memset(l, ' ', 16); l[16] = 0;
+            line_clr(l);
             fmt_u(l, c);
             lcd_line(1, l);
             for (uint8_t t = 0; t < 15; t++) {
@@ -3355,14 +3366,14 @@ int main(void) {
                 if (g.sat) sat = 1;
                 v[i] = (uint16_t)(((uint32_t)g.sum[0] + (g.n[0] >> 1)) / g.n[0]);
             }
-            memset(l, ' ', 16); l[16] = 0;
+            line_clr(l);
             for (uint8_t i = 0; i < 3; i++) {
                 uint16_t x = v[i]; char *q = l + i * 5 + 3;
                 do { *q-- = (char)('0' + x % 10); x /= 10; } while (x && q >= l + i * 5);
             }
             if (sat) l[15] = 'S';
             lcd_line(0, l);
-            memset(l, ' ', 16);
+            line_clr(l);
             { uint16_t x = v[3]; char *q = l + 3; do { *q-- = (char)('0' + x % 10); x /= 10; } while (x && q >= l); }
             l[5] = 'K'; l[6] = ':';
             l[7]  = (PINB & (1<<KEY_OK_PIN))    ? '-' : 'O';
