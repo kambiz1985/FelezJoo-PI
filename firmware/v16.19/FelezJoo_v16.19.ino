@@ -593,11 +593,11 @@ static void wdt_delay_ms(uint16_t ms) {
     while (ms--) { wdt_reset(); _delay_ms(1); }
 }
 
-static inline int32_t clamp32(int32_t v, int32_t lo, int32_t hi) {
+static __attribute__((noinline)) int32_t clamp32(int32_t v, int32_t lo, int32_t hi) {
     return (v < lo) ? lo : ((v > hi) ? hi : v);
 }
 
-static inline int32_t abs32(int32_t v) { return (v < 0) ? -v : v; }
+static __attribute__((noinline)) int32_t abs32(int32_t v) { return (v < 0) ? -v : v; }
 
 static inline void delay_iter(uint16_t n) __attribute__((always_inline));
 static inline void delay_iter(uint16_t n) {
