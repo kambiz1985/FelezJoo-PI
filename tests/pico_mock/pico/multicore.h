@@ -1,0 +1,3 @@
+#ifndef PICO_MOCK_MULTICORE_H
+#define PICO_MOCK_MULTICORE_H
+#endif

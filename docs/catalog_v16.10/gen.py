@@ -1,6 +1,10 @@
 import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DOCS_DIR = BASE_DIR.parent
 IMG='img/'
-CSS=open('/home/ubuntu/work/gh/FelezJoo-PI/docs/catalog_v16.4/FelezJoo_v16.4_Catalog_FA.html').read()
+CSS=(DOCS_DIR / 'catalog_v16.4' / 'FelezJoo_v16.4_Catalog_FA.html').read_text(encoding='utf-8')
 CSS=CSS[:CSS.index('</style>')]+'''
 .scr4{display:grid;grid-template-columns:1fr 1fr;gap:3mm 5mm}.scr4 div{font-size:9.6pt}.scr4 img{width:100%;border-radius:2mm}
 .big{font-size:12pt}.kbd{display:inline-block;border:1px solid #889;border-bottom-width:3px;border-radius:2mm;padding:0 2mm;font-family:monospace;direction:ltr;background:#fff}
@@ -64,7 +68,7 @@ p.append(page('<h2>v16.10 در برابر v16.9</h2><table><tr><th>مورد</th>
 <tr><td>فرکانس پالس</td><td>35 تا 999 پالس در ثانیه (پیش‌فرض 200)</td></tr><tr><td>پهنای پالس</td><td>100 تا 500 میکروثانیه (پیش‌فرض 150)</td></tr>
 <tr><td>تأخیر نمونه‌برداری</td><td>Auto یا دستی تا 250 میکروثانیه</td></tr><tr><td>منو</td><td>۲۳ گزینه، ذخیره خودکار</td></tr>
 <tr><td>فیوزها</td><td class="m">L=F7 H=D9 E=FC</td></tr><tr><td>فایل</td><td class="m">FelezJoo_v16.10_FLEZJOO5_16x2_Full.hex</td></tr></table>'''+f'<div class="note">{TEST}</div>'))
-open('/home/ubuntu/work/v1610/doc/FelezJoo_v16.10_Catalog_FA.html','w').write(CSS+''.join(p)+'</body></html>')
+(BASE_DIR / 'FelezJoo_v16.10_Catalog_FA.html').write_text(CSS+''.join(p)+'</body></html>', encoding='utf-8')
 
 # ---------------- Operator guide ----------------
 pn[0]=0; g=[]
@@ -133,4 +137,4 @@ msgs=[('Coil Error !','کویل وصل نیست یا سیگنال ندارد','�
 g.append(page('<h2>۶. پیام‌ها و رفع اشکال</h2><table><tr><th>پیام</th><th>معنی</th><th>کار لازم</th></tr>'+''.join(f'<tr><td class="m">{a}</td><td>{b}</td><td>{c}</td></tr>' for a,b,c in msgs)+f'''</table>
 <h3>نکات</h3><ul><li>بعد از ریختن HEX v16.10، همه تنظیمات و کالیبره‌ها یک بار به پیش‌فرض برمی‌گردند (EEPROM نسخه 30). Gold Cal، Not Sense و Depth Cal را دوباره انجام دهید.</li><li>فیوزها: {L('L=F7 H=D9 E=FC')}، پروگرام با ISP بدون بوت‌لودر.</li><li>Factory Rst فقط تنظیمات را برمی‌گرداند؛ Gold Cal و Not Sense را جداگانه پاک کنید.</li></ul>
 <div class="warn">{TEST}</div>'''))
-open('/home/ubuntu/work/v1610/doc/FelezJoo_v16.10_Operator_Guide_FA.html','w').write(CSS+''.join(g)+'</body></html>')
+(BASE_DIR / 'FelezJoo_v16.10_Operator_Guide_FA.html').write_text(CSS+''.join(g)+'</body></html>', encoding='utf-8')

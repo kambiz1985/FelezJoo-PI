@@ -1,0 +1,19 @@
+# Build outputs
+build/
+*.elf
+*.o
+*.d
+*.map
+*.lss
+*.eep
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / OS junk
+.DS_Store
+Thumbs.db
+*.swp
+*~

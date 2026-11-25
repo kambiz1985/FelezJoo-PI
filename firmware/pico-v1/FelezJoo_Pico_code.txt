@@ -172,7 +172,7 @@ static volatile uint8_t s_wr_seq;
 #define PROGMEM
 #endif
 static void lcd_flush(void);
-static inline void wdt_reset(void) { watchdog_update(); lcd_flush(); }
+static inline void wdt_reset(void) { watchdog_update(); }
 static inline void _delay_us(uint32_t us) { busy_wait_us_32(us); }
 static inline void _delay_ms(uint32_t ms) { busy_wait_us_32(ms * 1000UL); }
 
@@ -235,7 +235,7 @@ static void lcd_byte(uint8_t b, uint8_t rs) {
     uint8_t row = (s_lcd_addr >= 0x40) ? 1 : 0, col = s_lcd_addr & 0x3F;
     if (col < 16) s_ddr[row][col] = b;
     s_lcd_addr++;
-    if (row == 1 ? col == 15 : col == 15) lcd_flush();
+    if (col == 15) lcd_flush();
 }
 static void disp_begin(void) {
     SPI1.setSCK(P_LCD_SCK); SPI1.setTX(P_LCD_MOSI);
@@ -408,7 +408,8 @@ static void eeprom_write_byte(uint8_t *a, uint8_t v) { eeprom_update_byte(a, v);
 #define ET_N              40            /* 40 نقطه، گام 1.6us */
 #define ET_STEP_IT        16            /* 64 سیکل = 2 کلاک ADC = 3.2us */
 #define ET_GAP_IT         10            /* ADSC حدود 80 سیکل بعد از پایان تبدیل (وسط بازه 64..96) => شروع در کلاک 16 (25.6us) */
-#define ET_SAT            0xFFFFu
+#define ET_SAT_BIT        0x8000u       /* بیت نشانگر اشباع در ET؛ 10 بیت پایین مقدار خام ADC را حفظ می‌کند */
+#define ET_RAW_MASK       0x03FFu
 #define ET_BASE_SHIFT     3
 #define ET_PEAK_MAX_K     6             /* قله منحنی باید در 10us اول باشد */
 #define ET_MIN_AMP_Q4     48            /* حداقل دامنه قله برای برازش (3 LSB) */
@@ -531,7 +532,7 @@ typedef struct __attribute__((packed)) {
 
 typedef struct {
     uint16_t sum[TAP_COUNT];
-    uint8_t  n;
+    uint8_t  n[TAP_COUNT];
     uint8_t  sat;
     uint8_t  ch;           /* 0 = پالس اصلی، 1 = پالس کوتاه (Multi Freq) */
 } frame_t;
@@ -585,6 +586,7 @@ static uint16_t   s_frame_ms = 20;
 static uint8_t    s_pinpoint;
 static uint16_t   s_bat_mv;
 static uint16_t   s_audio_freq;
+static uint8_t    s_audio_vol;
 
 /* ISR shared */
 static volatile uint8_t  s_isr_delay_us = 20;
@@ -593,24 +595,15 @@ static volatile uint8_t  s_isr_delay_us = 20;
 static volatile uint8_t  s_mf, s_mf_ch, s_nxt_s, s_dly_s;
 static volatile uint16_t s_pwt_l, s_pwt_s;
 #endif
-static volatile uint8_t  s_navg = 4;
 static volatile frame_t  s_pub;
 static volatile uint8_t  s_pub_seq;
 static volatile uint16_t s_bat_pub;
 static volatile uint8_t  s_bat_seq;
-static uint16_t s_acc[TAP_COUNT];
-static uint8_t  s_acc_n, s_acc_sat, s_acc_cnt;
-static uint16_t s_bat_acc;
-static uint8_t  s_bat_cnt, s_bat_div;
 static uint8_t  s_seen_seq, s_bat_seen;
 
 /* Equivalent-time sampling */
-static const uint8_t k_et_order[ET_PH] PROGMEM = { 0, 4, 2, 6, 1, 5, 3, 7 };
-static uint16_t          s_et_stage[ET_N];
 static volatile uint16_t s_et_pub[ET_N];
 static volatile uint8_t  s_et_seq;
-static volatile uint8_t  s_et_every = 4;
-static uint8_t  s_et_cnt, s_et_ph;
 static int32_t  s_et_base[ET_N];     /* ADC << 12 */
 static int32_t  s_et_acc[ET_N];      /* Q4 * وزن */
 static uint16_t s_et_wsum;
@@ -893,19 +886,11 @@ static uint8_t keys_wait_ok(void) {
 /* صدا: تایمر2 CTC؛ لبه‌ها را خود سخت‌افزار روی OC2A می‌سازد (بدون لرزش).
  * ولوم 10: toggle خالص 50% مثل اورجینال. ولوم 1..9: پایه در هر تطابق set/clear می‌شود
  * و وقفه فقط طول بازه بعدی را می‌نویسد؛ اگر وقفه دیر برسد، لبه با FOC2A زده می‌شود. */
-#define A_SET  ((1<<COM2A1) | (1<<COM2A0) | (1<<WGM21))
-#define A_CLR  ((1<<COM2A1) | (1<<WGM21))
-#define A_TGL  ((1<<COM2A0) | (1<<WGM21))
-static volatile uint8_t s_a_hi, s_a_lo, s_a_per;
-static uint8_t s_a_mode;   /* 0=خاموش 1=toggle 2=دیوتی */
-static uint8_t s_a_cs;
-
-
-
 static void audio_stop(void) {
     pwm_set_enabled(pwm_gpio_to_slice_num(P_AUDIO), false);
     gpio_set_function(P_AUDIO, GPIO_FUNC_SIO); gpio_set_dir(P_AUDIO, true); gpio_put(P_AUDIO, 0);
     s_audio_freq = 0;
+    s_audio_vol = 0;
 }
 
 static void audio_init(void) { gpio_init(P_AUDIO); audio_stop(); }
@@ -915,7 +900,7 @@ static const uint8_t k_vol_duty[9] PROGMEM = { 5, 10, 15, 23, 33, 46, 61, 82, 10
 
 static void audio_tone(uint16_t f) {
     if (f < 40 || s_volume == 0) { audio_stop(); return; }
-    if (f == s_audio_freq) return;
+    if (f == s_audio_freq && s_volume == s_audio_vol) return;
     uint sl = pwm_gpio_to_slice_num(P_AUDIO);
     uint32_t sys = clock_get_hz(clk_sys);
     uint32_t div = sys / ((uint32_t)f * 65000UL) + 1U; if (div > 255) div = 255;
@@ -927,6 +912,7 @@ static void audio_tone(uint16_t f) {
     gpio_set_function(P_AUDIO, GPIO_FUNC_PWM);
     pwm_set_enabled(sl, true);
     s_audio_freq = f;
+    s_audio_vol = s_volume;
 }
 
 static void audio_beep(uint16_t f, uint16_t ms) {
@@ -971,8 +957,7 @@ static uint8_t frame_get(frame_t *f) {
     uint8_t s = s_pub_seq;
     if (s == s_seen_seq) return 0;
     for (;;) {
-        for (uint8_t i = 0; i < TAP_COUNT; i++) f->sum[i] = s_pub.sum[i];
-        f->n   = s_pub.n;
+        for (uint8_t i = 0; i < TAP_COUNT; i++) { f->sum[i] = s_pub.sum[i]; f->n[i] = s_pub.n[i]; }
         f->sat = s_pub.sat;
         f->ch  = s_pub.ch;
         __dmb();
@@ -1017,38 +1002,56 @@ static uint8_t delay_eff(void) {
  * هر پالس: TX به اندازه Pulse Width روشن، بعد از Delay، ADC آزاد 40 نمونه با گام 2us می‌گیرد.
  * برخلاف ATmega (هر نقطه یک بار در فریم) اینجا هر 40 نقطه در هر پالس گرفته و در 15 پالس میانگین می‌شوند. */
 static volatile uint32_t s_tx_period_us = 5000, s_tx_pw_us = TX_PW_DEFAULT_US;
-static volatile uint8_t  s_tx_run, s_tx_req;
+static volatile uint8_t  s_tx_run, s_tx_req, s_tx_wr;
 
 static void tx_apply(void) {
     uint16_t pps = cfg.frequency;
     uint16_t pw  = cfg.pulse_width;
     if (pps < TX_PPS_MIN) pps = TX_PPS_MIN;
+    uint16_t pmax = pw_max_for(pps);
+    if (pw > pmax) pw = pmax;
     s_frame_ms = (uint16_t)(((uint32_t)PT_CYCLE * 1000UL) / pps);
     if (s_frame_ms < 1) s_frame_ms = 1;
+    s_tx_wr++;
+    __dmb();
     s_isr_delay_us = delay_eff();
     s_tx_pw_us = pw;
     s_tx_period_us = 1000000UL / pps;
     __dmb();
-    s_tx_req = 1;
+    s_tx_req++;
     s_tx_run = 1;
 }
 
 static void __not_in_flash_func(fj_sampler_run)(void) {   /* در RAM: زمان‌بندی بدون تأخیر کش فلش */
     static uint32_t acc[ET_N];
     static uint8_t  satk[ET_N];
+    static uint16_t satv[ET_N];
     uint16_t buf[ET_N];
-    uint8_t  cnt = 0, bdiv = 0, bcnt = 0;
+    uint8_t  cnt = 0, bdiv = 0, bcnt = 0, seen_req = 0;
     uint16_t bacc = 0;
+    uint32_t per = 5000, pw = TX_PW_DEFAULT_US;
     const uint32_t cyc_us = clock_get_hz(clk_sys) / 1000000UL;
     uint32_t t0 = time_us_32();
     for (;;) {
-        if (s_tx_req) {
-            s_tx_req = 0; cnt = 0;
-            memset(acc, 0, sizeof(acc)); memset(satk, 0, sizeof(satk));
+        uint8_t req = s_tx_req;
+        if (req != seen_req) {
+            /* خواندن اتمیک جفت (period, pw) با seqlock تا دیوتی ماسفت هرگز بیش از 10% نشود */
+            for (;;) {
+                per = s_tx_period_us;
+                pw  = s_tx_pw_us;
+                __dmb();
+                uint8_t req2 = s_tx_req;
+                if (req2 == req && s_tx_wr == req) break;
+                req = req2;
+            }
+            if (per < 2000UL) per = 2000UL;
+            if (pw > per / 10UL) pw = per / 10UL;
+            seen_req = req;
+            cnt = 0;
+            for (uint8_t k = 0; k < ET_N; k++) { acc[k] = 0; satk[k] = 0; satv[k] = 0; }
             t0 = time_us_32();
         }
         if (!s_tx_run) continue;
-        uint32_t per = s_tx_period_us, pw = s_tx_pw_us;
         uint8_t d = s_isr_delay_us;
         while ((int32_t)(time_us_32() - t0) < (int32_t)per) ;
         t0 += per;
@@ -1068,36 +1071,43 @@ static void __not_in_flash_func(fj_sampler_run)(void) {   /* در RAM: زمان�
         adc_fifo_drain();
         for (uint8_t k = 0; k < ET_N; k++) {
             uint16_t v = buf[k] >> 2;                        /* 12 بیت => مقیاس 10 بیتی مثل ATmega */
-            if (v >= ADC_SAT_RAW || v <= ADC_SAT_LO) satk[k]++;
+            if (v >= ADC_SAT_RAW || v <= ADC_SAT_LO) { satk[k]++; satv[k] = v; }
             else acc[k] += v;
         }
         if (++bdiv >= BAT_EVERY_PULSES) {
             bdiv = 0;
             adc_select_input(1); (void)adc_read();
             bacc += adc_read();
-            adc_select_input(0);
+            adc_select_input(0); (void)adc_read();           /* تثبیت مالتی‌پلکسر روی کانال سیگنال */
             if (++bcnt >= BAT_SUM_N) { s_bat_pub = bacc; bacc = 0; bcnt = 0; __dmb(); s_bat_seq++; }
         }
         if (++cnt >= PT_CYCLE) {
             uint16_t sm[TAP_COUNT] = { 0, 0, 0, 0 };
-            uint8_t nsat = 0;
+            uint8_t  sn[TAP_COUNT] = { 0, 0, 0, 0 };
+            uint8_t  nsat = 0;
             s_wr_seq++;
             __dmb();
             for (uint8_t k = 0; k < ET_N; k++) {
                 uint16_t v;
                 uint8_t good = (uint8_t)(cnt - satk[k]);
-                if (satk[k] * 2U > cnt || !good) { v = ET_SAT; nsat++; }
-                else { v = (uint16_t)((acc[k] + good / 2U) / good); sm[k / PT_BIN] += v; }
+                uint8_t b = (uint8_t)(k / PT_BIN);
+                if (satk[k] * 2U > cnt || !good) {
+                    uint16_t raw = good ? (uint16_t)((acc[k] + good / 2U) / good) : satv[k];
+                    v = (uint16_t)((raw & ET_RAW_MASK) | ET_SAT_BIT);
+                    nsat++;
+                } else {
+                    v = (uint16_t)((acc[k] + good / 2U) / good);
+                    if (b < TAP_COUNT) { sm[b] += v; sn[b]++; }
+                }
                 s_et_pub[k] = v;
             }
-            for (uint8_t i = 0; i < TAP_COUNT; i++) s_pub.sum[i] = sm[i];
-            s_pub.n   = nsat ? 0 : PT_BIN;
+            for (uint8_t i = 0; i < TAP_COUNT; i++) { s_pub.sum[i] = sm[i]; s_pub.n[i] = sn[i]; }
             s_pub.sat = nsat;
             __dmb();
             s_et_seq++;
             s_pub_seq++;
             cnt = 0;
-            memset(acc, 0, sizeof(acc)); memset(satk, 0, sizeof(satk));
+            for (uint8_t k = 0; k < ET_N; k++) { acc[k] = 0; satk[k] = 0; satv[k] = 0; }
         }
     }
 }
@@ -1323,9 +1333,11 @@ static void mw_learn(int32_t *nf, int32_t st) {
 #endif
 
 static void dsp_frame(const frame_t *f, dsp_t *o) {
-    o->ovl = (f->n == 0) || ((uint16_t)f->sat * 2U > (uint16_t)(f->n + f->sat));
+    uint8_t nmin = f->n[0];
+    for (uint8_t i = 1; i < TAP_COUNT; i++) if (f->n[i] < nmin) nmin = f->n[i];
+    o->ovl = (nmin == 0) || (f->sat > (uint8_t)(ET_N / 4));
     o->strength = 0; o->st0 = 0; o->s4 = 0; o->id10 = -1; o->fe = -1; o->sign = 1;
-    if (f->n == 0) return;
+    if (nmin == 0) return;
 
     /* تپ‌هایی که داخل پنجره Integ.W قرار می‌گیرند (0، 24، 56، 120us بعد از Delay) */
     s_integ_taps = 1 + (cfg.integral > TAP_T1_US) + (cfg.integral > TAP_T2_US) + (cfg.integral > TAP_T3_US);
@@ -1338,7 +1350,8 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
     int32_t sn2 = 0;
 #endif
     for (uint8_t i = 0; i < TAP_COUNT; i++) {
-        int16_t avg = (int16_t)(((uint32_t)f->sum[i] * 4UL + (f->n >> 1)) / f->n);
+        uint8_t ni = f->n[i];
+        int16_t avg = (int16_t)(((uint32_t)f->sum[i] * 4UL + (ni >> 1)) / ni);
 #if DBG_SCREEN
         s_dbg_raw[i] = (uint16_t)(avg >> 2);
 #endif
@@ -1384,8 +1397,10 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
 #endif
 
     int32_t n1 = sn;
+#if MW_DETECT
     int32_t nA = s_lp[0];                                   /* پنجره تپ اول */
     int32_t nC = s_lp[1] + s_lp[2] + s_lp[3];               /* پنجره تپ 1..3 */
+#endif
 #if ADAPT_GB
     int32_t kq = 0;
     if (cfg.ground && !s_pinpoint) {
@@ -1405,8 +1420,10 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
             }
         }
         kq = s_ds.gb_k;
+#if MW_DETECT
         nA -= ((int32_t)s_ds.gb_ka * ref) >> 8;
         nC -= ((int32_t)s_ds.gb_kc * ref) >> 8;
+#endif
     }
     n1 = sn - ((kq * s_lp[TAP_COUNT - 1]) >> 8);
 #endif
@@ -1512,7 +1529,7 @@ static void et_flush(void) {
     s_et_skip = 1;               /* دور نیمه‌کاره قبلی دور ریخته شود */
 }
 
-static uint8_t et_get(uint16_t *dst) {
+static uint8_t et_get_ex(uint16_t *dst, uint8_t keep_sat) {
     uint8_t s = s_et_seq;
     if (s == s_et_seen) return 0;
     for (;;) {
@@ -1524,9 +1541,13 @@ static uint8_t et_get(uint16_t *dst) {
     }
     s_et_seen = s;
     if (s_et_skip) { s_et_skip--; return 0; }
-    for (uint8_t k = 0; k < ET_N; k++) if (dst[k] == ET_SAT) return 0;
+    if (!keep_sat) {
+        for (uint8_t k = 0; k < ET_N; k++) if (dst[k] & ET_SAT_BIT) return 0;
+    }
     return 1;
 }
+
+static uint8_t et_get(uint16_t *dst) { return et_get_ex(dst, 0); }
 
 /* برازش نمایی: کمترین مربعات وزن‌دار روی log2 از قله تا جایی که دامنه به 1/16 برسد.
  * وزن = (دامنه نسبی)^2 چون خطای log با 1/دامنه بزرگ می‌شود. خروجی: ID*10 یا -1
@@ -1839,7 +1860,10 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
     frame_wait(&f);
     et_flush();
     for (uint8_t k = 0; k < frames || (ecnt < 2 && k < 4 * frames); k++) {
-        if (!frame_wait(&f) || f.n == 0) continue;
+        if (!frame_wait(&f)) continue;
+        uint8_t ok = 1;
+        for (uint8_t i = 0; i < TAP_COUNT; i++) if (f.n[i] == 0) ok = 0;
+        if (!ok) continue;
         if (et_get(eb)) {
             /* خط مبنای منحنی ET = میانگین دقیق منحنی‌های زمان صفر کردن */
             for (uint8_t i = 0; i < ET_N; i++) {
@@ -1850,7 +1874,7 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
         }
         if (k >= frames) continue;
         for (uint8_t i = 0; i < TAP_COUNT; i++)
-            tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n >> 1)) / f.n);
+            tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n[i] >> 1)) / f.n[i]);
         cnt++;
     }
     if (cnt) {
@@ -1870,21 +1894,26 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
 
 /* 1 = OK, 0 = no coil (flat decay), 2 = unstable / saturated (last Delay kept) */
 static uint8_t auto_delay_run(void) {
-    /* v16.13: دیلی خودکار = لحظه خروج سیگنال از اشباع (مثل اورجینال)، از منحنی 40 نقطه‌ای با شروع 4us */
+    /* دیلی خودکار = لحظه خروج سیگنال از اشباع (مثل اورجینال)، از منحنی 40 نقطه‌ای با شروع 4us */
     uint16_t eb[ET_N];
     int32_t c[ET_N];
     frame_t f;
-    uint8_t got = 0, res = 2;
+    uint8_t got = 0, tail_sat = 0, res = 2;
     memset(c, 0, sizeof(c));
     s_isr_delay_us = AUTO_DLY_MIN_US;
     et_flush();
     for (uint8_t t = 0; t < 40 && got < 4; t++) {
         frame_wait(&f);
-        if (et_get(eb)) { for (uint8_t k = 0; k < ET_N; k++) c[k] += eb[k]; got++; }
+        if (et_get_ex(eb, 1)) {
+            for (uint8_t k = 0; k < ET_N; k++) c[k] += (int32_t)(eb[k] & ET_RAW_MASK);
+            if (eb[ET_N - 1] & ET_SAT_BIT) tail_sat++;
+            got++;
+        }
     }
     if (got) {
         int32_t v0 = c[0], span = abs32(c[ET_N - 1] - v0);
-        if (span < 12L * got) res = 0;
+        if (tail_sat * 2U >= got) res = 2;             /* حتی انتهای پنجره هم اشباع است */
+        else if (span < 12L * got) res = 0;
         else {
             uint8_t k = 0;
             int32_t lim = span >> 4;
@@ -1926,6 +1955,7 @@ static void power_limit_check(void) {
             eeprom_update_word(p, n);
             eeprom_update_word(p + 1, (uint16_t)~n);
         }
+        EEPROM.commit();
         if (n + 20 > POWER_LIMIT) {
             char l[LCD_COLS + 1];
             uint8_t k = fmt_P(l, PSTR("Power left: "));
@@ -2409,7 +2439,7 @@ static int32_t depth_sweep(uint8_t cm) {
         lcd_msg_P(PSTR("No target seen"), PSTR("not saved"));
         p = fmt_P(l, PSTR("Sig:"));
         p += fmt_u(l + p, (uint16_t)clamp32(mx, 0, 9999));
-        p += fmt_P(l + p, PSTR(" Thr:"));
+        p += fmt_P(l + p, PSTR(" T:"));
         p += fmt_u(l + p, (uint16_t)clamp32(thr, 0, 9999));
         l[p] = 0;
         wdt_delay_ms(1200);
@@ -2726,7 +2756,12 @@ static void show_search(const det_t *r, uint8_t blink) {
     if (s_dbg_mode == 2) {
         /* کانال‌های A/B/C (میانگین ADC نقاط 0-9، 10-19، 20-29) + دیلی خودکار + نویز + آستانه: کالیبره بدون اسکوپ */
         uint8_t p = 0;
-        for (uint8_t i = 0; i < 3; i++) { l[p++] = (char)('A' + i); p += fmt_u(l + p, s_dbg_raw[i]); p++; }
+        uint8_t sp = (s_dbg_raw[0] < 1000U && s_dbg_raw[1] < 1000U && s_dbg_raw[2] < 1000U) ? 1 : 0;
+        for (uint8_t i = 0; i < 3; i++) {
+            l[p++] = (char)('A' + i);
+            p += fmt_u(l + p, (uint16_t)clamp32(s_dbg_raw[i], 0, 1023));
+            if (sp && i < 2) p++;
+        }
         lcd_line(0, l);
         memset(l, ' ', 16);
         p = fmt_P(l, PSTR("AD")); p += fmt_u(l + p, s_auto_delay);
@@ -2753,15 +2788,18 @@ static void show_search(const det_t *r, uint8_t blink) {
     if (r->cls == CLS_OVL) {
         fmt_P(l, PSTR("ID:-- OVERLOAD"));
     } else if (held && d->id10 >= 0 && (d->cls == CLS_IRON || d->cls == CLS_NONFE || d->cls == CLS_GOLD)) {
-        /* مثل اورجینال: ID:56 FE:-7 / ID:80 NON-FE:+5 */
+        /* مثل اورجینال: ID:56 FE:-7 / ID:80 NON-FE:+5 / ID:42 GOLD +12 */
         uint8_t id = (uint8_t)clamp32(d->id10 / 10, 0, 99);
         uint8_t p = fmt_P(l, PSTR("ID:"));
         l[p++] = (char)('0' + id / 10); l[p++] = (char)('0' + id % 10); p++;
-        p += fmt_P(l + p, (d->cls == CLS_IRON) ? PSTR("FE:") : PSTR("NON-FE:"));
+        p += fmt_P(l + p, (d->cls == CLS_GOLD) ? PSTR("GOLD ") : (d->cls == CLS_IRON) ? PSTR("FE:") : PSTR("NON-FE:"));
         if (d->fe >= 0) {
-            int16_t fr = (int16_t)(100 - d->fe / 2);
+            int16_t fr = (int16_t)clamp32(100 - d->fe / 2, -99, 99);
             l[p++] = (fr < 0) ? '-' : '+';
             fmt_u(l + p, (uint16_t)abs32(fr));
+        } else if (d->cls == CLS_GOLD) {
+            n = fmt_depth(v, cm);
+            put_right(l, v, n);
         } else { l[p++] = '-'; l[p] = '-'; }
     } else if (held || IS_VOID(r->cls) || r->cls == CLS_UNK) {
         PGM_P t;
@@ -2912,7 +2950,7 @@ static void audio_update(const det_t *r, uint8_t frame_no) {
     }
     if (f) {
         f = (uint16_t)((f / 10U) * 10U);
-        if (s_audio_freq == 0 || f > s_audio_freq + 5U || f + 5U < s_audio_freq) audio_tone(f);
+        if (s_audio_freq == 0 || s_volume != s_audio_vol || f > s_audio_freq + 5U || f + 5U < s_audio_freq) audio_tone(f);
     } else if (s_audio_freq) {
         audio_stop();
     }
@@ -2973,9 +3011,12 @@ static void mf_cal(void) {
             s_isr_delay_us = s_dly_s;
             frame_wait(&f); frame_wait(&f);
             for (uint8_t k = 0; k < ZERO_FRAMES; k++) {
-                if (!frame_wait(&f) || !f.n) continue;
+                if (!frame_wait(&f)) continue;
+                uint8_t ok = 1;
+                for (uint8_t i = 0; i < TAP_COUNT; i++) if (f.n[i] == 0) ok = 0;
+                if (!ok) continue;
                 for (uint8_t i = 0; i < TAP_COUNT; i++)
-                    tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n >> 1)) / f.n);
+                    tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n[i] >> 1)) / f.n[i]);
                 c++;
             }
         }
@@ -3103,9 +3144,9 @@ static void app_main(void) {
                 frame_t g;
                 s_isr_delay_us = pgm_read_byte(&dl[i]);
                 frame_wait(&g);
-                if (!frame_wait(&g) || g.n == 0) { v[i] = 9999; continue; }
+                if (!frame_wait(&g) || g.n[0] == 0) { v[i] = 9999; continue; }
                 if (g.sat) sat = 1;
-                v[i] = (uint16_t)(((uint32_t)g.sum[0] + (g.n >> 1)) / g.n);
+                v[i] = (uint16_t)(((uint32_t)g.sum[0] + (g.n[0] >> 1)) / g.n[0]);
             }
             memset(l, ' ', 16); l[16] = 0;
             for (uint8_t i = 0; i < 3; i++) {
