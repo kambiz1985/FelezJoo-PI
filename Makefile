@@ -40,7 +40,7 @@ define build_avr
 	@echo "==> Building $(1) from $(FW_SRC)"
 	$(AVR_CXX) $(AVR_FLAGS) $(2) $(FW_SRC) $(AVR_LDFLAGS) -o $(BUILD_DIR)/$(1).elf
 	$(AVR_OBJCOPY) -O ihex -R .eeprom $(BUILD_DIR)/$(1).elf $(BUILD_DIR)/$(1).hex
-	$(AVR_SIZE) --mcu=$(MCU) -C $(BUILD_DIR)/$(1).elf
+	$(AVR_SIZE) -B $(BUILD_DIR)/$(1).elf
 	@python3 -c 'import subprocess, sys; \
 		out = subprocess.check_output(["$(AVR_SIZE)", "-B", "$(BUILD_DIR)/$(1).elf"], text=True).splitlines()[1].split(); \
 		text, data, bss = int(out[0]), int(out[1]), int(out[2]); \

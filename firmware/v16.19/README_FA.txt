@@ -38,7 +38,7 @@ FelezJoo PI - نسخه v16.19 (ATmega328P @ 20MHz, LCD 16x2)
     firmware/v16.19/FelezJoo_v16.19.ino \
     -Wl,--gc-sections -Wl,--relax -o FelezJoo_v16.19_Full.elf
   avr-objcopy -O ihex -R .eeprom FelezJoo_v16.19_Full.elf FelezJoo_v16.19_Full.hex
-  avr-size --mcu=atmega328p -C FelezJoo_v16.19_Full.elf
+  avr-size -B FelezJoo_v16.19_Full.elf
 
 روش 3 - Arduino IDE (با هسته MiniCore):
   - برد: ATmega328 / External 20 MHz / Bootloader: No bootloader (برای استفاده از تمام 32KB فلش)

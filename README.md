@@ -33,7 +33,7 @@ avr-g++ -mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -flto -ffunction-se
   -fno-exceptions -fno-rtti -fno-threadsafe-statics -x c++ firmware/v16.19/FelezJoo_v16.19.ino \
   -Wl,--gc-sections -Wl,--relax -o FelezJoo_v16.19_Full.elf
 avr-objcopy -O ihex -R .eeprom FelezJoo_v16.19_Full.elf FelezJoo_v16.19_Full.hex
-avr-size --mcu=atmega328p -C FelezJoo_v16.19_Full.elf
+avr-size -B FelezJoo_v16.19_Full.elf
 ```
 - انتخاب برد با `-DBOARD_VARIANT=0` برای **FLEZJOO5** (پیش‌فرض: LCD D7=PB0، VO=PD5) یا `-DBOARD_VARIANT=1` برای **PI 77x70** (LCD D7=PD5، VO=PB0).
 - برای باتری 12 ولت، فلگ `-DFELEZJOO_12V` را اضافه کنید (هشدار باتری روی 10.0V).
