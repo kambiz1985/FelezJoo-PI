@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 110 76">
+<rect width="110" height="76" fill="#071018"/>
+<text x="4" y="6" fill="#29d3d3" font-size="3">FelezJoo PI v17 — block schematic (see netlist.csv for exact pins)</text>
+<rect x="6" y="8" width="30" height="16" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="7" y="11" fill="#e6f2f7" font-size="2.2">J2 BATTERY</text>
+<rect x="40" y="8" width="26" height="16" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="41" y="11" fill="#e6f2f7" font-size="2.2">D2 / C2</text>
+<rect x="6" y="28" width="34" height="18" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="7" y="31" fill="#e6f2f7" font-size="2.2">Q1 IRF840 + snubber</text>
+<rect x="44" y="28" width="25" height="18" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="45" y="31" fill="#e6f2f7" font-size="2.2">U1 TC4420</text>
+<rect x="10" y="50" width="38" height="16" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="11" y="53" fill="#e6f2f7" font-size="2.2">BlackPill F411</text>
+<rect x="52" y="50" width="26" height="16" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="53" y="53" fill="#e6f2f7" font-size="2.2">U2 AFE (3V3)</text>
+<rect x="82" y="28" width="15" height="18" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="83" y="31" fill="#e6f2f7" font-size="2.2">J6 ESP32-C6 LCD</text>
+<rect x="6" y="28" width="34" height="18" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="7" y="31" fill="#e6f2f7" font-size="2.2">J1 COIL</text>
+<rect x="82" y="50" width="15" height="16" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="83" y="53" fill="#e6f2f7" font-size="2.2">J9 SENSE</text>
+<rect x="82" y="8" width="15" height="16" rx="1" fill="#112533" stroke="#29d3d3" stroke-width="0.25"/>
+<text x="83" y="11" fill="#e6f2f7" font-size="2.2">J3/J7/J8</text>
+<line x1="21" y1="40" x2="21" y2="24" stroke="#ffd45c" stroke-width="0.3"/>
+<text x="21.0" y="31.6" fill="#ffd45c" font-size="1.8">VBAT</text>
+<line x1="53" y1="16" x2="53" y2="28" stroke="#ffd45c" stroke-width="0.3"/>
+<text x="53.0" y="21.6" fill="#ffd45c" font-size="1.8">VBAT</text>
+<line x1="56" y1="37" x2="89" y2="37" stroke="#ffd45c" stroke-width="0.3"/>
+<text x="72.5" y="36.6" fill="#ffd45c" font-size="1.8">UART</text>
+<line x1="48" y1="58" x2="78" y2="58" stroke="#ffd45c" stroke-width="0.3"/>
+<text x="63.0" y="57.6" fill="#ffd45c" font-size="1.8">SIG</text>
+<line x1="29" y1="66" x2="29" y2="50" stroke="#ffd45c" stroke-width="0.3"/>
+<text x="29.0" y="57.6" fill="#ffd45c" font-size="1.8">BAT/ANGLE</text>
+<line x1="35" y1="37" x2="44" y2="37" stroke="#ffd45c" stroke-width="0.3"/>
+<text x="39.5" y="36.6" fill="#ffd45c" font-size="1.8">TX_GATE</text>
+</svg>

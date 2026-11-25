@@ -13,8 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run host unit tests
-        run: make test
+      - name: Run host unit tests (AVR, Pico and v17 core)
+        run: make test test-v17
+      - name: Verify v17 PCB generator (KiCad/Gerber outputs)
+        run: make pcb-v17 && cat pcb/v17/design_check.txt
 
   avr-build:
     name: Build ATmega328P HEX (v16.19)

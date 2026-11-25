@@ -5,6 +5,9 @@
 ## ساختار مخزن
 | مسیر | توضیح |
 |---|---|
+| `firmware/v17.0/` | **معماری جدید: BlackPill STM32F411 + ESP32-C6 LCD 1.47"** — نمونهبرداری ۱MHz، فیلترهای پیشرفته، اسکن ۳۶۰° سهبعدی و اپ وب اندروید؛ هسته مشترک `common/` روی PC تست میشود (`make test-v17`) |
+| `pcb/v17/` | **PCB جدید تمام THT (100×70mm)** همراه Gerber/Drill/KiCad مناسب ساخت خانگی با اتو داغ |
+| `docs/FelezJoo_v17_Upgrade_FA.md` | مقایسه و نقشه مهاجرت از AVR به معماری v17 |
 | `firmware/v16.19/` | **آخرین نسخه سورس ATmega328P (آماده کامپایلر)**: اصلاح Auto Delay در اشباع فلایبک، شمارش مستقل هر تپ، نمایش/صدای طلا، جلوگیری از سرریز بافر LCD، اصلاح تایمر2 و ولوم، پشتیبانی `-DFELEZJOO_12V` |
 | `firmware/v16.18/` | آخرین نسخه دارای فایل HEX کامپایل‌شده آماده (Full 18.5V، 12V و Demo) |
 | `firmware/pico-v1/` | پورت تجربی برای برد Waveshare RP2040-LCD-0.96 (سورس اصلاح‌شده در `FelezJoo_Pico/FelezJoo_Pico.h`) |
@@ -41,3 +44,19 @@ avr-size -B FelezJoo_v16.19_Full.elf
 ### ۳. Arduino IDE (با هسته MiniCore)
 1. برد `ATmega328`، کلاک `External 20 MHz` و `Bootloader: No bootloader` را انتخاب کنید.
 2. فایل `firmware/v16.19/FelezJoo_v16.19.ino` را باز کرده و از منوی `Sketch -> Export Compiled Binary` فایل `.hex` بگیرید.
+
+## مسیر v17 (BlackPill + ESP32-C6)
+
+```bash
+make test-v17                      # تست پروتکل/DSP/اسکن روی PC
+python3 pcb/v17/generate_pcb.py    # ساخت Gerber + KiCad + نقشهها
+pio run -e blackpill_f411          # firmware STM32
+pio run -e esp32c6_lcd             # firmware ESP32 + اپ وب
+python3 firmware/v17.0/tools/gen_webheader.py   # بعد از ویرایش اپ HTML
+```
+
+- جزئیات نرمافزاری: `firmware/v17.0/README_FA.md`
+- ارتقاء و مقایسه: `docs/FelezJoo_v17_Upgrade_FA.md`
+- ساخت PCB با اتو داغ: `pcb/v17/README_FA.md`
+- اپ اندروید: `firmware/v17.0/app/index.html` (با مرورگر باز کنید، دکمه شبیهسازی)
+- سیمکشی مستقیم بدون PCB: `firmware/v17.0/docs/wiring_v17_direct.png` و تصویر دقیقbreadboard: `firmware/v17.0/docs/wiring_v17_breadboard.png`

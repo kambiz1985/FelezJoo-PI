@@ -29,9 +29,9 @@ AVR_LDFLAGS := -mmcu=$(MCU) -Os -flto -mcall-prologues -mrelax -Wl,--gc-sections
 
 HOST_FLAGS := -std=gnu++17 -O2 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined
 
-.PHONY: all hex hex-12v demo diag all-hex test clean
+.PHONY: all hex hex-12v demo diag all-hex test test-v17 pcb-v17 web-v17 clean
 
-all: test
+all: test test-v17
 
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
@@ -77,6 +77,30 @@ test: $(BUILD_DIR)
 	./$(BUILD_DIR)/test_pico
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/pico_mock -DPOWER_LIMIT=5 tests/test_pico.cpp -o $(BUILD_DIR)/test_pico_pwr
 	./$(BUILD_DIR)/test_pico_pwr
+
+# v17 (BlackPill + ESP32-C6) — portable core host tests and PCB generator
+V17_DIR := firmware/v17.0
+V17_COMMON := $(V17_DIR)/common
+
+test-v17: $(BUILD_DIR)
+	@echo "==> Building and running v17 protocol/DSP/scan host tests"
+	$(HOST_CXX) -std=gnu++17 -O2 -Wall -Wextra -Werror -I$(V17_COMMON) \
+		$(V17_DIR)/tests/test_v17.cpp $(V17_COMMON)/fj_protocol.cpp \
+		$(V17_COMMON)/fj_dsp.cpp -lm -o $(BUILD_DIR)/test_v17
+	./$(BUILD_DIR)/test_v17
+	@echo "==> Syntax-checking v17 web app JavaScript (node required)"
+	@if command -v node >/dev/null 2>&1; then \
+		python3 -c 'from pathlib import Path; s=Path("$(V17_DIR)/app/index.html").read_text(); Path("$(BUILD_DIR)/v17_app.js").write_text(s.split("<script>")[1].split("</script>")[0])'; \
+		node --check $(BUILD_DIR)/v17_app.js && echo "JavaScript syntax OK"; \
+	else echo "node not found - skipped"; fi
+
+pcb-v17:
+	@echo "==> Regenerating v17 PCB (KiCad + Gerber + drill + drawings)"
+	python3 pcb/v17/generate_pcb.py
+
+web-v17:
+	@echo "==> Regenerating ESP32 web_app.h from app/index.html"
+	python3 $(V17_DIR)/tools/gen_webheader.py
 
 clean:
 	rm -rf $(BUILD_DIR)

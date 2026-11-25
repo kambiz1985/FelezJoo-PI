@@ -1,0 +1,328 @@
+#include "fj_dsp.h"
+
+#include <math.h>
+#include <string.h>
+
+namespace fjdsp {
+
+static float clampf(float v, float lo, float hi) {
+    return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
+/* ---------------- Biquad -------------------------------------------- */
+Biquad Biquad::notch(float f0, float fs, float q) {
+    Biquad b;
+    const float w0 = 2.0f * 3.14159265f * f0 / fs;
+    const float cw = cosf(w0), sw = sinf(w0);
+    const float alpha = sw / (2.0f * q);
+    b.b0_ = 1.0f; b.b1_ = -2.0f * cw; b.b2_ = 1.0f;
+    const float a0 = 1.0f + alpha;
+    b.a1_ = (-2.0f * cw) / a0;
+    b.a2_ = (1.0f - alpha) / a0;
+    b.b0_ /= a0; b.b1_ /= a0; b.b2_ /= a0;
+    return b;
+}
+
+Biquad Biquad::lowpass(float f0, float fs, float q) {
+    Biquad b;
+    const float w0 = 2.0f * 3.14159265f * f0 / fs;
+    const float cw = cosf(w0), sw = sinf(w0);
+    const float alpha = sw / (2.0f * q);
+    const float a0 = 1.0f + alpha;
+    b.b0_ = ((1.0f - cw) * 0.5f) / a0;
+    b.b1_ = (1.0f - cw) / a0;
+    b.b2_ = b.b0_;
+    b.a1_ = (-2.0f * cw) / a0;
+    b.a2_ = (1.0f - alpha) / a0;
+    return b;
+}
+
+/* ---------------- Decay estimator ----------------------------------- */
+DecayEstimator::DecayEstimator() { reset(); }
+
+void DecayEstimator::reset() {
+    for (int i = 0; i < ET_BINS; ++i) { sum_[i] = 0; hits_[i] = 0; base_[i] = 4095; }
+    base_n_ = 0; filled_ = 0;
+}
+
+void DecayEstimator::add(uint8_t bin, uint16_t adc) {
+    if (bin >= ET_BINS) return;
+    if (hits_[bin] == 0) { sum_[bin] = adc; }
+    else sum_[bin] = sum_[bin] * 0.92 + adc * 0.08;
+    if (adc < base_[bin]) base_[bin] = adc;
+    if (hits_[bin] < 65535) ++hits_[bin];
+    if (hits_[bin] == 1) ++filled_;
+    if (++base_n_ == 40) base_n_ = 0;
+}
+
+void DecayEstimator::snapshot(uint16_t *dst) const {
+    for (int i = 0; i < ET_BINS; ++i)
+        dst[i] = (uint16_t)(hits_[i] ? (sum_[i] > 0 ? sum_[i] : 0) : 0);
+}
+
+float DecayEstimator::fitTau(float bin_width_us) const {
+    if (filled_ < 20) return 0.0f;
+
+    /* Baseline of the curve: the average of the quietest 8 bins. */
+    double quiet[ET_BINS];
+    int nq = 0;
+    for (int i = 0; i < ET_BINS; ++i) {
+        if (hits_[i] == 0) continue;
+        quiet[nq++] = (double)base_[i];
+    }
+    for (int i = 1; i < nq; ++i) {
+        const double key = quiet[i]; int j = i - 1;
+        while (j >= 0 && quiet[j] > key) { quiet[j + 1] = quiet[j]; --j; }
+        quiet[j + 1] = key;
+    }
+    const int take = nq < 8 ? nq : 8;
+    double base = 0;
+    for (int i = 0; i < take; ++i) base += quiet[i];
+    base /= (take > 0 ? take : 1);
+
+    /* Weighted regression of ln(A) versus time; weights = A^2. */
+    double sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (int i = 0; i < ET_BINS; ++i) {
+        if (hits_[i] < 2) continue;
+        const double amp = sum_[i] - base;
+        if (amp < 3.0) continue;
+        const double w = amp * amp;
+        const double x = (double)i * bin_width_us;
+        const double y = log(amp);
+        sw += w; sx += w * x; sy += w * y; sxx += w * x * x; sxy += w * x * y;
+    }
+    if (sw <= 0) return 0.0f;
+    const double den = sw * sxx - sx * sx;
+    if (den <= 1e-9) return 0.0f;
+    const double slope = (sw * sxy - sx * sy) / den;
+    if (slope >= -1e-6) return 0.0f;
+    const float tau = (float)(-1.0 / slope);
+    return (tau > 200.0f) ? 0.0f : tau;
+}
+
+/* ---------------- ID / FE / depth ----------------------------------- */
+int16_t id_from_tau(float tau_us) {
+    if (!(tau_us > 0.05f) || tau_us > 300.0f) return -1;
+    const float v = 140.0f * logf(tau_us * 10.0f) * 1.44269504f - 365.0f;
+    return (int16_t)clampf(v, 0.0f, 990.0f);
+}
+
+float tau_from_id(int16_t id10) {
+    if (id10 < 0) return 0.0f;
+    return exp2f((id10 + 365.0f) / 140.0f) / 10.0f;
+}
+
+int16_t fe_from_taps(const float lp[TAP_COUNT]) {
+    const float a0 = fabsf(lp[0]), a1 = fabsf(lp[1]), a3 = fabsf(lp[3]);
+    if (a0 < 1.0f || a3 < 0.5f || a1 <= a3 || a0 <= a1) return -1;
+    const float e = logf(a0 / a1) / 0.69314718f;
+    const float l = logf(a1 / a3) / 0.69314718f;
+    if (l <= 0.01f || e < 0.01f) return -1;
+    return (int16_t)clampf(2.0f * 100.0f * e / l, 0.0f, 400.0f);
+}
+
+float depth_from_amplitude(float amplitude, float threshold,
+                           float coil_radius_cm, float ref_amp,
+                           float ref_depth_cm) {
+    const float a2 = coil_radius_cm * coil_radius_cm;
+    if (a2 <= 0) return -1;
+    float ref = ref_amp;
+    if (ref <= 0) ref = fmaxf(threshold, 1.0f) * 64.0f;
+    float zr = (ref_amp > 0) ? ref_depth_cm : 10.0f;
+    if (zr <= 0) zr = 10.0f;
+    const float ratio = clampf(amplitude / ref, 0.001f, 1e6f);
+    const float growth = powf(1.0f / ratio, 1.0f / 3.0f);  /* A(z) falls with z */
+    const float z2 = (zr * zr + a2) * growth - a2;
+    if (z2 <= 0) return 0.0f;
+    return clampf(sqrtf(z2), 0.0f, 999.0f);
+}
+
+int16_t iron_gate_level(uint8_t iron_reject) {
+    return (int16_t)(350 - 10 * (int)iron_reject);
+}
+
+uint8_t classify(int16_t id10, int16_t fe, const Config &cfg) {
+    const int16_t gate = iron_gate_level(cfg.iron_reject);
+    if (cfg.iron_reject && fe >= 0 && fe > gate) return 1;   /* CLS_IRON */
+    if (id10 >= 150 && id10 <= 600) return 3;                /* gold window */
+    if (cfg.target_mask & 0x04) {
+        /* calibrated gold models are handled by the host app; here we use
+         * the tau window above as the default gold signature. */
+    }
+    if (id10 < 0) return 6;                                  /* unknown */
+    return 2;                                                /* non-ferrous */
+}
+
+/* ---------------- PulseDSP ------------------------------------------ */
+PulseDSP::PulseDSP()
+    : fast_(0.25f), slow_(0.08f), notch50_(Biquad::notch(50, 200, 6)),
+      notch60_(Biquad::notch(60, 200, 6)), gb_(0.05f), nf_(), bump_(),
+      strength_filtered_(0), snr_filtered_(0), id_smooth_(-1), fe_smooth_(-1),
+      id_init_(0), fe_init_(0), pulse_index_(0), active_(false) {}
+
+void PulseDSP::reset() {
+    med3_.reset(); med5_.reset(); fast_.reset(); slow_.reset();
+    notch50_.reset(); notch60_.reset(); gb_.reset(); nf_.reset();
+    bump_.reset(); decay_.reset();
+    strength_filtered_ = 0; snr_filtered_ = 0;
+    id_smooth_ = fe_smooth_ = -1; id_init_ = fe_init_ = 0;
+    active_ = false;
+}
+
+void PulseDSP::adc_sample(uint16_t raw, uint8_t bin) { decay_.add(bin, raw); }
+void PulseDSP::pulse_done() { ++pulse_index_; }
+
+Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
+    Detection d;
+    uint8_t nmin = f.n[0];
+    for (int i = 1; i < TAP_COUNT; ++i) if (f.n[i] < nmin) nmin = f.n[i];
+    if (nmin == 0 || f.sat > 10) {
+        d.flags |= 0x01;              /* overload */
+        d.cls = 5;
+        active_ = false;
+        return d;
+    }
+
+    float lp[TAP_COUNT];
+    for (int i = 0; i < TAP_COUNT; ++i) {
+        const float q4 = (float)f.sum[i] * 16.0f / (float)f.n[i];
+        float v = (c.filters & F_MEDIAN5) ? med5_.push(q4)
+                : (c.filters & F_MEDIAN3) ? med3_.push(q4) : q4;
+        const float alpha = (c.ground_level >= 7) ? 0.08f : 0.25f;
+        fast_.set(alpha);
+        v = fast_.push(v);
+        slow_.push(v);
+        lp[i] = v;
+    }
+
+    int taps = 1 + (c.integration_us > 16) + (c.integration_us > 32) +
+               (c.integration_us > 48);
+    if (taps > TAP_COUNT) taps = TAP_COUNT;
+
+    float primary = 0;
+    for (int i = 0; i < taps; ++i) primary += lp[i];
+    if (c.filters & F_ADAPT_GB) primary = gb_.update(primary, lp[TAP_COUNT - 1]);
+
+    if (c.filters & F_NOTCH50) primary = notch50_.process(primary);
+    if (c.filters & F_NOTCH60) primary = notch60_.process(primary);
+
+    const float guard = bump_.update(lp[2] + lp[3], 1000.0f / c.frame_rate_hz,
+                                     (c.filters & F_BUMP_GUARD) != 0);
+    if (guard > 0.5f) d.flags |= 0x08;
+
+    const float raw_strength = fabsf(primary);
+    const float thr = nf_.threshold(c.sens) + guard;
+    d.threshold = thr;
+    d.noise = nf_.value();
+    d.baseline = lp[TAP_COUNT - 1];
+
+    if (c.filters & F_CFAR_HOLD) {
+        if (!active_ && raw_strength > thr) active_ = true;
+        else if (active_ && raw_strength < 0.75f * thr) active_ = false;
+    } else {
+        active_ = raw_strength > thr;
+    }
+    nf_.learn(fabsf(lp[0]), thr, active_, guard > 0.5f,
+              1000.0f / c.frame_rate_hz, (c.filters & F_CFAR_HOLD) != 0);
+
+    strength_filtered_ += 0.35f * (raw_strength - strength_filtered_);
+    d.strength = strength_filtered_;
+    d.snr = d.noise > 0 ? d.strength / d.noise : 0;
+    snr_filtered_ += 0.2f * (d.snr - snr_filtered_);
+    d.snr = snr_filtered_;
+
+    /* ID: equivalent-time decay fit; tap-ratio fallback when ET not ready. */
+    float tau = 0;
+    if (c.filters & F_ET_ID) tau = decay_.fitTau(1.6f);
+    int16_t id = -1;
+    if (tau > 0) id = id_from_tau(tau);
+    if (id < 0) {
+        const float a0 = fabsf(lp[0]), a1 = fabsf(lp[1]);
+        if (a1 > 0.5f && a0 > a1) {
+            const float e = logf(a0 / a1) / 0.69314718f;
+            if (e > 0.01f) {
+                const float t10 = 16.0f * 10.0f / (0.69314718f * e);
+                id = id_from_tau(t10 / 10.0f);
+            }
+        }
+    }
+    if (id >= 0) {
+        if (!id_init_) { id_smooth_ = id; id_init_ = 1; }
+        else id_smooth_ += (id - id_smooth_) / 4;
+    }
+    const int16_t fe = fe_from_taps(lp);
+    if (fe >= 0) {
+        if (!fe_init_) { fe_smooth_ = fe; fe_init_ = 1; }
+        else fe_smooth_ += (fe - fe_smooth_) / 4;
+    }
+    d.id10 = id_init_ ? id_smooth_ : -1;
+    d.fe = fe_init_ ? fe_smooth_ : -1;
+    d.tau_us = tau;
+
+    if (active_) {
+        const uint8_t raw_cls = classify(d.id10, d.fe, c);
+        d.cls = (c.target_mask & (1u << (raw_cls - 1))) ? raw_cls : 0;
+    } else {
+        d.cls = 0;
+    }
+    d.depth_cm = (int16_t)depth_from_amplitude(d.strength, thr, c.coil_radius_cm,
+                                               c.ref_amp, c.ref_depth_cm);
+    float q = 40.0f + 6.0f * d.snr;
+    if (d.id10 < 0) q -= 20.0f;
+    if (guard > 0.5f) q -= 30.0f;
+    d.quality = (uint8_t)clampf(q, 0.0f, 100.0f);
+    return d;
+}
+
+/* ---------------- ScanMap ------------------------------------------- */
+const float ScanMap::CELL_CM = 2.0f;
+
+ScanMap::ScanMap() { clear(); }
+
+void ScanMap::clear() {
+    memset(grid_, 0, sizeof(grid_));
+    memset(cls_, 0, sizeof(cls_));
+    max_ = 0; n_ = 0;
+}
+
+static int cell_index(int v_cm) {
+    int i = (int)((v_cm + 64.0f) / ScanMap::CELL_CM);
+    return (i < 0) ? 0 : ((i >= ScanMap::W) ? ScanMap::W - 1 : i);
+}
+
+bool ScanMap::add(const ScanSample &s) {
+    const int ix = cell_index(s.x_cm);
+    const int iy = cell_index(s.y_cm);
+    int dz = (int)(fabsf((float)s.z_cm) / 2.5f);
+    if (dz < 0) dz = 0;
+    if (dz >= DEPTH_BINS) dz = DEPTH_BINS - 1;
+    const unsigned idx = (unsigned)(ix * W + iy) * DEPTH_BINS + (unsigned)dz;
+    const float w = (s.quality > 0) ? (float)s.quality / 100.0f : 0.1f;
+    const float add = fabsf(s.amplitude) * w;
+    grid_[idx] += add;
+    if (add > grid_[idx] * 0.5f || cls_[idx] == 0) cls_[idx] = s.cls;
+    if (grid_[idx] > max_) max_ = grid_[idx];
+    ++n_;
+    return true;
+}
+
+float ScanMap::peak(int cx, int cy, int dz) const {
+    if (cx < 0 || cy < 0 || dz < 0 || cx >= W || cy >= W || dz >= DEPTH_BINS) return 0;
+    return grid_[(unsigned)(cx * W + cy) * DEPTH_BINS + (unsigned)dz];
+}
+
+uint8_t ScanMap::classAt(int cx, int cy, int dz) const {
+    if (cx < 0 || cy < 0 || dz < 0 || cx >= W || cy >= W || dz >= DEPTH_BINS) return 0;
+    return cls_[(unsigned)(cx * W + cy) * DEPTH_BINS + (unsigned)dz];
+}
+
+int ScanMap::peakDepthBin(int cx, int cy) const {
+    int best = 0; float mv = -1;
+    for (int z = 0; z < DEPTH_BINS; ++z) {
+        const float v = peak(cx, cy, z);
+        if (v > mv) { mv = v; best = z; }
+    }
+    return (mv > 0) ? best : -1;
+}
+
+} /* namespace fjdsp */
