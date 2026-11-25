@@ -172,8 +172,10 @@ static void test_per_tap_sample_counts_and_overload(void) {
     dsp_t d;
     dsp_frame(&f, &d);
     CHECK(d.ovl == 0, "Single saturated sample must not trigger OVERLOAD");
+#if DBG_SCREEN
     CHECK(s_dbg_raw[0] == 520, "Tap 0 average must divide by f.n[0] (520), not fixed PT_BIN");
     CHECK(s_dbg_raw[1] == 512, "Tap 1 average must divide by f.n[1] (512)");
+#endif
 
     /* Tap 0 completely saturated (n[0] == 0) -> MUST trigger OVERLOAD */
     f.n[0] = 0; f.sum[0] = 0; f.sat = PT_BIN;
@@ -253,6 +255,7 @@ static void test_lcd_show_search_bounds_and_gold(void) {
     r.strength = 100;
 
     /* 1. Debug screen 2 with max 4-digit ADC readings (1023) must fit in 16 chars without overflow */
+#if DBG_SCREEN
     lcd_sniffer_reset();
     s_dbg_mode = 2;
     s_dbg_raw[0] = 1023; s_dbg_raw[1] = 1023; s_dbg_raw[2] = 1023;
@@ -260,10 +263,11 @@ static void test_lcd_show_search_bounds_and_gold(void) {
     s_nf = 160;
     show_search(&r, 0);
     CHECK(strcmp(g_lcd[0], "A1023B1023C1023 ") == 0, "Debug screen 2 must format 4-digit channels without overflow");
+    s_dbg_mode = 0;
+#endif
 
     /* 2. CLS_GOLD with valid id10 and fe must show GOLD, NOT NON-FE */
     lcd_sniffer_reset();
-    s_dbg_mode = 0;
     r.cls = CLS_GOLD;
     r.id10 = 420;
     r.fe = 150;

@@ -56,7 +56,7 @@ hex-12v: $(BUILD_DIR)
 	$(call build_avr,FelezJoo_$(FW_VER)_12V,-DFELEZJOO_12V)
 
 demo: $(BUILD_DIR)
-	$(call build_avr,FelezJoo_$(FW_VER)_Demo,-DPOWER_LIMIT=100)
+	$(call build_avr,FelezJoo_$(FW_VER)_Demo,-DPOWER_LIMIT=100 -DDBG_SCREEN=0)
 
 diag: $(BUILD_DIR)
 	$(call build_avr,FelezJoo_$(FW_VER)_Diag,-DDIAG_BUILD)
@@ -69,7 +69,7 @@ test: $(BUILD_DIR)
 	./$(BUILD_DIR)/test_v16_19
 	@echo "==> Syntax-checking AVR build variants (12V, POWER_LIMIT, DIAG, PI_77x70)"
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DFELEZJOO_12V -fsyntax-only tests/test_v16_19.cpp
-	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DPOWER_LIMIT=100 -fsyntax-only tests/test_v16_19.cpp
+	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DPOWER_LIMIT=100 -DDBG_SCREEN=0 -fsyntax-only tests/test_v16_19.cpp
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DDIAG_BUILD -fsyntax-only tests/test_v16_19.cpp
 	$(HOST_CXX) $(HOST_FLAGS) -Itests/avr_mock -DBOARD_VARIANT=1 -fsyntax-only tests/test_v16_19.cpp
 	@echo "==> Building and running Pico RP2040 host tests"
