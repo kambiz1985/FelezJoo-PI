@@ -244,14 +244,23 @@ static void test_settings_reserved() {
     st.reserved[0] = SETTINGS_FLAG_MULTI_FREQ | SETTINGS_FLAG_FREEZE_GB | SETTINGS_FLAG_GOLD_VOICE;
     st.reserved[1] = 12; st.reserved[2] = 7; st.reserved[3] = 4;
     st.reserved[4] = 2;                     /* v17.2: حالت GEO scanner */
+    st.reserved[5] = 1;                     /* v17.2: LCD menu owns the KEY */
     uint8_t sb[SETTINGS_LEN]; pack(st, sb);
     Settings sr = unpack_settings(sb);
     assert(sr.reserved[0] == st.reserved[0]);
     assert(sr.reserved[1] == 12 && sr.reserved[2] == 7 && sr.reserved[3] == 4);
     assert(sr.reserved[4] == 2);            /* mode باید بدون تغییر عبور کند */
+    assert(sr.reserved[5] == 1);            /* پرچم مالکیت کلید توسط LCD */
     /* رفتار پیش‌فرض: رزرو صفر یعنی PI (سازگاری معکوس) */
     Settings z{}; uint8_t zb[SETTINGS_LEN]; pack(z, zb);
     assert(unpack_settings(zb).reserved[4] == 0);
+    assert(unpack_settings(zb).reserved[5] == 0);
+
+    /* roundtrip پیام کلید (MSG_KEY) */
+    KeyEvent ks{1}, kl{2};
+    uint8_t kb[KEY_LEN];
+    pack_key(ks, kb); assert(unpack_key(kb).press == 1);
+    pack_key(kl, kb); assert(unpack_key(kb).press == 2);
 }
 
 static void test_kalman() {

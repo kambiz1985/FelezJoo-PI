@@ -124,6 +124,7 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
         cfg.tone        = s.reserved[1] ? s.reserved[1] : 5;
         cfg.volume      = s.reserved[2];
         cfg.mode        = s.reserved[4];   /* v17.2: 0=PI 1=3D 2=GEO */
+        cfg.lcd_menu    = (s.reserved[5] & 0x01);  /* v17.2: LCD menu owns KEY */
         gold_voice      = (s.reserved[0] & SETTINGS_FLAG_GOLD_VOICE) ? 1 : 0;
         fj_tx_apply(cfg.pps, cfg.pulse_width_us);
         fj_set_integral_us(cfg.integration_us);
@@ -208,7 +209,12 @@ void loop() {
         if (!key && key_down_ms) {
             const uint32_t held = millis() - key_down_ms;
             key_down_ms = 0;
-            if (held > 1200) {
+            if (cfg.lcd_menu) {
+                /* v17.2: منوی LCD مالک کلید است — رویداد را فقط forward می‌کنیم */
+                uint8_t kp[KEY_LEN];
+                pack_key(KeyEvent{(uint8_t)(held > 600 ? 2 : 1)}, kp);
+                send(MSG_KEY, kp, KEY_LEN);
+            } else if (held > 1200) {
                 dsp.reset();
                 send_ack(CMD_CALIBRATE, 1);
             } else {

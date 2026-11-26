@@ -181,6 +181,16 @@ CommandPayload unpack_command(const uint8_t *p) {
     return c;
 }
 
+void pack_key(const KeyEvent &k, uint8_t *p) {
+    *p++ = k.press; *p++ = 0; *p++ = 0; *p++ = 0;
+}
+
+KeyEvent unpack_key(const uint8_t *p) {
+    KeyEvent k;
+    k.press = p[0];
+    return k;
+}
+
 void pack(const Settings &s, uint8_t *p) {
     *p++ = s.sens; *p++ = s.target_mask; *p++ = s.ground; *p++ = s.speed;
     *p++ = s.iron_reject; *p++ = s.pulse_width_us;
