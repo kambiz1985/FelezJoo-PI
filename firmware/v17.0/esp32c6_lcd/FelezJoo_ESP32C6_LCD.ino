@@ -34,6 +34,7 @@
 #include <TFT_eSPI.h>
 #include "../common/fj_protocol.h"
 #include "../common/fj_hud.h"
+#include "../common/fj_hud_land.h"
 #include "web_app.h"
 
 using namespace fjproto;
@@ -56,10 +57,16 @@ static uint32_t last_draw_ms = 0;
 static uint32_t boot_ms = 0;        /* v17.3: boot animation clock (no delay) */
 static uint8_t  boot_stage = 0;     /* 0 boot, 1 wifi, 2 ready                */
 static UiSettings ui{};             /* theme / brightness / alerts (app)     */
-static uint16_t band_buf[172 * HUD_BAND_H];   /* ~11 KB band framebuffer    */
+/* v17.4: the panel can be mounted either way.  Set ORIENT_LANDSCAPE to 1
+ * (or send ?orient=1 in /api/settings) and the same firmware draws the
+ * 320 x 172 landscape layout instead of the 172 x 320 portrait one. */
+static bool     landscape = true;      /* housing default: wide screen      */
+static uint16_t band_buf[320 * HUD_BAND_H];   /* ~20 KB, largest band       */
+static int      scr_w = 320, scr_h = 172;     /* current logical size      */
 static bool     hud_ready = false;  /* first full HUD paint done              */
 static bool     scan_requested = false;       /* mirror of the latest cmd     */
 static void     apply_backlight();
+static void     apply_orientation();
 static uint8_t seq_tx = 0;
 static uint32_t point_seq = 0;
 static uint8_t dev_mode = 0;        /* 0=PI 1=3D Scan 2=GEO (chosen in the web app boot screen) */
@@ -236,11 +243,17 @@ static void handle_settings() {
     /* v17.3 screen settings: theme (0 dark / 1 light) + brightness (30..100) */
     ui.theme      = (uint8_t)(server.hasArg("theme") ? server.arg("theme").toInt() : ui.theme);
     ui.brightness = (uint8_t)(server.hasArg("bright") ? server.arg("bright").toInt() : ui.brightness);
+    if (server.hasArg("orient")) {
+        const bool want = server.arg("orient").toInt() != 0;
+        if (want != landscape) { landscape = want; apply_orientation(); }
+    }
     ui.theme = ui.theme ? 1 : 0;
     if (ui.brightness < 30) ui.brightness = 30;
     if (ui.brightness > 100) ui.brightness = 100;
     s.reserved[5] = (uint8_t)(ui.theme & 1);
     s.reserved[6] = ui.brightness;
+    s.reserved[7] = landscape ? 1 : 0;     /* v17.4: screen orientation */
+
     apply_backlight();
     dev_mode = s.reserved[4];
     uint8_t p[SETTINGS_LEN];
@@ -267,12 +280,21 @@ static void apply_backlight() {
  * ST7789 expects big-endian RGB565 on the wire, the renderer works in
  * native little-endian uint16_t, hence the swap before each push. */
 static void push_band(int y0) {
-    const int n = 172 * HUD_BAND_H;
+    const int n = scr_w * HUD_BAND_H;
     for (int i = 0; i < n; ++i) {
         const uint16_t v = band_buf[i];
         band_buf[i] = (uint16_t)((v >> 8) | (v << 8));
     }
-    tft.pushImage(0, y0, 172, HUD_BAND_H, (uint16_t *)band_buf, false);
+    tft.pushImage(0, y0, scr_w, HUD_BAND_H, (uint16_t *)band_buf, false);
+}
+
+/* Rotation 3 = 320 x 172 landscape on the ST7789 (the panel is native
+ * 172 x 320, so a quarter turn is what makes it wide). */
+static void apply_orientation() {
+    tft.setRotation(landscape ? 3 : 1);
+    scr_w = landscape ? LAND_W : 172;
+    scr_h = landscape ? LAND_H : 320;
+    tft.fillScreen(TFT_BLACK);
 }
 
 static Input hud_input() {
@@ -302,9 +324,10 @@ static Input hud_input() {
 
 static void draw_hud() {
     const Input in = hud_input();
-    for (int y = 0; y < 320; y += HUD_BAND_H) {
-        Surface band(band_buf, 172, HUD_BAND_H, y);
-        renderHudBand(band, in, ui);
+    for (int y = 0; y < scr_h; y += HUD_BAND_H) {
+        Surface band(band_buf, scr_w, HUD_BAND_H, y);
+        if (landscape) renderHudLandBand(band, in, ui);
+        else           renderHudBand(band, in, ui);
         push_band(y);
     }
 }
@@ -314,9 +337,10 @@ static void draw_boot() {
     int pct = (int)(el * 100 / 2600);
     if (pct > 100) pct = 100;
     boot_stage = pct < 40 ? 0 : (pct < 90 ? 1 : 2);
-    for (int y = 0; y < 320; y += HUD_BAND_H) {
-        Surface band(band_buf, 172, HUD_BAND_H, y);
-        renderBoot(band, boot_stage, pct, dev_mode, ui.theme);
+    for (int y = 0; y < scr_h; y += HUD_BAND_H) {
+        Surface band(band_buf, scr_w, HUD_BAND_H, y);
+        if (landscape) renderBootLandBand(band, boot_stage, pct, dev_mode, ui);
+        else           renderBoot(band, boot_stage, pct, dev_mode, ui.theme);
         push_band(y);
     }
 }
@@ -326,8 +350,8 @@ void setup() {
     Link.begin(921600, SERIAL_8N1, 17, 16);
 
     tft.init();
-    tft.setRotation(1);
-    tft.fillScreen(TFT_BLACK);
+    tft.setInvertMode(true);          /* ST7789 needs INVON on this panel */
+    apply_orientation();
     pinMode(TFT_BL, OUTPUT);
     apply_backlight();
     boot_ms = millis();

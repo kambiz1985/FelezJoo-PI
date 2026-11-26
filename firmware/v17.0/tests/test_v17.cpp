@@ -5,6 +5,7 @@
 #include "fj_protocol.h"
 #include "fj_dsp.h"
 #include "fj_hud.h"
+#include "fj_hud_land.h"
 
 #include <cassert>
 #include <cmath>
@@ -419,6 +420,53 @@ static void test_hud_render_boot() {
     }
 }
 
+/* ---------------- v17.4 landscape HUD ------------------------------- */
+static void test_land_constants() {
+    using namespace fjhud;
+    assert(LAND_W == 320 && LAND_H == 172);
+    assert(LAND_BAND_H == 32);
+    assert((LAND_H + LAND_BAND_H - 1) / LAND_BAND_H == 6);  /* 6 bands cover 172 */
+}
+
+static void test_land_render_bands() {
+    using namespace fjhud;
+    static uint16_t buf[320 * LAND_BAND_H];
+    Input in;
+    in.linked = true;
+    in.age_ms = 40;
+    in.strength = 180;
+    in.threshold = 40;
+    in.cls = fjhud::CLS_GOLD;
+    in.id10 = 430;
+    in.depth_cm = 24;
+    in.confidence = 88;
+    in.battery_mv = 12300;
+    in.snr_x10 = 284;
+    UiSettings ui;
+
+    for (int band = 0; band < 6; ++band) {
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) buf[i] = 0xABCD;
+        Surface s(buf, LAND_W, LAND_BAND_H, band * LAND_BAND_H);
+        renderHudLandBand(s, in, ui);
+        int painted = 0;
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) if (buf[i] != 0xABCD) ++painted;
+        assert(painted > 320 * LAND_BAND_H / 5);   /* every band draws something */
+    }
+}
+
+static void test_land_boot_band() {
+    using namespace fjhud;
+    static uint16_t buf[320 * LAND_BAND_H];
+    for (int stage = 0; stage < 3; ++stage) {
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) buf[i] = 0x1357;
+        Surface s(buf, LAND_W, LAND_BAND_H, 64);
+        renderBootLandBand(s, stage, stage * 50, stage, UiSettings{});
+        int painted = 0;
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) if (buf[i] != 0x1357) ++painted;
+        assert(painted > 300);
+    }
+}
+
 int main() {
     test_crc();
     test_protocol_roundtrip();
@@ -439,6 +487,9 @@ int main() {
     test_hud_colors();
     test_hud_render_band();
     test_hud_render_boot();
-    std::printf("v17 host tests: OK (protocol, DSP, scan, HUD)\n");
+    test_land_constants();
+    test_land_render_bands();
+    test_land_boot_band();
+    std::printf("v17 host tests: OK (protocol, DSP, scan, HUD portrait+landscape)\n");
     return 0;
 }

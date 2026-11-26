@@ -9,6 +9,7 @@
  * Usage: ./hud_preview out_dir
  * ===================================================================== */
 #include "../common/fj_hud.h"
+#include "../common/fj_hud_land.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +20,8 @@
 
 using namespace fjhud;
 
-static const int W = 172, H = 320;
+static const int W = 172, H = 320;          /* portrait  */
+static const int LW = 320, LH = 172;        /* landscape */
 
 /* ---------- minimal PNG writer (zlib "stored" blocks, no deps) ----- */
 static void put_u32(FILE *f, uint32_t v) {
@@ -155,6 +157,36 @@ int main(int argc, char **argv) {
         char path[512];
         snprintf(path, sizeof path, "%s/%s", dir, j.file);
         if (!write_png(path, fb.data(), W, H, 3)) {
+            std::fprintf(stderr, "cannot write %s\n", path);
+            return 1;
+        }
+        std::printf("wrote %s\n", path);
+    }
+
+    /* ---- landscape orientation (panel mounted 320 x 172) ---------- */
+    std::vector<uint16_t> lfb((size_t)LW * LH);
+    static uint16_t lcurve[40];
+    for (int i = 0; i < 40; ++i)
+        lcurve[i] = (uint16_t)(1000.0 * std::exp(-i / 6.0));
+    struct LJob { const char *file; int theme; int variant; bool boot; };
+    const LJob ljobs[] = {
+        {"land_gold.png",  0, 0, false},
+        {"land_iron.png",  0, 1, false},
+        {"land_idle.png",  0, 2, false},
+        {"land_over.png",  0, 3, false},
+        {"land_light.png", 1, 0, false},
+        {"land_boot.png",  0, 0, true},
+    };
+    for (const LJob &j : ljobs) {
+        Input in = sample(j.variant);
+        in.curve = lcurve;
+        in.curve_active = true;
+        Surface s(lfb.data(), LW, LH, 0);
+        if (j.boot) renderBootLand(s, 2, 100, 0, j.theme);
+        else renderHudLand(s, in, j.theme);
+        char path[512];
+        snprintf(path, sizeof path, "%s/%s", dir, j.file);
+        if (!write_png(path, lfb.data(), LW, LH, 3)) {
             std::fprintf(stderr, "cannot write %s\n", path);
             return 1;
         }
