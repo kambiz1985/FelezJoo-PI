@@ -362,6 +362,13 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
           <span class="chip" data-p="4">ILI9341 240×320</span>
         </div>
         <div class="pm-sub" id="panelDesc">پنل داخلی ماژول توسعه: چیدمان کامل و عرضی ۳۲۰×۱۷۲. پنل‌های کوچک ۱۲۸×۱۶۰ به‌طور خودکار چیدمان فشرده می‌گیرند.</div>
+
+        <div class="row" style="margin-top:10px"><label>Orientation — جهت نمایش</label></div>
+        <div class="radio-row" id="orientRow">
+          <span class="chip on" data-o="1">عرضی (Landscape)</span>
+          <span class="chip" data-o="0">طولی (Portrait)</span>
+        </div>
+        <div class="pm-sub" id="orientDesc">صفحه افقی پهن است و برای نگاه‌کردن هنگام تاب دادن سیم‌پیچ مناسب‌تر است.</div>
       </div>
 
       <div class="pm-group">
@@ -755,7 +762,8 @@ function sendSettings(){
     flags:String(flags), tone:String(S.tone), vol:String(S.volume),
     smode:String(S.smode), mode:String(modeN),
     /* v17.4 display + audio */
-    panel:String(S.panel), lcd:(S.lcdOn?1:0), audio:String(S.audio)
+    panel:String(S.panel), lcd:(S.lcdOn?1:0), audio:String(S.audio),
+    orient:(S.landscape?1:0)
   });
   if(S.demo){ log('demo: settings '+q.toString()); return; }
   api('/api/settings?'+q.toString()).catch(e=>{ if(S.online) log('خطای تنظیمات: '+e.message); });
@@ -767,11 +775,11 @@ const MODE_NAMES={pi:'PI Mode',scan3d:'3D Scan',geo:'Geo Scanner'};
 
 /* ================= v17.4 — display + audio ================= */
 const PANEL_INFO={
-  0:{w:172,h:320,lay:'full',  txt:'پنل داخلی ماژول توسعه: چیدمان کامل و عرضی ۳۲۰×۱۷۲. کوچک است؛ برای آفتاب یک پنل ۱.۸ اینچ بیرونی بهتر است.',ext:false},
-  1:{w:128,h:160,lay:'compact',txt:'ST7735 ۱.۸ اینچ (رایج‌ترین ارتقا): چیدمان فشرده، عدد بزرگ ۵۸ ٪ و ردیف هدف در همان صفحه. عرضی پشتیبانی نمی‌شود.',ext:true},
-  2:{w:128,h:160,lay:'compact',txt:'ST7789 ۱۲۸×۱۶۰: مثل ST7735 ولی بدون آفست ۲۴ سطری و با SPI سریع‌تر (۴۰ مگاهرتز).',ext:true},
-  3:{w:240,h:240,lay:'compact',txt:'مربع ۲۴۰×۲۴۰: چیدمان فشرده با فونت بزرگ‌تر (scale ۶). جهت عرضی ندارد چون مربع است.',ext:true},
-  4:{w:240,h:320,lay:'full',  txt:'ILI9341 ۲۴۰×۳۲۰: چیدمان کامل عمودی. برای صفحهٔ بزرگ داخل جعبه گزینهٔ خوبی است.',ext:true}
+  0:{w:172,h:320,land:true,lay:'full',  txt:'پنل داخلی ماژول توسعه: چیدمان کامل و عرضی ۳۲۰×۱۷۲. کوچک است؛ برای آفتاب یک پنل ۱.۸ اینچ بیرونی بهتر است.',ext:false},
+  1:{w:128,h:160,land:true,lay:'compact',txt:'ST7735 ۱.۸ اینچ (رایج‌ترین ارتقا): چیدمان فشرده، عدد بزرگ ۵۸ ٪ و ردیف هدف در همان صفحه. عرضی پشتیبانی نمی‌شود.',ext:true},
+  2:{w:128,h:160,land:true,lay:'compact',txt:'ST7789 ۱۲۸×۱۶۰: مثل ST7735 ولی بدون آفست ۲۴ سطری و با SPI سریع‌تر (۴۰ مگاهرتز).',ext:true},
+  3:{w:240,h:240,land:false,lay:'compact',txt:'مربع ۲۴۰×۲۴۰: چیدمان فشرده با فونت بزرگ‌تر (scale ۶). جهت عرضی ندارد چون مربع است.',ext:true},
+  4:{w:240,h:320,land:true,lay:'full',  txt:'ILI9341 ۲۴۰×۳۲۰: چیدمان کامل عمودی. برای صفحهٔ بزرگ داخل جعبه گزینهٔ خوبی است.',ext:true}
 };
 function applyPanel(p,{save=true}={}){
   p=+p; if(!PANEL_INFO[p])p=0;
@@ -783,6 +791,8 @@ function applyPanel(p,{save=true}={}){
   /* the panel decides the default: an external panel means the onboard
    * one is dead weight, unless the operator overrode it by hand */
   if(!S.lcdManual) applyLcd(!inf.ext,{save:false});
+  /* a square panel cannot be turned: fall back to portrait immediately */
+  if(!inf.land && S.landscape) applyOrient(0,{save:false});
   if(save){ saveLS('fj_panel',p); queueSettings(); }
   log('نمایشگر: '+(p===0?'داخلی 172×320':inf.w+'×'+inf.h));
 }
@@ -792,6 +802,25 @@ function applyLcd(on,{save=true}={}){
   b.textContent=on?'روشن':'خاموش';
   b.classList.toggle('off',!on);
   if(save){ saveLS('fj_lcdon',on?1:0); queueSettings(); }
+}
+function applyOrient(o,{save=true}={}){
+  o=+o;
+  const inf=PANEL_INFO[S.panel];
+  if(o===1 && inf && !inf.land){
+    log('این پنل مربع است؛ چرخش ربع‌دور همان تصویر را می‌دهد.');
+    o=0;
+  }
+  S.landscape=(o===1);
+  document.querySelectorAll('#orientRow .chip').forEach(c=>c.classList.toggle('on',+c.dataset.o===o));
+  const d=$('orientDesc');
+  if(inf&&!inf.land){
+    d.textContent='پنل مربع (۲۴۰×۲۴۰): جهت عرضی و طولی یکی است، پس گزینه غیرفعال شد.';
+  }else if(o===1){
+    d.textContent='عرضی: '+(inf?inf.h+'×'+inf.w:'')+' — پهن و کم‌ارتفاع، مناسب تاب دادن سیم‌پیچ.';
+  }else{
+    d.textContent='طولی: '+(inf?inf.w+'×'+inf.h:'')+' — ردیف‌های بیشتر زیر هم.';
+  }
+  if(save){ saveLS('fj_orient',o); queueSettings(); }
 }
 function applyAudio(a,{save=true}={}){
   a=+a;
@@ -805,6 +834,11 @@ function applyAudio(a,{save=true}={}){
 }
 $('panelRow').addEventListener('click',e=>{
   const c=e.target.closest('.chip'); if(!c)return; applyPanel(+c.dataset.p);
+});
+$('orientRow').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return;
+  applyOrient(+c.dataset.o);
+  log('جهت نمایش: '+(S.landscape?'عرضی':'طولی'));
 });
 $('audRow').addEventListener('click',e=>{
   const c=e.target.closest('.chip'); if(!c)return; applyAudio(+c.dataset.a);
@@ -2183,6 +2217,7 @@ applySmode(S.smode,{preset:true});
 applyPanel(S.panel,{save:false});
 applyLcd(S.lcdOn,{save:false});
 applyAudio(S.audio,{save:false});
+applyOrient(+loadLS('fj_orient',1),{save:false});
 renderSlots(); renderScans();
 setBright(+loadLS('fj_bri',100));
 applyMode(S.mode,{save:false,announce:false});

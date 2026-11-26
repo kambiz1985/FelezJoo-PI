@@ -119,7 +119,8 @@ const chipSets = {
   '#scanModeRow .chip': chips('', [{ sm: 'auto' }, { sm: 'manual' }]),
   /* v17.4 display + audio */
   '#panelRow .chip': chips('', [{ p: '0' }, { p: '1' }, { p: '2' }, { p: '3' }, { p: '4' }]),
-  '#audRow .chip': chips('', [{ a: '0' }, { a: '2' }])
+  '#audRow .chip': chips('', [{ a: '0' }, { a: '2' }]),
+  '#orientRow .chip': chips('', [{ o: '1' }, { o: '0' }])
 };
 chipSets['#targets .chip'].forEach(c => c._cls.add('on'));
 chipSets['#filters .chip'].forEach((c, i) => { if (i !== 1 && i !== 3) c._cls.add('on'); });
@@ -286,6 +287,15 @@ try {
   check('انتخاب بلوتوث رد می‌شود (C6 بدون A2DP)', run('S.audio') === 0);
   check('هیچ کیوی BLE در منو نمایش داده نمی‌شود',
         !/data-a="1"/.test(html));
+
+  /* جهت نمایش: همهٔ پنل‌های مستطیلی عرضی می‌شوند، مربع نه */
+  run('applyPanel(1, {save:false}); applyOrient(1, {save:false})');
+  check('پنل ۱.۸ اینچ عرضی می‌شود', run('S.landscape') === true);
+  run('applyPanel(3, {save:false})');
+  check('پنل مربع ۲۴۰×۲۴۰ عرضی نمی‌شود',
+        run('S.landscape') === false && run('PANEL_INFO[3].land') === false);
+  run('applyPanel(0, {save:false}); applyOrient(1, {save:false})');
+  check('پنل داخلی عرضی می‌شود', run('S.landscape') === true);
 
   console.log(failures === 0
     ? '\nUI smoke: OK — همهٔ ' + 'بررسی‌ها پاس شد ✅'

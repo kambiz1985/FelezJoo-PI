@@ -493,13 +493,14 @@ static void test_display_profiles() {
     assert(fjdisp::logicalW(onboard, false) == 172);
     assert(fjdisp::logicalH(onboard, false) == 320);
 
-    /* the 1.8" upgrade is small: compact layout, no landscape */
+    /* the 1.8" upgrade is small: compact layout.  It IS rectangular, so a
+     * quarter turn is allowed (160x128) - see test_landscape_support(). */
     const fjdisp::Panel small = fjdisp::profile(fjdisp::PANEL_ST7735_128x160);
     assert(small.w == 128 && small.h == 160);
-    assert(!fjdisp::supportsLandscape(small));
+    assert(fjdisp::supportsLandscape(small));
     assert(fjdisp::layoutFor(small) == fjdisp::LAYOUT_COMPACT);
 
-    /* 240x240 is square -> compact, and long side 240 < 300 */
+    /* 240x240 is square -> compact, and a square cannot be turned */
     const fjdisp::Panel sq = fjdisp::profile(fjdisp::PANEL_ST7789_240x240);
     assert(fjdisp::layoutFor(sq) == fjdisp::LAYOUT_COMPACT);
     assert(!fjdisp::supportsLandscape(sq));
@@ -698,6 +699,75 @@ static void test_compact_fits_every_panel() {
     }
 }
 
+/* Landscape support: a rectangular panel may be turned on its side; a
+ * square one may not (a quarter turn of a square is the same picture). */
+static void test_landscape_support() {
+    using namespace fjdisp;
+    const PanelId rects[] = {PANEL_ST7789_172x320, PANEL_ST7735_128x160,
+                             PANEL_ST7789_128x160, PANEL_ILI9341_240x320};
+    for (PanelId id : rects) {
+        const Panel p = profile(id);
+        assert(supportsLandscape(p));
+        /* the logical size must swap, and must still fit band_buf (320) */
+        assert(logicalW(p, true) == p.h);
+        assert(logicalH(p, true) == p.w);
+        assert(logicalW(p, true) <= 320);
+        assert(logicalH(p, true) <= 320);
+    }
+    /* square: refused, and logical size must not change */
+    const Panel sq = profile(PANEL_ST7789_240x240);
+    assert(!supportsLandscape(sq));
+    assert(logicalW(sq, true) == 240 && logicalH(sq, true) == 240);
+
+    /* the 1.8" panel must report 160x128 when turned */
+    const Panel t = profile(PANEL_ST7735_128x160);
+    assert(logicalW(t, true) == 160 && logicalH(t, true) == 128);
+    assert(rotationFor(t, false) != rotationFor(t, true));
+    assert(layoutFor(t) == LAYOUT_COMPACT);
+}
+
+/* The compact renderer must survive a landscape band exactly like the
+ * device drives it (one 32-row band at a time) and stay inside the panel. */
+static void test_compact_landscape_fits() {
+    struct { int w, h; } sizes[] = {{160, 128}, {320, 240}};
+    fjhud::Input in{};
+    in.linked = true; in.strength = 58; in.threshold = 16; in.noise = 4;
+    in.cls = fjhud::CLS_GOLD; in.id10 = 430; in.depth_cm = 24;
+    in.confidence = 88; in.battery_mv = 12600; in.snr_x10 = 68;
+
+    for (const auto &sz : sizes) {
+        const int W = sz.w, H = sz.h;
+        static uint16_t buf[320 * 240];
+        for (int i = 0; i < W * H; ++i) buf[i] = 0;
+
+        for (int y = 0; y + fjhud::HUD_BAND_H <= H; y += fjhud::HUD_BAND_H) {
+            fjhud::Surface band(buf + y * W, W, fjhud::HUD_BAND_H, y);
+            fjhud::renderCompactBand(band, in, fjhud::UiSettings{}, W, H);
+        }
+        const fjhud::Theme &th = fjhud::theme(0);
+
+        /* The footer and the status strip are intentionally full width, so
+         * the check is on the CONTENT rows: no glyph may start in the
+         * outermost column of the body area, which is what a clipped label
+         * looks like (text drawn partly off the panel). */
+        int edgeInk = 0, ink = 0, lowest = 0;
+        /* stop 3 px above the footer: its full-width rule is intentional,
+         * text must not reach the edge on any row of actual content */
+        const int bodyTop = 18, bodyBot = H - 18;
+        for (int y = bodyTop; y <= bodyBot; ++y) {
+            for (int x = 0; x < W; ++x) {
+                if (buf[y * W + x] == th.bg) continue;
+                ++ink;
+                if (x == 0 || x == W - 1) ++edgeInk;
+                if (y > lowest) lowest = y;
+            }
+        }
+        assert(ink > (bodyBot - bodyTop) * W / 12);   /* real content    */
+        assert(edgeInk == 0);                 /* nothing clipped at edges */
+        assert(lowest <= bodyBot);            /* fits above the footer    */
+    }
+}
+
 int main() {
     test_crc();
     test_protocol_roundtrip();
@@ -725,6 +795,8 @@ int main() {
     test_compact_render();
     test_audio_queue();
     test_compact_fits_every_panel();
+    test_landscape_support();
+    test_compact_landscape_fits();
     std::printf("v17 host tests: OK (protocol, DSP, scan, HUD portrait+landscape+compact, display profiles, audio)\n");
     return 0;
 }

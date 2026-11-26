@@ -89,10 +89,14 @@ static inline int16_t logicalW(const Panel &p, bool landscape) {
 static inline int16_t logicalH(const Panel &p, bool landscape) {
     return landscape ? (p.w > p.h ? p.h : p.w) : (p.w > p.h ? p.w : p.h);
 }
+/* Landscape is offered whenever the panel is a rectangle.  A square panel
+ * (240x240) has literally nothing to gain from a quarter turn, so it is the
+ * only exception.  The 1.8" 128x160 does benefit: turned on its side it is
+ * 160 wide, which is enough for the compact layout, and it matches how the
+ * coil is swung (wide, low).  The renderer takes the real size, so a small
+ * landscape screen is supported rather than refused. */
 static inline bool supportsLandscape(const Panel &p) {
-    const int16_t lo = p.w > p.h ? p.w : p.h;
-    const int16_t sh = p.w > p.h ? p.h : p.w;
-    return lo >= 200 && lo > sh;      /* square panels have nothing to gain */
+    return p.w != p.h;
 }
 
 /* ST7789 rotation for 320x172 on the onboard module: 3.
