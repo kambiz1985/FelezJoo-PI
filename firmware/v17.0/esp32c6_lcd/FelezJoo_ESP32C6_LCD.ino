@@ -33,9 +33,11 @@
 #include <HardwareSerial.h>
 #include <TFT_eSPI.h>
 #include "../common/fj_protocol.h"
+#include "../common/fj_hud.h"
 #include "web_app.h"
 
 using namespace fjproto;
+using namespace fjhud;
 
 static const char *AP_SSID = "FLEZJOO-17";
 static const char *AP_PASS = "12345678";
@@ -51,6 +53,13 @@ static Curve curve{};
 static uint32_t last_tel_ms = 0;
 static uint32_t last_curve_ms = 0;
 static uint32_t last_draw_ms = 0;
+static uint32_t boot_ms = 0;        /* v17.3: boot animation clock (no delay) */
+static uint8_t  boot_stage = 0;     /* 0 boot, 1 wifi, 2 ready                */
+static UiSettings ui{};             /* theme / brightness / alerts (app)     */
+static uint16_t band_buf[172 * HUD_BAND_H];   /* ~11 KB band framebuffer    */
+static bool     hud_ready = false;  /* first full HUD paint done              */
+static bool     scan_requested = false;       /* mirror of the latest cmd     */
+static void     apply_backlight();
 static uint8_t seq_tx = 0;
 static uint32_t point_seq = 0;
 static uint8_t dev_mode = 0;        /* 0=PI 1=3D Scan 2=GEO (chosen in the web app boot screen) */
@@ -200,7 +209,9 @@ static void handle_cmd() {
     const uint8_t a1 = server.hasArg("arg1") ? (uint8_t)server.arg("arg1").toInt() : 0;
     const int16_t a2 = server.hasArg("arg2") ? (int16_t)server.arg("arg2").toInt() : 0;
     send_cmd(cmd, a1, a2);
-    if (cmd == CMD_CLEAR_MAP) { points_count = 0; points_head = 0; point_seq = 0; }
+    if (cmd == CMD_START_SCAN) scan_requested = true;
+    if (cmd == CMD_STOP_SCAN) scan_requested = false;
+    if (cmd == CMD_CLEAR_MAP) { points_count = 0; points_head = 0; point_seq = 0; scan_requested = false; }
     server.send(200, "application/json", "{\"ok\":true}");
 }
 
@@ -222,6 +233,15 @@ static void handle_settings() {
     s.reserved[2] = (uint8_t)(server.hasArg("vol")   ? server.arg("vol").toInt()   : 0);
     s.reserved[3] = (uint8_t)(server.hasArg("smode") ? server.arg("smode").toInt() : 0);
     s.reserved[4] = (uint8_t)(server.hasArg("mode")  ? server.arg("mode").toInt()  : 0); /* v17.2: PI/3D/GEO */
+    /* v17.3 screen settings: theme (0 dark / 1 light) + brightness (30..100) */
+    ui.theme      = (uint8_t)(server.hasArg("theme") ? server.arg("theme").toInt() : ui.theme);
+    ui.brightness = (uint8_t)(server.hasArg("bright") ? server.arg("bright").toInt() : ui.brightness);
+    ui.theme = ui.theme ? 1 : 0;
+    if (ui.brightness < 30) ui.brightness = 30;
+    if (ui.brightness > 100) ui.brightness = 100;
+    s.reserved[5] = (uint8_t)(ui.theme & 1);
+    s.reserved[6] = ui.brightness;
+    apply_backlight();
     dev_mode = s.reserved[4];
     uint8_t p[SETTINGS_LEN];
     pack(s, p);
@@ -236,95 +256,69 @@ static void handle_not_found() {
 }
 
 /* -------------------------------------------------------------------- */
-static int py_prev(int set = -999);
+static void apply_backlight() {
+    /* PWM the backlight so the phone slider really dims the panel */
+    const int duty = (int)ui.brightness * 255 / 100;
+    analogWrite(TFT_BL, duty);
+}
 
-static void draw_screen() {
-    const bool live = (millis() - last_tel_ms) < 1500;
-    tft.fillScreen(TFT_BLACK);
-    tft.setTextColor(TFT_CYAN);
-    tft.setTextSize(2);
-    tft.setCursor(6, 6);
-    tft.print("FELEZJOO");
-    tft.setTextSize(1);
-    tft.setTextColor(TFT_WHITE);
-    tft.setCursor(120, 12);
-    tft.print("v17.0");
+/* v17.3 HUD — the shared fjhud renderer, pushed band by band.
+ * 172x320x2 = 110 KB per full frame; a 32-row band buffer is ~11 KB.
+ * ST7789 expects big-endian RGB565 on the wire, the renderer works in
+ * native little-endian uint16_t, hence the swap before each push. */
+static void push_band(int y0) {
+    const int n = 172 * HUD_BAND_H;
+    for (int i = 0; i < n; ++i) {
+        const uint16_t v = band_buf[i];
+        band_buf[i] = (uint16_t)((v >> 8) | (v << 8));
+    }
+    tft.pushImage(0, y0, 172, HUD_BAND_H, (uint16_t *)band_buf, false);
+}
 
-    tft.drawLine(4, 30, 168, 30, TFT_DARKGREY);
+static Input hud_input() {
+    Input in;
+    in.linked = (millis() - last_tel_ms) < 2000;
+    in.age_ms = millis() - last_tel_ms;
+    in.strength = tel.strength;
+    in.threshold = tel.threshold ? tel.threshold : 8;
+    in.noise = tel.noise;
+    in.id10 = tel.id10;
+    in.fe = tel.fe;
+    in.depth_cm = tel.depth_cm;
+    in.battery_mv = tel.battery_mv;
+    in.snr_x10 = tel.snr_x10;
+    in.cls = tel.cls;
+    in.flags = tel.flags;
+    in.sens = tel.sens ? tel.sens : 10;
+    in.confidence = tel.confidence;
+    in.mode = dev_mode;
+    in.scanning = (tel.flags & FLAG_SCANNING) || scan_requested;
+    in.wifi = true;                     /* soft-AP is always up            */
+    in.points = (int16_t)(points_count > 32000 ? 32000 : points_count);
+    in.curve = (millis() - last_curve_ms) < 5000 ? curve.samples : nullptr;
+    in.curve_active = in.curve && curve.active;
+    return in;
+}
 
-    tft.setTextColor(TFT_WHITE);
-    tft.setCursor(6, 40);
-    tft.print("SIGNAL");
-    const int bar = live ? (int)(tel.strength / 8) : 0;
-    tft.drawRect(6, 54, 160, 12, TFT_DARKGREY);
-    tft.fillRect(8, 56, constrain(bar, 0, 156), 8,
-                 tel.strength > tel.threshold ? TFT_GREEN : TFT_BLUE);
-
-    tft.setCursor(6, 78);
-    tft.print("ID ");
-    tft.print(live && tel.id10 >= 0 ? String(tel.id10 / 10.0, 1) : "--");
-    tft.setCursor(90, 78);
-    tft.print("FE ");
-    tft.print(live && tel.fe >= 0 ? String(tel.fe) : "--");
-
-    static const char *names[] = {"--", "IRON", "NON-FE", "GOLD", "VOID", "OVL", "UNK"};
-    tft.setCursor(6, 96);
-    tft.setTextColor(live && tel.cls == 3 ? TFT_YELLOW : TFT_WHITE);
-    tft.print("TARGET: ");
-    tft.print(names[live && tel.cls < 7 ? tel.cls : 0]);
-
-    tft.setTextColor(TFT_WHITE);
-    tft.setCursor(6, 114);
-    tft.print("DEPTH ");
-    tft.print(live && tel.depth_cm > 0 ? String(tel.depth_cm) + " cm" : "--");
-    tft.setCursor(100, 114);
-    tft.print(String(tel.battery_mv / 1000.0, 1) + " V");
-
-    tft.drawLine(4, 134, 168, 134, TFT_DARKGREY);
-    tft.setCursor(6, 144);
-    tft.setTextColor(TFT_CYAN);
-    tft.print("WIFI AP  FLEZJOO-17");
-    tft.setTextColor(TFT_WHITE);
-    tft.setCursor(6, 160);
-    tft.print("PHONE  192.168.4.1");
-    tft.setCursor(6, 176);
-    tft.print("POINTS ");
-    tft.print(String(points_count));
-    tft.setCursor(6, 196);
-    tft.setTextColor(live ? TFT_GREEN : TFT_RED);
-    tft.print(live ? "LINK OK" : "LINK LOST");
-    /* v17.2: حالت کار انتخاب‌شده در صفحهٔ بوت اپ */
-    tft.setCursor(104, 196);
-    tft.setTextColor(TFT_YELLOW);
-    tft.print(mode_name(dev_mode));
-    tft.setTextColor(TFT_WHITE);
-    tft.setCursor(6, 216);
-    tft.print("SENS ");
-    tft.print(String(tel.sens));
-    tft.setCursor(60, 216);
-    tft.print("NOISE ");
-    tft.print(String(tel.noise));
-    tft.setCursor(112, 216);
-    tft.print(live ? String(tel.confidence) + "%" : "--");
-
-    /* Mini decay curve */
-    tft.drawLine(4, 270, 168, 270, TFT_DARKGREY);
-    if (millis() - last_curve_ms < 3000) {
-        int px = 4;
-        for (int i = 0; i < 40; ++i) {
-            const int y = 300 - constrain((int)curve.samples[i] / 24, 0, 50);
-            const int nx = 4 + i * 4;
-            if (i) tft.drawLine(px, py_prev(), nx, y, TFT_YELLOW);
-            px = nx;
-            py_prev(y);
-        }
+static void draw_hud() {
+    const Input in = hud_input();
+    for (int y = 0; y < 320; y += HUD_BAND_H) {
+        Surface band(band_buf, 172, HUD_BAND_H, y);
+        renderHudBand(band, in, ui);
+        push_band(y);
     }
 }
 
-static int s_prev_y = 300;
-static int py_prev(int set = -999) {
-    if (set != -999) { s_prev_y = set; }
-    return s_prev_y;
+static void draw_boot() {
+    const uint32_t el = millis() - boot_ms;
+    int pct = (int)(el * 100 / 2600);
+    if (pct > 100) pct = 100;
+    boot_stage = pct < 40 ? 0 : (pct < 90 ? 1 : 2);
+    for (int y = 0; y < 320; y += HUD_BAND_H) {
+        Surface band(band_buf, 172, HUD_BAND_H, y);
+        renderBoot(band, boot_stage, pct, dev_mode, ui.theme);
+        push_band(y);
+    }
 }
 
 void setup() {
@@ -334,9 +328,9 @@ void setup() {
     tft.init();
     tft.setRotation(1);
     tft.fillScreen(TFT_BLACK);
-    digitalWrite(TFT_BL, HIGH);
     pinMode(TFT_BL, OUTPUT);
-    digitalWrite(TFT_BL, HIGH);
+    apply_backlight();
+    boot_ms = millis();
 
     WiFi.mode(WIFI_AP);
     WiFi.softAP(AP_SSID, AP_PASS, 6, 0, 4);
@@ -352,29 +346,30 @@ void setup() {
     server.onNotFound(handle_not_found);
     server.begin();
 
-    /* صفحهٔ بوت LCD: پرسش حالت کار (ورودی از اپ — کلید اضافه روی برد نیست) */
-    tft.setTextSize(1);
-    tft.setTextColor(TFT_CYAN);
-    tft.setCursor(10, 84);
-    tft.print("SELECT MODE IN PHONE APP:");
-    tft.setTextColor(TFT_WHITE);
-    tft.setCursor(10, 100);
-    tft.print("PI MODE / 3D SCAN / GEO SCANNER");
-    tft.setCursor(10, 116);
-    tft.print("http://192.168.4.1");
-    tft.setTextSize(2);
-    tft.setTextColor(TFT_GREEN);
-    tft.setCursor(10, 140);
-    tft.print("READY");
-    delay(500);
+    /* v17.3: animated boot screen (shared renderer) replaces the text dump.
+     * No delay(): the AP and the UART link are already live; the first HUD
+     * frame is painted as soon as the 2.6 s boot clock has elapsed. */
+    draw_boot();
 }
 
 void loop() {
     dns.processNextRequest();
     server.handleClient();
     while (Link.available()) decoder.push((uint8_t)Link.read(), on_frame, nullptr);
-    if (millis() - last_draw_ms > 250) {
+    if (!hud_ready) {
+        static uint32_t last_boot_ms = 0;
+        if (millis() - last_boot_ms > 100) {      /* ~10 fps boot animation */
+            last_boot_ms = millis();
+            draw_boot();
+        }
+        if (millis() - boot_ms >= 2600) {
+            hud_ready = true;
+            draw_hud();
+        }
+        return;
+    }
+    if (millis() - last_draw_ms > 240) {          /* 4 Hz instrument refresh */
         last_draw_ms = millis();
-        draw_screen();
+        draw_hud();
     }
 }

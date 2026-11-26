@@ -64,6 +64,58 @@ canvas{width:100%;display:block;border-radius:12px;background:#050d13;border:1px
 .log div{border-bottom:1px dotted #143040;padding:1px 0}
 .class-iron{color:var(--red)}.class-gold{color:var(--yellow)}.class-nonfe{color:var(--cyan)}
 .class-void{color:var(--violet)}.class-none{color:var(--dim)}
+/* ---- v17.3: داشبورد کاکپیت صفحهٔ اول ---- */
+.cockpit{display:grid;grid-template-columns:minmax(300px,1.25fr) minmax(250px,1fr);gap:12px;
+  background:linear-gradient(180deg,#0b1a24,#08141c);border:1px solid var(--line);border-radius:18px;
+  padding:12px;margin-bottom:12px;box-shadow:0 18px 44px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.cockpit:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(600px 220px at 30% -10%,rgba(41,211,211,.10),transparent 70%)}
+@media(max-width:820px){.cockpit{grid-template-columns:1fr}}
+.cock-hero{display:flex;flex-direction:column;min-width:0}
+.cock-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.cock-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  border-radius:20px;padding:3px 10px;font-size:10.5px;color:var(--dim);background:#08161e;
+  font-variant-numeric:tabular-nums}
+.cock-badge b{color:var(--txt);font-size:11px}
+.cock-badge.on{border-color:#1e6f4a;color:var(--green)}
+.cock-badge.warn{border-color:#8b5a1e;color:var(--yellow)}
+.cock-badge.err{border-color:#8b3a3a;color:var(--red)}
+.cock-spacer{flex:1}
+#heroGauge{width:100%;height:250px;display:block}
+@media(max-width:560px){#heroGauge{height:220px}}
+.cock-under{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+.cock-chip{background:#0a1922;border:1px solid var(--line);border-radius:10px;padding:6px 9px;min-width:0}
+.cock-chip .k{font-size:9.5px;color:var(--dim);letter-spacing:.4px}
+.cock-chip .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.cock-side{display:grid;grid-template-rows:auto 1fr;gap:10px;min-width:0}
+.ident-card{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;
+  background:linear-gradient(180deg,#102430,#0c1b24);border:1px solid var(--line);border-radius:14px;padding:10px}
+.ident-card.gold{border-color:#7a5c12;box-shadow:0 0 0 1px #7a5c12 inset,0 8px 26px rgba(255,212,92,.08)}
+.ident-card.iron{border-color:#6b2c2c}
+.ident-card.void{border-color:#4e3a86}
+.ident-card.ovl{border-color:#8b3a3a;animation:ovlblink 1s steps(2) infinite}
+.ident-ingot svg{width:58px;height:36px;display:block}
+.ident-name{font-size:21px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ident-sub{display:flex;gap:10px;font-size:10.5px;color:var(--dim);margin-top:3px;flex-wrap:wrap}
+.ident-sub b{color:var(--txt);font-variant-numeric:tabular-nums}
+.ident-bars{display:flex;flex-direction:column;gap:6px;margin-top:7px}
+.ident-bar{display:grid;grid-template-columns:44px 1fr 46px;align-items:center;gap:7px;font-size:10px;color:var(--dim)}
+.ident-bar .track{height:7px;border-radius:5px;background:#06121a;border:1px solid var(--line);overflow:hidden}
+.ident-bar .track i{display:block;height:100%;width:0;border-radius:4px;transition:width .15s}
+.ident-bar b{color:var(--txt);font-variant-numeric:tabular-nums;text-align:end;font-size:11px}
+.idaxis{position:relative;height:26px;margin-top:4px}
+.idaxis .bar{position:absolute;inset:8px 0 auto;height:7px;border-radius:5px;
+  background:linear-gradient(90deg,#ff6b6b,#b98cff 18%,#29d3d3 40%,#ffd45c 62%,#5aa9ff 100%)}
+.idaxis .mark{position:absolute;top:2px;width:2px;height:19px;background:#fff;border-radius:2px;
+  box-shadow:0 0 6px #000,0 0 3px #fff;transform:translateX(-50%);transition:left .15s}
+.idaxis .lab{position:absolute;top:17px;font-size:8.5px;color:var(--dim);transform:translateX(-50%)}
+.spectrum{background:#08151d;border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:96px;
+  display:flex;flex-direction:column;gap:4px}
+.spectrum .hd{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);letter-spacing:.5px}
+#spectrumCv{flex:1;width:100%;height:64px;display:block}
+.freshness{height:3px;border-radius:2px;background:#06121a;overflow:hidden;margin-top:4px}
+.freshness i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--yellow),var(--red))}
 /* ---- نمای زنده هدف (طرح هدف‌یاب) ---- */
 .tgt-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
 .tgt-chip{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
@@ -425,15 +477,58 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
       </div>
     </section>
 
-    <div class="grid">
-      <div class="card"><div class="k">قدرت سیگنال</div><div class="v" id="vSig">0</div>
-        <div class="meter"><i id="mSig"></i><b id="mThr"></b></div></div>
-      <div class="card"><div class="k">نوع هدف</div><div class="v class-none" id="vCls">—</div>
-        <div class="k" id="vId">ID: —　FE: —</div></div>
-      <div class="card"><div class="k">عمق تخمینی</div><div class="v" id="vDepth">—<span class="u">cm</span></div>
-        <div class="k" id="vSnr">SNR: —</div></div>
-      <div class="card"><div class="k">باتری / نقاط</div><div class="v" id="vBat">—<span class="u">V</span></div>
-        <div class="k" id="vPts">points: 0</div></div>
+    <div class="cockpit" id="cockpit">
+      <div class="cock-hero">
+        <div class="cock-top">
+          <span class="cock-badge" id="cbMode">PI</span>
+          <span class="cock-badge" id="cbLink">لینک —</span>
+          <span class="cock-badge" id="cbScan">آماده</span>
+          <span class="cock-spacer"></span>
+          <span class="cock-badge" id="cbSnr">SNR —</span>
+          <span class="cock-badge" id="cbNoise">نویز —</span>
+          <span class="cock-badge" id="cbBat">باتری —</span>
+        </div>
+        <canvas id="heroGauge" aria-label="گیج اصلی سیگنال"></canvas>
+        <div class="cock-under">
+          <div class="cock-chip"><div class="k">SENS · حساسیت</div><div class="v" id="vSens">—</div></div>
+          <div class="cock-chip"><div class="k">DEPTH · عمق</div><div class="v" id="vDepth">—<span class="u">cm</span></div></div>
+          <div class="cock-chip"><div class="k">CONF · اطمینان</div><div class="v conf-t" id="vConf">—</div></div>
+        </div>
+      </div>
+      <div class="cock-side">
+        <div class="ident-card" id="identCard">
+          <div class="ident-ingot">
+            <svg viewBox="0 0 72 44" aria-hidden="true">
+              <path id="identIngot" d="M13 30 L21 15 H51 L59 30 Z" fill="#39454e" stroke="#141e26" stroke-width="2" stroke-linejoin="round"/>
+              <path id="identIngotTop" d="M21 15 H51 L46 8 H26 Z" fill="#5a6a75" stroke="#141e26" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div style="min-width:0">
+            <div class="ident-name class-none" id="vCls">—</div>
+            <div class="ident-sub">
+              <span>ID <b id="vId">—</b></span>
+              <span>FE <b id="vFe">—</b></span>
+              <span>SNR <b id="vSnr">—</b></span>
+            </div>
+            <div class="idaxis" aria-label="مقیاس شناسهٔ هدف">
+              <div class="bar"></div><div class="mark" id="vIdMark" style="left:50%"></div>
+              <span class="lab" style="left:2%">0 آهن</span><span class="lab" style="left:30%">۳۰</span>
+              <span class="lab" style="left:50%">۵۰</span><span class="lab" style="left:70%">۷۰</span>
+              <span class="lab" style="left:98%">۱۰۰</span>
+            </div>
+          </div>
+        </div>
+        <div class="spectrum">
+          <div class="hd"><span>SPECTRUM · طیف شناسه</span><span id="specCls">—</span></div>
+          <canvas id="spectrumCv"></canvas>
+          <div class="hd"><span id="specRange">—</span><span id="specPts">نقاط: 0</span></div>
+          <div class="freshness" title="تازگی داده"><i id="freshBar"></i></div>
+        </div>
+        <div class="ident-bars">
+          <div class="ident-bar"><span>سیگنال</span><div class="track"><i id="barSig"></i></div><b id="barSigV">0</b></div>
+          <div class="ident-bar"><span>آستانه</span><div class="track"><i id="barThr" style="background:var(--red)"></i></div><b id="barThrV">0</b></div>
+        </div>
+      </div>
     </div>
 
     <div class="panel" id="tgtPanel" data-layout="A" style="margin-top:12px">
@@ -563,6 +658,7 @@ const BASE = location.protocol.startsWith('http') ? '' : 'http://192.168.4.1';
 const $ = id => document.getElementById(id);
 const S = {
   tel:{strength:0,threshold:8,noise:4,id:-1,fe:-1,depth:-1,battery:0,cls:0,snr:0,sens:10,flags:0,conf:0},
+  lastStateMs:0,
   curve:new Array(40).fill(0), points:[], lastSeq:0, demo:false, scanning:false,
   filters:1|4|16|32|64|256, mask:15, yaw:0.7, pitch:-0.55, zoom:1, lastPoll:0, online:false,
   hist:[], angleDeg:0, groundAuto:true, lastHist:0,
@@ -1026,6 +1122,7 @@ async function poll(){
   try{
     const st = await api('/api/state');
     S.tel = st.telemetry;
+    S.lastStateMs = Date.now();
     S.online = st.telemetry.age < 2000;
     $('conn').textContent = S.online ? 'دستگاه متصل' : 'دستگاه متصل نیست';
     $('dot').className = 'dot'+(S.online?' on':'');
@@ -1081,19 +1178,239 @@ function fit(canvas){
   const c=canvas.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
   return {c,w:r.width,h:r.height};
 }
+function meterScale(thr){ return Math.max(120,(thr||8)*6); }
+function signalPct(t){ return clamp(Math.round((t.strength||0)/meterScale(t.threshold)*100),0,100); }
+function batteryPct(mv){ if(!mv||mv<3000) return -1; return clamp(Math.round((mv*100-900000)/3600),0,100); }
+/* ================= v17.3 kاکپیت: منطق سه‌گانه ================= */
+const HEROAG={
+  cur:0, target:0, raf:0,
+  lerp(){ this.cur += (this.target-this.cur)*0.16; return this.cur; }
+};
+function heroColor(pct){
+  if(pct>=88) return '#ff5d5d';
+  if(pct>=66) return '#ff9a3c';
+  if(pct>=40) return '#ffcf4d';
+  return '#3ee089';
+}
+function liveAge(){
+  return S.lastStateMs ? (Date.now()-S.lastStateMs) : 1e9;
+}
+function updateCockpit(t){
+  const sc=meterScale(t.threshold);
+  const sp=signalPct(t);
+  HEROAG.target=sp;
+  const bp=batteryPct(t.battery);
+  const age=liveAge();
+  const linked=(t.linked!==false) && age<2500;
+
+  /* pills */
+  const mode=$('cbMode'); if(mode) mode.textContent=(t.mode===1?'3D':t.mode===2?'GEO':'PI');
+  const link=$('cbLink');
+  if(link){
+    link.className='cock-badge '+(linked?'on':(age<8000?'warn':'err'));
+    link.textContent=linked?'LINK OK':(age<8000?'LINK LOST':'NO LINK');
+  }
+  const scan=$('cbScan');
+  if(scan){
+    const on=!!(t.flags&4)||!!t.scanning;
+    scan.className='cock-badge '+(on?'on':'');
+    scan.textContent=on?'SCANNING':'READY';
+  }
+  const snr=$('cbSnr');
+  if(snr){
+    const v=(t.snr||0)/10;
+    snr.className='cock-badge '+(v>=3?'on':'');
+    snr.innerHTML='SNR <b>'+v.toFixed(1)+'</b>';
+  }
+  const nz=$('cbNoise');
+  if(nz){
+    const lvl=(t.noise==null?-1:(t.noise>60?2:(t.noise>25?1:0)));
+    nz.className='cock-badge '+(lvl===0?'on':(lvl===1?'warn':'err'));
+    nz.innerHTML='NOISE <b>'+(lvl<0?'—':['LOW','MED','HIGH'][lvl])+'</b>';
+  }
+  const bat=$('cbBat');
+  if(bat){
+    bat.className='cock-badge '+(bp<0?'':bp>55?'on':bp>22?'warn':'err');
+    bat.innerHTML='BAT <b>'+(bp<0?'—':bp+'%')+'</b>';
+  }
+
+  /* chips */
+  const sens=$('vSens'); if(sens) sens.textContent=(t.sens||10);
+  const dep=$('vDepth'); if(dep) dep.innerHTML=(t.depth>0?t.depth:'—')+'<span class="u">cm</span>';
+  const cf=confOf(t), conf=$('vConf');
+  if(conf){
+    conf.textContent=cf>0?cf+'%':'—';
+    conf.style.color=cf>=75?'var(--green)':cf>=45?'var(--yellow)':cf>0?'var(--orange)':'var(--dim)';
+  }
+
+  /* target identity */
+  const cls=t.cls||0;
+  const name=$('vCls');
+  if(name){
+    name.textContent=CLS[cls]||'—';
+    name.className='ident-name class-'+['none','iron','nonfe','gold','void','ovl','none','none'][cls];
+    name.style.color=COL[cls]||'var(--txt)';
+  }
+  const card=$('identCard');
+  if(card){
+    card.className='ident-card '+['none','iron','nonfe','gold','void','ovl','none','none'][cls];
+  }
+  const idEl=$('vId'); if(idEl) idEl.textContent=t.id>=0?(t.id/10).toFixed(1):'—';
+  const feEl=$('vFe'); if(feEl) feEl.textContent=t.fe>=0?t.fe:'—';
+  const snrEl=$('vSnr'); if(snrEl) snrEl.textContent=((t.snr||0)/10).toFixed(1);
+  const mk=$('vIdMark');
+  if(mk) mk.style.left=clamp(t.id>=0?t.id/10:50,0,100)+'%';
+  const ing=$('identIngot'), ingT=$('identIngotTop');
+  const c=COL[cls]||'#39454e';
+  if(ing) ing.setAttribute('fill',c);
+  if(ingT) ingT.setAttribute('fill',shade(c,42));
+
+  /* bars */
+  const sig=$('barSig');
+  if(sig){ sig.style.width=sp+'%'; sig.style.background=heroColor(sp); }
+  const sigV=$('barSigV'); if(sigV) sigV.textContent=sp;
+  const thr=$('barThr');
+  if(thr){ thr.style.width=clamp(Math.round((t.threshold||8)/sc*100),2,100)+'%'; }
+  const thrV=$('barThrV'); if(thrV) thrV.textContent=t.threshold||8;
+
+  /* freshness (how old the last frame is) */
+  const fb=$('freshBar');
+  if(fb) fb.style.width=clamp(100-age/50,0,100)+'%';
+  const spec=$('specCls'); if(spec) spec.textContent=CLS[cls]||'—';
+  const sp2=$('specPts'); if(sp2) sp2.textContent='نقاط: '+S.points.length;
+  const sr=$('specRange');
+  if(sr) sr.textContent=(t.depth>0?'عمق '+t.depth+' سانتی‌متر':'در انتظار هدف');
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  const r=clamp((n>>16)+amt,0,255), g=clamp(((n>>8)&255)+amt,0,255), b=clamp((n&255)+amt,0,255);
+  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+/* ---- گیج اصلی: نیم‌دایره با نوارهای زون، نشانگر درخشان، عدد مرکزی ---- */
+function drawHero(t){
+  const cv=$('heroGauge'); if(!cv) return;
+  const dpr=window.devicePixelRatio||1;
+  const cw=cv.clientWidth, chh=cv.clientHeight;
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){
+    cv.width=Math.round(cw*dpr); cv.height=Math.round(chh*dpr);
+  }
+  const g=cv.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,cw,chh);
+  const cx=cw/2, r=Math.min(cw*0.46,chh*0.74);
+  const my=chh*0.90;
+  const ro=r, ri=r*0.80;
+  const A0=Math.PI, A1=2*Math.PI;
+  const val=HEROAG.lerp();
+
+  /* track */
+  g.beginPath(); g.arc(cx,my,ro,A0,A1); g.arc(cx,my,ri,A1,A0,true); g.closePath();
+  g.fillStyle='rgba(255,255,255,.045)'; g.fill();
+
+  /* zone bands on the inner rim */
+  const zones=[[0,40,'#3ee089'],[40,66,'#ffcf4d'],[66,88,'#ff9a3c'],[88,100,'#ff5d5d']];
+  for(const [a,b,col] of zones){
+    g.beginPath();
+    g.arc(cx,my,ri+1,A0+(A1-A0)*a/100,A0+(A1-A0)*b/100);
+    g.arc(cx,my,ri-3,A0+(A1-A0)*b/100,A0+(A1-A0)*a/100,true);
+    g.closePath(); g.fillStyle=col; g.globalAlpha=.42; g.fill(); g.globalAlpha=1;
+  }
+  /* live arc */
+  if(val>0.4){
+    const a1=A0+(A1-A0)*val/100;
+    const col=heroColor(val);
+    g.beginPath(); g.arc(cx,my,ro-3,A0,a1); g.arc(cx,my,ri+3,a1,A0,true); g.closePath();
+    const grd=g.createLinearGradient(cx-ro,my,cx+ro,my);
+    grd.addColorStop(0,'rgba(46,230,230,.15)'); grd.addColorStop(1,col);
+    g.fillStyle=grd; g.fill();
+    g.save(); g.shadowColor=col; g.shadowBlur=16;
+    g.beginPath(); g.arc(cx,my,ro-3,A0,a1); g.lineWidth=2; g.strokeStyle=col; g.stroke();
+    g.restore();
+  }
+  /* ticks */
+  for(let i=0;i<=50;i++){
+    const a=A0+(A1-A0)*i/50, major=i%5===0;
+    const r0=ro+2, r1=ro+(major?7:4);
+    g.beginPath();
+    g.moveTo(cx+Math.cos(a)*r0,my+Math.sin(a)*r0);
+    g.lineTo(cx+Math.cos(a)*r1,my+Math.sin(a)*r1);
+    g.strokeStyle=major?'rgba(232,246,251,.62)':'rgba(127,155,171,.35)';
+    g.lineWidth=major?1.4:1; g.stroke();
+    if(major&&i%10===0&&i!==0&&i!==50){
+      g.fillStyle='rgba(127,155,171,.95)';
+      g.font='600 10px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillText(String(i*2),cx+Math.cos(a)*(ro+13),my+Math.sin(a)*(ro+13));
+    }
+  }
+  /* threshold tick */
+  const at=A0+(A1-A0)*clamp(meterScale(t.threshold)>0?(t.threshold/meterScale(t.threshold))*100:0,0,100)/100;
+  g.beginPath();
+  g.moveTo(cx+Math.cos(at)*(ri-3),my+Math.sin(at)*(ri-3));
+  g.lineTo(cx+Math.cos(at)*(ro+2),my+Math.sin(at)*(ro+2));
+  g.strokeStyle='rgba(232,246,251,.92)'; g.lineWidth=2.2; g.stroke();
+
+  /* cursor */
+  const av=A0+(A1-A0)*clamp(val,0,100)/100;
+  const px=cx+Math.cos(av)*(ro+ri)/2, py=my+Math.sin(av)*(ro+ri)/2;
+  const col=heroColor(val);
+  g.save(); g.shadowColor=col; g.shadowBlur=18;
+  g.beginPath(); g.arc(px,py,7,0,Math.PI*2); g.fillStyle=col; g.fill(); g.restore();
+  g.beginPath(); g.arc(px,py,3,0,Math.PI*2); g.fillStyle='#fff'; g.fill();
+
+  /* centre readout */
+  const ovl=!!(t.flags&1)||t.cls===5;
+  g.textAlign='center'; g.textBaseline='alphabetic';
+  g.fillStyle=ovl?'#ff5d5d':'#e8f6fb';
+  const big=Math.round(ri*0.62);
+  g.font='800 '+big+'px system-ui,sans-serif';
+  g.fillText(String(Math.round(val)),cx,my-ri*0.30);
+  g.font='600 10.5px system-ui,sans-serif'; g.fillStyle='rgba(127,155,171,1)';
+  g.fillText('SIGNAL',cx,my-ri*0.30+16);
+  g.font='500 9.5px system-ui,sans-serif'; g.fillStyle='rgba(68,96,110,1)';
+  g.fillText('THR '+Math.round((t.threshold||8)/meterScale(t.threshold)*100),cx,my-ri*0.30+29);
+  g.font='700 11px system-ui,sans-serif';
+  g.fillStyle=ovl?'#ff5d5d':((t.cls||0)!==0?'#ff9a3c':'rgba(68,96,110,1)');
+  g.fillText(ovl?'OVERLOAD':(CLS[t.cls||0]||'NO TARGET'),cx,my-ri*0.30+45);
+
+  if(!HEROAG.raf&&Math.abs(HEROAG.target-HEROAG.cur)>0.05){
+    HEROAG.raf=requestAnimationFrame(()=>{ HEROAG.raf=0; requestAnimationFrame(()=>drawHero(S.tel)); });
+  }
+}
+/* ---- طیف شناسه: نمودار میله‌ای ID/Ring ---- */
+function drawSpectrum(t){
+  const cv=$('spectrumCv'); if(!cv) return;
+  const dpr=window.devicePixelRatio||1;
+  const cw=cv.clientWidth, chh=cv.clientHeight||64;
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){
+    cv.width=Math.round(cw*dpr); cv.height=Math.round(chh*dpr);
+  }
+  const g=cv.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,cw,chh);
+
+  const has=(t.id>=0&&t.snr>0);
+  const id=clamp((t.id>=0?t.id:0)/100,0,1);
+  const N=32, bw=cw/N;
+  for(let i=0;i<N;i++){
+    const xc=i/(N-1);
+    /* a synthetic bell around the ID value, scaled by SNR */
+    const amp=has?Math.exp(-Math.pow((xc-id)*3.4,2))*(clamp((t.snr||0)/60,0,1)*0.9+0.1):0;
+    const h=Math.max(1.5,amp*chh*0.92);
+    const y=chh-h;
+    const hue=has?(200-id*120):210;
+    g.fillStyle=has?`hsl(${hue} 78% ${45+amp*28}%)`:'rgba(68,96,110,.35)';
+    g.fillRect(i*bw+bw*0.18,y,bw*0.64,h);
+  }
+  if(has){
+    g.beginPath(); g.moveTo(id*cw,0); g.lineTo(id*cw,chh);
+    g.strokeStyle='rgba(255,212,92,.75)'; g.lineWidth=1; g.setLineDash([2,3]); g.stroke();
+    g.setLineDash([]);
+  }
+}
 function render(){
   const t=S.tel;
-  $('vSig').textContent=Math.round(t.strength||0);
-  const pct=Math.max(0,Math.min(100,(t.strength||0)/4));
-  $('mSig').style.width=pct+'%';
-  $('mThr').style.right=Math.max(0,Math.min(100,(t.threshold||8)/4))+'%';
-  const cls=$('vCls'); cls.textContent=CLS[t.cls||0];
-  cls.className='v class-'+['none','iron','nonfe','gold','void','iron','none','none'][t.cls||0];
-  $('vId').textContent='ID: '+(t.id>=0?(t.id/10).toFixed(1):'—')+'　FE: '+(t.fe>=0?t.fe:'—');
-  $('vDepth').innerHTML=(t.depth>0?t.depth:'—')+'<span class="u">cm</span>';
-  $('vSnr').textContent='SNR: '+(t.snr/10||0).toFixed(1);
-  $('vBat').innerHTML=(t.battery?(t.battery/1000).toFixed(1):'—')+'<span class="u">V</span>';
-  $('vPts').textContent='points: '+S.points.length;
+  updateCockpit(t);
+  drawHero(t); drawSpectrum(t);
   /* نوار سیگنال نمونهٔ چیدمان ۲ (دیجیتال) */
   if($('sigBarB').offsetParent){
     const fsB=Math.max(120,(t.threshold||8)*6);

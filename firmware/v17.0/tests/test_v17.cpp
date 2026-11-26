@@ -4,6 +4,7 @@
  */
 #include "fj_protocol.h"
 #include "fj_dsp.h"
+#include "fj_hud.h"
 
 #include <cassert>
 #include <cmath>
@@ -298,6 +299,126 @@ static void test_ground_freeze() {
     assert(fabsf(gb.coefficient() - 2.0f) < 0.6f);
 }
 
+/* ---------------- v17.3 HUD model ------------------------------------ */
+static void test_hud_meter_scale() {
+    using namespace fjhud;
+    assert(meterScale(0) == 120);        /* floor keeps the dial usable  */
+    assert(meterScale(8) == 120);
+    assert(meterScale(20) == 120);
+    assert(meterScale(30) == 180);       /* thr * 6 above the floor      */
+    assert(meterScale(100) == 600);
+}
+
+static void test_hud_battery_percent() {
+    using namespace fjhud;
+    assert(batteryPercent(0) < 0);       /* unknown / not connected      */
+    assert(batteryPercent(2000) < 0);    /* below the 3000 mV gate       */
+    assert(batteryPercent(9000) == 0);   /* 9.0 V = empty                */
+    assert(batteryPercent(12600) == 100);/* 12.6 V = full                */
+    assert(batteryPercent(10800) == 50);  /* middle of the 9..12.6 band  */
+    assert(batteryPercent(20000) == 100);/* clamped, never >100          */
+}
+
+static void test_hud_derive_idle() {
+    using namespace fjhud;
+    Input in;
+    in.linked = false;
+    const Model m = derive(in);
+    assert(m.sigPct == 0);
+    assert(!m.haveTarget);
+    assert(!m.overload);
+    assert(!m.linked);
+    assert(m.cls == fjhud::CLS_NONE);
+}
+
+static void test_hud_derive_target_and_overload() {
+    using namespace fjhud;
+    Input in;
+    in.linked = true;
+    in.age_ms = 100;
+    /* meterScale(40) = 240 counts, so 150 counts reads 62 % and the
+     * 40-count threshold sits at 16 %. */
+    in.strength = 150;
+    in.threshold = 40;
+    in.cls = fjhud::CLS_GOLD;
+    in.id10 = 430;
+    in.confidence = 88;
+    in.depth_cm = 24;
+    const Model m = derive(in);
+    assert(m.linked);
+    assert(m.sigPct >= 60 && m.sigPct <= 64);
+    assert(m.thrPct >= 15 && m.thrPct <= 18);
+    assert(m.haveTarget);
+    assert(m.golden);
+    assert(!m.overload);
+    assert(m.clsName != nullptr && m.clsName[0] == 'G');
+
+    in.flags = 0x01;                     /* overload flag from the DSP   */
+    const Model o = derive(in);
+    assert(o.overload);
+}
+
+static void test_hud_colors() {
+    using namespace fjhud;
+    const Theme &t = THEME_DARK;
+    assert(meterColor(t, 0) == t.green);
+    assert(meterColor(t, 39) == t.green);
+    assert(meterColor(t, 40) == t.yellow);
+    assert(meterColor(t, 65) == t.yellow);
+    assert(meterColor(t, 66) == t.orange);
+    assert(meterColor(t, 87) == t.orange);
+    assert(meterColor(t, 88) == t.red);
+    assert(meterColor(t, 100) == t.red);
+    assert(confColor(t, 0) == t.dimmer);
+    assert(confColor(t, 10) == t.orange);
+    assert(confColor(t, 45) == t.yellow);
+    assert(confColor(t, 75) == t.green);
+}
+
+/* Render one band of the HUD and make sure the drawing code really
+ * touches the buffer (catches a clipped/空 surface regression). */
+static void test_hud_render_band() {
+    using namespace fjhud;
+    static uint16_t buf[172 * HUD_BAND_H];
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) buf[i] = 0xBEEF;
+    Input in;
+    in.linked = true;
+    in.age_ms = 50;
+    in.strength = 300;
+    in.threshold = 90;
+    in.cls = fjhud::CLS_IRON;
+    in.depth_cm = 30;
+    in.confidence = 60;
+    in.battery_mv = 12000;
+    UiSettings ui;
+    Surface band(buf, 172, HUD_BAND_H, 0);
+    renderHudBand(band, in, ui);
+    int painted = 0;
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) if (buf[i] != 0xBEEF) ++painted;
+    assert(painted > 172 * HUD_BAND_H / 2);   /* header fully repainted */
+
+    /* a band in the middle must also paint (dial area) */
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) buf[i] = 0x1234;
+    Surface mid(buf, 172, HUD_BAND_H, 128);
+    renderHudBand(mid, in, ui);
+    painted = 0;
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) if (buf[i] != 0x1234) ++painted;
+    assert(painted > 172 * HUD_BAND_H / 4);
+}
+
+static void test_hud_render_boot() {
+    using namespace fjhud;
+    static uint16_t buf[172 * HUD_BAND_H];
+    for (int stage = 0; stage < 3; ++stage) {
+        for (int i = 0; i < 172 * HUD_BAND_H; ++i) buf[i] = 0x7777;
+        Surface band(buf, 172, HUD_BAND_H, 288);
+        renderBoot(band, stage, stage * 50, stage, 0);
+        int painted = 0;
+        for (int i = 0; i < 172 * HUD_BAND_H; ++i) if (buf[i] != 0x7777) ++painted;
+        assert(painted > 200);
+    }
+}
+
 int main() {
     test_crc();
     test_protocol_roundtrip();
@@ -311,6 +432,13 @@ int main() {
     test_kalman();
     test_spike_kill();
     test_ground_freeze();
-    std::printf("v17 host tests: OK (protocol, DSP, scan)\n");
+    test_hud_meter_scale();
+    test_hud_battery_percent();
+    test_hud_derive_idle();
+    test_hud_derive_target_and_overload();
+    test_hud_colors();
+    test_hud_render_band();
+    test_hud_render_boot();
+    std::printf("v17 host tests: OK (protocol, DSP, scan, HUD)\n");
     return 0;
 }
