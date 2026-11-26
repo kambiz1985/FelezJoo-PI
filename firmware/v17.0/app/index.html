@@ -143,12 +143,122 @@ canvas{width:100%;display:block;border-radius:12px;background:#050d13;border:1px
 @media(max-width:560px){.vol-foot{grid-template-columns:repeat(3,1fr)}}
 .vol-foot .v{font-size:20px}
 small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-height:1.7}
+/* ---- صفحهٔ بوت (انتخاب حالت هنگام روشن شدن) ---- */
+.boot-ovl{position:fixed;inset:0;z-index:60;background:radial-gradient(900px 600px at 50% -10%,#123047 0,#040a10 72%);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.boot-ovl.hide{display:none}
+.boot-card{width:min(540px,100%);background:linear-gradient(180deg,var(--panel),#0a1720);border:1px solid var(--line);
+  border-radius:20px;padding:26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.55);text-align:center}
+.boot-logo{width:56px;height:56px;border-radius:16px;margin:0 auto 12px;background:linear-gradient(135deg,var(--cyan),var(--blue));
+  display:grid;place-items:center;font-weight:800;color:#04121a;font-size:24px}
+.boot-card h2{font-size:18px;margin:0 0 6px;color:var(--txt)}
+.boot-sub{font-size:12px;color:var(--dim);margin:0 0 18px;line-height:1.9}
+.boot-modes{display:flex;flex-direction:column;gap:10px}
+.boot-mode{display:flex;flex-direction:column;gap:4px;align-items:stretch;padding:13px 14px;text-align:right;
+  font-size:15px;font-weight:800;border-radius:14px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--txt);cursor:pointer;transition:.15s;flex:none;font-family:inherit}
+.boot-mode small{font-size:11.5px;font-weight:400;color:var(--dim);line-height:1.6}
+.boot-mode:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.boot-mode.last{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset;background:#0a2a2e}
+.boot-mode .last-tag{font-size:10px;color:#04121a;background:var(--cyan);border-radius:10px;padding:1px 8px;
+  align-self:flex-start;font-weight:800}
+.boot-foot{font-size:10.5px;color:var(--dim);margin-top:14px;line-height:1.8}
+/* ---- چیپ حالت در هدر ---- */
+.mode-chip{border:1px solid var(--cyan);background:#0a2a2e;color:var(--cyan);border-radius:20px;
+  padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;flex:none}
+.mode-chip:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(41,211,211,.25)}
+/* ---- منوی حرفه‌ای ---- */
+.pm-group{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#0a1a24}
+.pm-group:last-child{margin-bottom:0}
+.pm-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--cyan);margin-bottom:8px;flex-wrap:wrap}
+.pm-title .num{width:19px;height:19px;border-radius:50%;background:var(--cyan);color:#04121a;font-size:11px;
+  display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+.pm-title .spacer{flex:1}
+.pm-sub{font-size:10.5px;color:var(--dim);margin-top:7px;line-height:1.8}
+.pm-slots{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.pm-slot{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:9px;padding:5px 8px;font-size:11px}
+.pm-slot .nm{flex:1;color:var(--txt);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.pm-slot .st{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums;direction:ltr}
+.pm-slot button{flex:none;padding:3px 9px;font-size:10.5px;border-radius:7px}
+.pm-slot.empty .nm{color:var(--dim);font-weight:400}
+.radio-row{display:flex;flex-wrap:wrap;gap:6px}
+.tone-row{display:flex;align-items:center;gap:10px}
+.tone-row input[type=range]{flex:1}
+.beep-btn{flex:none;padding:5px 11px;font-size:11px;border-radius:8px}
+.mini-toggle{border:1px solid var(--cyan);background:#0a2a2e;color:var(--cyan);border-radius:8px;
+  font-weight:700;font-size:11.5px;padding:4px 12px;cursor:pointer;font-family:inherit;transition:.15s}
+.mini-toggle:hover{transform:translateY(-1px)}
+.mini-toggle.off{border-color:var(--line);background:var(--panel2);color:var(--dim)}
+/* ---- پنل اسکنر زمین‌شناسی ---- */
+#geoPanel .pm-group canvas{width:100%;display:block;border-radius:10px;background:#050d13;border:1px solid var(--line);touch-action:none}
+#magCv{height:96px}
+#liveCv{height:120px}
+.file-lab{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;
+  padding:9px 10px;font-size:12px;cursor:pointer;flex:1;text-align:center}
+.file-lab:hover{border-color:var(--cyan)}
+/* ---- پروفایل سنسور ---- */
+.profile-note{font-size:10.5px;color:#ffb03a;border-top:1px dashed var(--line);margin-top:8px;padding-top:7px;line-height:1.8}
+.loop-toggle.disabled{opacity:.35;pointer-events:none}
+/* ---- چیدمان‌های صفحهٔ اول (نمونه ۱/۲/۳) ---- */
+.layout-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.layout-row .lay-lab{font-size:10.5px;color:var(--dim);font-weight:700}
+.lay-btn{border:1px solid var(--line);background:#0a1a24;color:var(--dim);border-radius:20px;
+  padding:5px 11px;font-size:10.5px;cursor:pointer;font-family:inherit;transition:.15s;flex:none}
+.lay-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.lay-btn.on{background:var(--cyan);border-color:var(--cyan);color:#04121a;font-weight:800}
+#sigBarB{display:none;height:30px;border-radius:9px;background:#06121a;border:1px solid var(--line);
+  position:relative;overflow:hidden;margin-bottom:8px}
+#sigBarB i{position:absolute;top:0;bottom:0;right:0;width:0;
+  background:linear-gradient(270deg,#29d3d3,#3a86ff,#ffd45c,#ff6b2b);transition:width .12s}
+#sigBarB b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 6px #ff0}
+#sigBarB span{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#dff;
+  font-weight:800;letter-spacing:1px;pointer-events:none}
+/* نمونه ۲ — دیجیتال: سلول‌های بزرگ بالا، بدون گیج */
+#tgtPanel[data-layout="B"]{display:flex;flex-direction:column}
+#tgtPanel[data-layout="B"] .tgt-top{display:none}
+#tgtPanel[data-layout="B"] #gauge{display:none}
+#tgtPanel[data-layout="B"] #sigBarB{display:block}
+#tgtPanel[data-layout="B"] .tgt-cells{order:1;grid-template-columns:repeat(5,1fr)}
+#tgtPanel[data-layout="B"] .tcell .v{font-size:27px;line-height:1.3}
+#tgtPanel[data-layout="B"] #sigBarB{order:2}
+#tgtPanel[data-layout="B"] #hist{order:3;height:110px}
+#tgtPanel[data-layout="B"] .hint{order:4}
+#tgtPanel[data-layout="B"] .ovl{order:5}
+/* نمونه ۳ — دوستونه: گیج کنار هیستوگرام+سلول‌ها */
+#tgtPanel[data-layout="C"]{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:start}
+#tgtPanel[data-layout="C"] h2{grid-column:1/-1;margin-bottom:2px}
+#tgtPanel[data-layout="C"] .layout-row{grid-column:1/-1;margin-bottom:2px}
+#tgtPanel[data-layout="C"] .tgt-top{grid-column:1/-1}
+#tgtPanel[data-layout="C"] #gauge{grid-row:auto/span 1}
+#tgtPanel[data-layout="C"] #hist{height:130px}
+#tgtPanel[data-layout="C"] .hint{text-align:center}
+#tgtPanel[data-layout="C"] .tgt-cells{grid-template-columns:repeat(2,1fr)}
+#tgtPanel[data-layout="C"] .ovl{grid-column:1/-1}
 </style>
 </head>
 <body>
+<div class="boot-ovl" id="boot" role="dialog" aria-modal="true" aria-label="انتخاب حالت کار">
+  <div class="boot-card">
+    <div class="boot-logo">FJ</div>
+    <h2>فلزجو PI v17 — انتخاب حالت کار</h2>
+    <p class="boot-sub">در ابتدای روشن شدن دستگاه، حالت فعال را انتخاب کنید.<br>بعداً از چیپ کنار هدر هم قابل تغییر است.</p>
+    <div class="boot-modes" id="bootModes">
+      <button class="boot-mode" data-mode="pi">PI Mode
+        <small>فلزیاب پالسی — سنس، تفکیک و منوی حرفه‌ای</small></button>
+      <button class="boot-mode" data-mode="scan3d">3D Scan
+        <small>اسکن سه‌بعدی زیرزمین با چرخش ۳۶۰° و مکعب حجمی</small></button>
+      <button class="boot-mode" data-mode="geo">Geo Scanner
+        <small>اسکنر زمین‌شناسی: کالیبره، مگنومتر، Live Scan و کتابخانهٔ اسکن</small></button>
+    </div>
+    <div class="boot-foot">حالت انتخابی در حافظهٔ گوشی می‌ماند؛ دستگاه بدون کلید اضافه، حالت را از همین صفحه می‌گیرد.</div>
+  </div>
+</div>
+
 <header>
   <div class="logo">FJ</div>
   <div><h1>فلزجو PI v17</h1><div class="sub"> BLACKPILL F411 + ESP32-C6 LCD 1.47&quot; — پالس القایی</div></div>
+  <button id="modeChip" class="mode-chip" title="تغییر حالت کار (صفحهٔ بوت)">— ▾</button>
   <div class="badge"><span id="dot" class="dot"></span><span id="conn">در انتظار اتصال…</span></div>
 </header>
 
@@ -171,6 +281,62 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
       <div class="row"><label> iron reject </label><span class="val" id="ironV">14</span></div>
       <input type="range" id="iron" min="0" max="30" value="14">
       <small class="note">برای اتصال: وای‑فای «FLEZJOO-17» با رمز 12345678 را انتخاب کرده و همین صفحه را باز نگهدارید. در اندروید می‌توانید «Add to Home screen» را بزنید تا مثل اپلیکیشن باز شود.</small>
+    </section>
+
+    <section class="panel" id="proMenu" style="margin-top:14px">
+      <h2>منوی حرفه‌ای — ترتیب استاندارد v17.2</h2>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۱</span>Tone — لحن صدا</div>
+        <div class="tone-row">
+          <input type="range" id="toneR" min="1" max="12" value="5">
+          <span class="val" id="toneV">5</span>
+          <button class="beep-btn" id="toneTest" title="شنیدن نمونه صدا در همین مرورگر">شنیدن</button>
+        </div>
+        <div class="row" style="margin-top:9px"><label>Volume — بلندی</label><span class="val" id="volV">10</span></div>
+        <input type="range" id="volR" min="0" max="10" value="10">
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۲</span>Gold Voice
+          <span class="spacer"></span>
+          <button class="mini-toggle off" id="gvTog">خاموش</button></div>
+        <div class="pm-sub">بلافاصله بعد از Tone: زنگ دوتایی طلا (۱۵۶۸/۲۰۹۳ هرتز) هنگام نامزد طلا — روی دستگاه با <code style="direction:ltr">reserved</code> به فریمور می‌رود.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۳</span>Tracking — بالانس خاک
+          <span class="spacer"></span>
+          <button class="mini-toggle" id="trTog">روشن</button></div>
+        <div class="pm-sub">روشن = بالانس پیوسته NLMS (توصیه‌شده)؛ خاموش = فریز ضریب برای زمین‌های ثابت و پایدار.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۴</span>Search Mode — حالت جستجو</div>
+        <div class="radio-row" id="smRow">
+          <span class="chip on" data-s="0">تنظیمات شخصی</span>
+          <span class="chip" data-s="1">سکه‌یابی</span>
+          <span class="chip" data-s="2">گنج‌یابی</span>
+          <span class="chip" data-s="3">نهایت عمق</span>
+          <span class="chip" data-s="4">حفره‌یابی</span>
+        </div>
+        <div class="pm-sub" id="smDesc">حالت شخصی: همان مقادیری که خودتان می‌گذارید. هر حالت دیگر مقادیر پیشنهادی حساسیت/رد آهن/فیلترها را اعمال می‌کند و بعداً آزادانه قابل تغییر است.</div>
+        <div class="pm-slots" id="slotList"></div>
+        <div class="btns" style="margin-top:9px"><button id="slotSave">ذخیرهٔ تنظیمات فعلی در اسلات شخصی</button></div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۵</span>Multi Freq
+          <span class="spacer"></span>
+          <button class="mini-toggle off" id="mfTog">خاموش</button></div>
+        <div class="pm-sub">تناوب پالس بلند/کوتاه هر ۱ ثانیه برای پوشش چند عمق به‌صورت همزمان.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۶</span>Scan 3D</div>
+        <div class="btns" style="margin-top:0"><button id="go3d" class="primary">ورود به حالت اسکن سه‌بعدی ↻</button></div>
+        <div class="pm-sub">همان انتخاب «3D Scan» در صفحهٔ بوت — مستقیماً به مکعب حجمی می‌رود.</div>
+      </div>
     </section>
 
     <section class="panel" style="margin-top:14px">
@@ -203,6 +369,62 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
   </div>
 
   <div>
+    <section class="panel" id="geoPanel" style="display:none;margin-top:0">
+      <h2>اسکنر زمین‌شناسی — منوی ۶ گزینه‌ای</h2>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۱</span>کالیبره هوشمند</div>
+        <div class="btns" style="margin-top:0"><button id="geoCal" class="primary">شروع کالیبره</button></div>
+        <div class="pm-sub" id="geoCalSt">کویل را روی زمین خالی بگذارید؛ کالیبره خاک/هوا چند ثانیه طول می‌کشد.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۲</span>مگنومتر — نمودار خطی میدان</div>
+        <canvas id="magCv"></canvas>
+        <div class="pm-sub">خط <b style="color:#5aa9ff">آبی</b> = میدان عادی، <b style="color:#ff6b6b">قرمز</b> = انحراف شدید از مرجع (آهن‌خاکی/فلز). بر پایهٔ سیگنال زندهٔ کویل ساخته می‌شود — سنسور مگنومتر جداگانه روی سخت‌افزار v17 نیست.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۳</span>3D Scan — اتوماتیک / دستی</div>
+        <div class="radio-row" id="scanModeRow">
+          <span class="chip on" data-sm="auto">اتوماتیک (چرخش ۳۶۰°)</span>
+          <span class="chip" data-sm="manual">دستی (شبکهٔ ۱۰×۱۰)</span>
+        </div>
+        <div class="btns" style="margin-top:9px">
+          <button id="mnlStep" class="primary" disabled>ثبت گام (Down)</button>
+          <button id="mnlRot" disabled>چرخش +۱۰°</button>
+          <button id="mnlAutoRot" disabled>چرخش خودکار</button>
+        </div>
+        <div class="pm-sub" id="mnlSt">حالت اتوماتیک: دکمهٔ «شروع اسکن ۳۶۰°» خودش خط‌به‌خط می‌چرخد. حالت دستی: در هر گام «ثبت گام» را بزنید — ۱۰ گام در ۱۰ خط، با چرخش ۳۶۰° دور محور.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۴</span>Live Scan — نمای برداری</div>
+        <canvas id="liveCv"></canvas>
+        <div class="pm-sub">نمای زندهٔ سبک OKM: ستون‌های شدت لحظه‌ای + عقربهٔ انحراف از مرجع خاک.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۵</span>ذخیره و انتقال اسکن به PC</div>
+        <div class="btns" style="margin-top:0">
+          <button id="scSave" class="primary">ذخیرهٔ اسکن فعلی</button>
+          <button id="scExport">خروجی همه (JSON)</button>
+          <label class="file-lab">ورود فایل<input type="file" id="scImport" accept="application/json,.json" hidden></label>
+        </div>
+        <div class="targets" id="scList"></div>
+        <div class="pm-sub">اسکن‌های ذخیره‌شده در حافظهٔ گوشی می‌مانند و از همین‌جا قابل بارگذاری مجدد‌اند؛ «خروجی» فایل JSON را برای مشاهده روی PC می‌فرستد.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۶</span>Setting</div>
+        <div class="row"><label>صدا (Volume)</label><span class="val" id="geoVolV">10</span></div>
+        <input type="range" id="geoVol" min="0" max="10" value="10">
+        <div class="row" style="margin-top:9px"><label>روشنایی نمایشگر گوشی</label><span class="val" id="geoBriV">100%</span></div>
+        <input type="range" id="geoBri" min="40" max="100" value="100">
+        <div class="pm-sub">اتصال: وای‌فای <b>FLEZJOO-17</b> ← <b style="direction:ltr;display:inline-block">192.168.4.1</b> · حالت کار از صفحهٔ بوت یا چیپ هدر قابل تغییر است.</div>
+      </div>
+    </section>
+
     <div class="grid">
       <div class="card"><div class="k">قدرت سیگنال</div><div class="v" id="vSig">0</div>
         <div class="meter"><i id="mSig"></i><b id="mThr"></b></div></div>
@@ -214,14 +436,21 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
         <div class="k" id="vPts">points: 0</div></div>
     </div>
 
-    <div class="panel" style="margin-top:12px">
+    <div class="panel" id="tgtPanel" data-layout="A" style="margin-top:12px">
       <h2>نمای زنده هدف</h2>
+      <div class="layout-row" id="layoutRow" role="group" aria-label="چیدمان صفحه اول هنگام سنس و تفکیک">
+        <span class="lay-lab">چیدمان صفحهٔ اول:</span>
+        <button class="lay-btn on" data-lay="A" title="گیج نیم‌دایره‌ای در مرکز، زیر آن هیستوگرام و کارت‌ها">نمونه ۱ · گیج مرکزی</button>
+        <button class="lay-btn" data-lay="B" title="کارت‌های درشت عددی بالا، نوار سیگنال تمام‌عرض، بدون گیج">نمونه ۲ · دیجیتال</button>
+        <button class="lay-btn" data-lay="C" title="گیج در یک ستون، هیستوگرام و کارت‌ها در ستون کناری">نمونه ۳ · دوستونه</button>
+      </div>
       <div class="tgt-top">
         <div class="tgt-chip"><div class="k">باتری BAT</div><div class="v" id="tBat">—<span class="u"> V</span></div></div>
         <div class="tgt-chip"><div class="k">حساسیت SENS</div><div class="v" id="tSens">—</div></div>
         <div class="tgt-chip"><div class="k">بالانس خاک GROUND</div>
           <button class="mini-toggle" id="tGround" title="خودکار = فیلتر NLMS پایه خاک (پیشنهادی)">خودکار ▾</button></div>
       </div>
+      <div id="sigBarB"><i id="sigBarBi"></i><b id="sigBarBt"></b><span>S I G N A L</span></div>
       <canvas id="gauge"></canvas>
       <canvas id="hist"></canvas>
       <div class="hint" style="text-align:center;margin-top:2px">SIGNAL — توزیع زنده‌ی قدرت سیگنال</div>
@@ -261,6 +490,10 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
         </button>
       </h2>
       <div class="vol-chips">
+        <div class="loop-toggle" id="profileToggle" role="group" aria-label="پروفایل سنسور">
+          <button data-p="std" class="on">کویل استاندارد</button>
+          <button data-p="gpr12w">GPR12w · Full Finder 3000</button>
+        </div>
         <div class="loop-toggle" id="loopToggle" role="group" aria-label="اندازه حلقه جستجو">
           <button data-l="45" class="on">حلقه ۴۵cm</button>
           <button data-l="60">حلقه ۶۰cm</button>
@@ -268,10 +501,11 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
         <span class="vchip">GRID <b id="vGrid">۱۰×۱۰</b></span>
         <span class="vchip">STEP <b id="vStep">۴۵ cm</b></span>
         <span class="vchip">AREA <b id="vArea">۴.۵×۴.۵ m</b></span>
-        <span class="vchip">DEPTH <b>۰–۱۵۰ cm</b></span>
+        <span class="vchip">DEPTH <b id="vDepthRange">۰–۱۵۰ cm</b></span>
         <span class="vchip">ANGLE <b id="vAngle">۰۰۰°</b></span>
         <span class="vchip hero">POINT <b id="vPoints">0</b></span>
       </div>
+      <div class="profile-note" id="profileNote" style="display:none">پروفایل <b>GPR12w (Full Finder 3000)</b>: گام ۲۵cm، شبکهٔ ۱۰×۱۰ (مساحت ۲.۵×۲.۵m) و عمق تا ۳۰۰cm با گردش‌کار «۱۰ گام در ۱۰ خط + چرخش ۳۶۰°». <b>محدودیت صادقانه:</b> سخت‌افزار v17 یک کانال ADC و یک کویل دارد؛ سنسور GPR واقعی و جفت‌سنسور T (۲۰–۲۵cm) فیزیکی ندارد — این پروفایل فقط پارامترها و گردش‌کار نرم‌افزاری را تنظیم می‌کند.</div>
       <canvas id="vol3d"></canvas>
       <div class="degs"><span>0°</span>
         <div class="degbar"><i id="vDegFill"></i></div>
@@ -332,11 +566,32 @@ const S = {
   curve:new Array(40).fill(0), points:[], lastSeq:0, demo:false, scanning:false,
   filters:1|4|16|32|64|256, mask:15, yaw:0.7, pitch:-0.55, zoom:1, lastPoll:0, online:false,
   hist:[], angleDeg:0, groundAuto:true, lastHist:0,
-  geoOn:false, geoWatchId:null, geo:null, demoGeoTimer:null, targets:[]
+  geoOn:false, geoWatchId:null, geo:null, demoGeoTimer:null, targets:[],
+  /* ---- v17.2: حالت کار، منوی حرفه‌ای، پروفایل، چیدمان، زمین‌شناسی ---- */
+  mode:'', layout:'A', profile:'std',
+  tone:5, volume:10, goldVoice:false, tracking:true, multiFreq:false, smode:0,
+  slots:[], scans:[], magHist:[], calT:null, _setT:null,
+  mnl:{line:0, step:0, angle:0}, mnlRotT:null
 };
+function loadLS(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
+function saveLS(k,v){ try{ localStorage.setItem(k,String(v)); }catch(e){} }
+function loadJSON(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
+function saveJSON(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ log('حافظهٔ گوشی پر شد — چند اسکن قدیمی را حذف کنید'); } }
+S.mode=loadLS('fj_mode','')||'';
+S.layout=loadLS('fj_layout','A');
+S.profile=loadLS('fj_profile','std');
+S.tone=+loadLS('fj_tone',5);
+S.volume=+loadLS('fj_vol',10);
+S.goldVoice=loadLS('fj_gv','0')==='1';
+S.tracking=loadLS('fj_tr','1')!=='0';
+S.multiFreq=loadLS('fj_mf','0')==='1';
+S.smode=+loadLS('fj_sm',0);
+S.slots=loadJSON('fj_slots',[]);
+S.scans=loadJSON('fj_scans',[]);
 /* ---- نمای حجمی (مکعب) ---- */
 const VOL = {yaw:0.72, pitch:0.60, zoom:1.12, loop:45};
-const VNX=10, VNY=10, VNZ=6, VDEPTH_CM=150;
+const VNX=10, VNY=10, VNZ=6;
+let VDEPTH_CM=150;   /* با پروفایل GPR12w تا ۳۰۰cm می‌رود */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function confOf(t){
   if(t.conf && t.conf>0) return clamp(t.conf|0,0,100);
@@ -361,13 +616,411 @@ function sendCmd(cmd,a1=0,a2=0){
   api('/api/cmd?cmd='+cmd+'&arg1='+a1+'&arg2='+a2).catch(e=>log('خطای فرمان: '+e.message));
 }
 function sendSettings(){
+  const flags=(S.multiFreq?1:0)|(S.tracking?0:2)|(S.goldVoice?4:0);
+  const modeN=({pi:0,scan3d:1,geo:2})[S.mode]||0;
   const q = new URLSearchParams({
     sens:$('sens').value, mask:S.mask, ground:$('ground').value, speed:5,
-    filters:S.filters, iron:$('iron').value, pulse:150, pps:200, integ:44, coil:24
+    filters:S.filters, iron:$('iron').value, pulse:150, pps:200, integ:44, coil:24,
+    flags:String(flags), tone:String(S.tone), vol:String(S.volume),
+    smode:String(S.smode), mode:String(modeN)
   });
   if(S.demo){ log('demo: settings '+q.toString()); return; }
-  api('/api/settings?'+q.toString()).catch(e=>log('خطای تنظیمات: '+e.message));
+  api('/api/settings?'+q.toString()).catch(e=>{ if(S.online) log('خطای تنظیمات: '+e.message); });
 }
+function queueSettings(){ clearTimeout(S._setT); S._setT=setTimeout(sendSettings,200); }
+
+/* ================= v17.2 — صفحهٔ بوت، منوی حرفه‌ای، زمین‌شناسی ================= */
+const MODE_NAMES={pi:'PI Mode',scan3d:'3D Scan',geo:'Geo Scanner'};
+function applyMode(m,{save=true,announce=true}={}){
+  S.mode=m;
+  document.body.dataset.mode=m||'pi';
+  $('geoPanel').style.display=(m==='geo')?'block':'none';
+  $('modeChip').textContent=(MODE_NAMES[m]||'حالت؟')+' ▾';
+  if(save) saveLS('fj_mode',m);
+  if(m&&announce) log('حالت کار: '+MODE_NAMES[m]);
+  if(m) queueSettings();
+}
+function showBoot(){
+  $('boot').classList.remove('hide');
+  document.querySelectorAll('#bootModes .boot-mode').forEach(b=>b.classList.toggle('last',b.dataset.mode===S.mode));
+}
+function hideBoot(){ $('boot').classList.add('hide'); }
+$('bootModes').addEventListener('click',e=>{
+  const b=e.target.closest('.boot-mode'); if(!b)return;
+  applyMode(b.dataset.mode); hideBoot();
+});
+$('modeChip').onclick=showBoot;
+
+/* ---- چیدمان‌های صفحهٔ اول (نمونه ۱/۲/۳) ---- */
+function applyLayout(L){
+  S.layout=L; saveLS('fj_layout',L);
+  $('tgtPanel').dataset.layout=L;
+  document.querySelectorAll('#layoutRow .lay-btn').forEach(b=>b.classList.toggle('on',b.dataset.lay===L));
+  requestAnimationFrame(render);
+}
+$('layoutRow').addEventListener('click',e=>{
+  const b=e.target.closest('.lay-btn'); if(!b)return;
+  applyLayout(b.dataset.lay);
+  log('چیدمان صفحهٔ اول: '+b.textContent.trim());
+});
+
+/* ---- پروفایل سنسور: استاندارد / GPR12w (Full Finder 3000) ---- */
+function stepCm(){ return S.profile==='gpr12w'?25:VOL.loop; }
+function gridN(){ return S.profile==='gpr12w'?10:(VOL.loop===45?10:8); }
+function depthMax(){ return S.profile==='gpr12w'?300:150; }
+function faNum(n){ return String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]); }
+function updateVolChips(){
+  const gN=gridN(), st=stepCm(), area=gN*st/100;
+  $('vGrid').textContent=faNum(gN)+'×'+faNum(gN);
+  $('vStep').textContent=faNum(st)+' cm';
+  $('vArea').textContent=area.toFixed(1).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+'×'
+    +area.toFixed(1).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+' m';
+  $('vDepthRange').textContent='۰–'+faNum(depthMax())+' cm';
+}
+function applyProfile(p){
+  S.profile=p; saveLS('fj_profile',p);
+  document.querySelectorAll('#profileToggle button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  $('loopToggle').classList.toggle('disabled',p==='gpr12w');
+  $('profileNote').style.display=(p==='gpr12w')?'block':'none';
+  VDEPTH_CM=depthMax();
+  updateVolChips();
+  log(p==='gpr12w'?'پروفایل GPR12w: گام ۲۵cm · شبکه ۱۰×۱۰ · عمق تا ۳۰۰cm'
+    :'پروفایل استاندارد: گام '+stepCm()+'cm · عمق تا ۱۵۰cm');
+}
+$('profileToggle').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  applyProfile(b.dataset.p);
+});
+
+/* ---- Tone / Volume / Gold Voice / Tracking / Multi Freq ---- */
+function setTone(v,send=true){
+  S.tone=clamp(+v,1,12); saveLS('fj_tone',S.tone);
+  $('toneR').value=S.tone; $('toneV').textContent=S.tone;
+  if(send) queueSettings();
+}
+function setVolume(v,send=true){
+  S.volume=clamp(+v,0,10); saveLS('fj_vol',S.volume);
+  $('volR').value=S.volume; $('volV').textContent=S.volume;
+  $('geoVol').value=S.volume; $('geoVolV').textContent=S.volume;
+  if(send) queueSettings();
+}
+function setToggleBtn(btn,on){ btn.textContent=on?'روشن':'خاموش'; btn.classList.toggle('off',!on); }
+function setTracking(on,{send=true}={}){
+  S.tracking=on; saveLS('fj_tr',on?1:0);
+  setToggleBtn($('trTog'),on);
+  S.groundAuto=on;
+  $('ground').disabled=on; $('ground').style.opacity=on?0.45:1;
+  $('groundV').style.opacity=on?0.45:1;
+  $('tGround').textContent=on?'خودکار ▾':'دستی ▾';
+  if(send) queueSettings();
+}
+function setMultiFreq(on,{send=true}={}){
+  S.multiFreq=on; saveLS('fj_mf',on?1:0);
+  setToggleBtn($('mfTog'),on);
+  if(send) queueSettings();
+}
+function setGoldVoice(on,{send=true}={}){
+  S.goldVoice=on; saveLS('fj_gv',on?1:0);
+  setToggleBtn($('gvTog'),on);
+  if(send) queueSettings();
+}
+$('toneR').addEventListener('input',()=>setTone($('toneR').value));
+$('volR').addEventListener('input',()=>setVolume($('volR').value));
+$('geoVol').addEventListener('input',()=>setVolume($('geoVol').value));
+$('toneTest').onclick=()=>{
+  if(S.volume===0){ log('Volume صفر است — اول بلندی را بالا ببرید'); return; }
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!S._ac) S._ac=new AC();
+    const o=S._ac.createOscillator(), g=S._ac.createGain();
+    o.type='sine'; o.frequency.value=300+S.tone*80;
+    g.gain.value=Math.min(0.25,0.04*S.volume);
+    o.connect(g); g.connect(S._ac.destination);
+    o.start(); o.stop(S._ac.currentTime+0.18);
+    log('نمونه صدا: '+(300+S.tone*80)+' هرتز (Tone '+S.tone+')');
+  }catch(e){ log('Audio در دسترس نیست: '+e.message); }
+};
+$('gvTog').onclick=()=>{ setGoldVoice(!S.goldVoice); log('Gold Voice: '+(S.goldVoice?'روشن':'خاموش')); };
+$('trTog').onclick=()=>{ setTracking(!S.tracking); log('Tracking: '+(S.tracking?'روشن (NLMS پیوسته)':'خاموش (فریز ضریب)')); };
+$('mfTog').onclick=()=>{ setMultiFreq(!S.multiFreq); log('Multi Freq: '+(S.multiFreq?'روشن':'خاموش')); };
+
+/* ---- Search Mode + اسلات‌های شخصی ---- */
+const SM_PRESET={
+  0:{desc:'حالت شخصی: همان مقادیری که خودتان می‌گذارید. هر حالت دیگر مقادیر پیشنهادی حساسیت/رد آهن/فیلترها را اعمال می‌کند و بعداً آزادانه قابل تغییر است.'},
+  1:{sens:8,iron:18,mask:15,filters:1|4|16|32|64|256,desc:'سکه‌یابی: حساسیت متوسط، رد آهن متوسط — سکه‌های کوچک با تفکیک تمیز.'},
+  2:{sens:12,iron:10,mask:15,filters:1|4|16|32|256,desc:'گنج‌یابی: حساسیت بالاتر، رد آهن کمتر، برای اهداف بزرگ‌تر.'},
+  3:{sens:16,iron:6,mask:15,filters:1|16|32,desc:'نهایت عمق: بیشترین حساسیت، حداقل فیلتر — سیگنال خام برای اهداف عمیق.'},
+  4:{sens:10,iron:14,mask:8,filters:1|4|16|32|64|256,desc:'حفره‌یابی: فقط کلاس حفره مجاز — فضای خالی و تونل.'}
+};
+function applySmode(s,{preset=true}={}){
+  S.smode=s; saveLS('fj_sm',s);
+  document.querySelectorAll('#smRow .chip').forEach(c=>c.classList.toggle('on',+c.dataset.s===s));
+  const p=SM_PRESET[s]||SM_PRESET[0];
+  $('smDesc').textContent=p.desc;
+  if(preset&&p.sens!==undefined){
+    $('sens').value=p.sens; $('sensV').textContent=p.sens;
+    $('iron').value=p.iron; $('ironV').textContent=p.iron;
+    S.mask=p.mask; S.filters=p.filters;
+    document.querySelectorAll('#targets .chip').forEach(c=>c.classList.toggle('on',!!(p.mask&+c.dataset.t)));
+    document.querySelectorAll('#filters .chip').forEach(c=>c.classList.toggle('on',!!(p.filters&+c.dataset.f)));
+  }
+  queueSettings();
+}
+$('smRow').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return;
+  applySmode(+c.dataset.s);
+  log('Search Mode: '+c.textContent.trim());
+});
+function renderSlots(){
+  const box=$('slotList'); let html='';
+  for(let i=0;i<5;i++){
+    const s=S.slots[i];
+    if(s) html+='<div class="pm-slot"><span class="nm">'+s.name+'</span>'
+      +'<span class="st">'+new Date(s.t).toLocaleDateString('fa-IR')+'</span>'
+      +'<button data-act="load" data-i="'+i+'">بارگذاری</button>'
+      +'<button data-act="save" data-i="'+i+'">جایگزین</button>'
+      +'<button data-act="del" data-i="'+i+'">✕</button></div>';
+    else html+='<div class="pm-slot empty"><span class="nm">اسلات '+(i+1)+' — خالی</span>'
+      +'<button data-act="save" data-i="'+i+'">ذخیره در این‌جا</button></div>';
+  }
+  box.innerHTML=html;
+}
+function currentSettingsSnap(){
+  return {sens:+$('sens').value, ground:+$('ground').value, iron:+$('iron').value,
+    mask:S.mask, filters:S.filters, tone:S.tone, volume:S.volume, smode:S.smode,
+    flags:(S.multiFreq?1:0)|(S.tracking?0:2)|(S.goldVoice?4:0)};
+}
+function loadSlot(i){
+  const s=S.slots[i]; if(!s) return;
+  const d=s.data;
+  $('sens').value=d.sens; $('sensV').textContent=d.sens;
+  $('ground').value=d.ground; $('groundV').textContent=d.ground;
+  $('iron').value=d.iron; $('ironV').textContent=d.iron;
+  S.mask=d.mask; S.filters=d.filters;
+  document.querySelectorAll('#targets .chip').forEach(c=>c.classList.toggle('on',!!(d.mask&+c.dataset.t)));
+  document.querySelectorAll('#filters .chip').forEach(c=>c.classList.toggle('on',!!(d.filters&+c.dataset.f)));
+  setTone(d.tone||5,false); setVolume(d.volume!=null?d.volume:10,false);
+  setGoldVoice(!!(d.flags&4),{send:false});
+  setMultiFreq(!!(d.flags&1),{send:false});
+  setTracking(!(d.flags&2),{send:false});
+  applySmode(d.smode||0,{preset:false});
+  queueSettings();
+  log('اسلات «'+s.name+'» بارگذاری شد');
+}
+$('slotList').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  const i=+b.dataset.i, act=b.dataset.act;
+  if(act==='save'){
+    S.slots[i]={name:'شخصی '+(i+1),t:Date.now(),data:currentSettingsSnap()};
+    saveJSON('fj_slots',S.slots); renderSlots();
+    log('تنظیمات فعلی در «شخصی '+(i+1)+'» ذخیره شد');
+  }else if(act==='load') loadSlot(i);
+  else if(act==='del'){ S.slots[i]=null; saveJSON('fj_slots',S.slots); renderSlots(); log('اسلات حذف شد'); }
+});
+$('slotSave').onclick=()=>{
+  let i=-1; for(let k=0;k<5;k++){ if(!S.slots[k]){ i=k; break; } }
+  if(i<0){ log('هر ۵ اسلات پر است — روی یکی «جایگزین» بزنید'); return; }
+  S.slots[i]={name:'شخصی '+(i+1),t:Date.now(),data:currentSettingsSnap()};
+  saveJSON('fj_slots',S.slots); renderSlots();
+  log('تنظیمات فعلی در اسلات شخصی '+(i+1)+' ذخیره شد');
+};
+$('go3d').onclick=()=>{
+  applyMode('scan3d'); hideBoot();
+  $('vol3d').scrollIntoView({behavior:'smooth',block:'center'});
+  log('ورود به حالت 3D Scan — دکمهٔ شروع اسکن ۳۶۰° را بزنید');
+};
+
+/* ================= حالت اسکنر زمین‌شناسی ================= */
+function manualOn(){
+  const c=document.querySelector('#scanModeRow .chip.on');
+  return !!c && c.dataset.sm==='manual';
+}
+function setScanning(on){
+  S.scanning=on;
+  $('btnScan').textContent=on?'■ توقف اسکن':'▶ شروع اسکن ۳۶۰°';
+  $('btnScan').classList.toggle('active',on);
+  sendCmd(on?1:2);
+  log(on?'اسکن سهبعدی آغاز شد':'اسکن متوقف شد');
+}
+$('geoCal').onclick=()=>{
+  sendCmd(3,0);
+  $('geoCalSt').textContent='در حال کالیبره… کویل بی‌حرکت روی زمین خالی نگه دارید.';
+  log('کالیبره هوشمند (Geo) آغاز شد');
+  clearTimeout(S.calT);
+  S.calT=setTimeout(()=>{
+    $('geoCalSt').textContent='کالیبره کامل شد ✓ — مگنومتر و اسکن آماده است.';
+    log('کالیبره کامل شد');
+  },3500);
+};
+function mnlUpdate(){
+  const done=S.mnl.line>=10;
+  $('mnlSt').textContent=done?'شبکه کامل شد ✓ — ۱۰۰ گام ثبت شد؛ برای شروع دوباره «پاک کردن نقشه» را بزنید.'
+    :'گام '+faNum(S.mnl.line*10+S.mnl.step+1)+'/۱۰۰ · خط '+faNum(S.mnl.line+1)+'/۱۰ · زاویه '
+     +faNum(String(S.mnl.angle%360).padStart(3,'0'))+'°';
+}
+$('mnlStep').onclick=()=>{
+  if(S.mnl.line>=10){ log('شبکه قبلاً کامل است — با «پاک کردن نقشه» دوباره شروع کنید'); return; }
+  const t=S.tel, st=stepCm();
+  const x=Math.round((S.mnl.step-4.5)*st), y=Math.round((S.mnl.line-4.5)*st);
+  S.points.push(tagGeo({
+    x, y, z:-(t.depth>0?t.depth:10),
+    a:Math.round(t.strength||0), id:t.id>=0?t.id:100, fe:t.fe>=0?t.fe:200,
+    c:t.cls||0, q:clamp(Math.round(confOf(t)||20),5,100),
+    ang:Math.round((S.mnl.angle%360)*10)
+  }));
+  S.angleDeg=S.mnl.angle%360;
+  S.mnl.step++; if(S.mnl.step>=10){ S.mnl.step=0; S.mnl.line++; }
+  mnlUpdate(); render();
+  log('گام دستی ثبت شد ('+x+','+y+')cm · زاویه '+S.angleDeg+'°');
+};
+$('mnlRot').onclick=()=>{
+  S.mnl.angle=(S.mnl.angle+10)%360; S.angleDeg=S.mnl.angle;
+  mnlUpdate(); render();
+};
+$('mnlAutoRot').onclick=()=>{
+  if(S.mnlRotT){ clearInterval(S.mnlRotT); S.mnlRotT=null;
+    $('mnlAutoRot').classList.remove('active'); log('چرخش خودکار متوقف'); return; }
+  S.mnlRotT=setInterval(()=>{
+    S.mnl.angle=(S.mnl.angle+10)%360; S.angleDeg=S.mnl.angle; mnlUpdate();
+  },700);
+  $('mnlAutoRot').classList.add('active');
+  log('چرخش خودکار: +۱۰° هر ۷۰۰ میلی‌ثانیه');
+};
+$('scanModeRow').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return;
+  document.querySelectorAll('#scanModeRow .chip').forEach(x=>x.classList.toggle('on',x===c));
+  const manual=c.dataset.sm==='manual';
+  for(const id of ['mnlStep','mnlRot','mnlAutoRot']) $(id).disabled=!manual;
+  if(manual){
+    if(S.scanning) setScanning(false);
+    log('اسکن دستی: شبکهٔ ۱۰×۱۰ — در هر قدم «ثبت گام» را بزنید');
+  }else{
+    if(S.mnlRotT){ clearInterval(S.mnlRotT); S.mnlRotT=null; $('mnlAutoRot').classList.remove('active'); }
+    log('اسکن اتوماتیک ۳۶۰° — دکمهٔ «شروع اسکن» را بزنید');
+  }
+  mnlUpdate();
+});
+function drawMag(){
+  const cv=$('magCv'); if(!cv.offsetParent) return;
+  const {c,w,h}=fit(cv); c.clearRect(0,0,w,h);
+  const t=S.tel, fs=Math.max(120,(t.threshold||8)*6);
+  const v=clamp((t.strength||0)/fs,0,2.2);
+  S.magHist.push(v); if(S.magHist.length>160) S.magHist.shift();
+  const base=0.35, hot=base*1.7;
+  const Y=val=>h-6-(val/2.2)*(h-16);
+  c.strokeStyle='#143040'; c.lineWidth=1;
+  c.beginPath(); c.moveTo(0,Y(base)); c.lineTo(w,Y(base)); c.stroke();
+  c.strokeStyle='rgba(255,107,107,.35)'; c.setLineDash([4,4]);
+  c.beginPath(); c.moveTo(0,Y(hot)); c.lineTo(w,Y(hot)); c.stroke(); c.setLineDash([]);
+  const n=S.magHist.length, bw=w/160;
+  for(let i=1;i<n;i++){
+    const x0=(160-n+i)*bw, x1=x0+bw;
+    const hv=S.magHist[i]>hot;
+    c.strokeStyle=hv?'#ff6b6b':'#5aa9ff';
+    c.lineWidth=hv?2.2:1.6;
+    c.beginPath(); c.moveTo(x0,Y(S.magHist[i-1])); c.lineTo(x1,Y(S.magHist[i])); c.stroke();
+  }
+  c.font='10px system-ui'; c.textAlign='left'; c.fillStyle='#8aa9ba';
+  c.fillText('FIELD '+Math.round(v/2.2*100)+'%',6,12);
+  c.textAlign='right'; c.fillStyle=v>hot?'#ff6b6b':'#5aa9ff';
+  c.fillText(v>hot?'ANOMALY':'normal', w-6, 12);
+}
+function drawLive(){
+  const cv=$('liveCv'); if(!cv.offsetParent) return;
+  const {c,w,h}=fit(cv); c.clearRect(0,0,w,h);
+  const t=S.tel, fs=Math.max(120,(t.threshold||8)*6);
+  const v=clamp((t.strength||0)/fs,0,1);
+  const n=44, bw=(w-8)/n;
+  for(let i=0;i<S.hist.length;i++){
+    const val=S.hist[i], bh=Math.max(2,val*(h-34));
+    c.globalAlpha=.35+.65*val;
+    c.fillStyle=val>0.6?'#ff8c1a':'#29d3d3';
+    c.fillRect(4+i*bw+1,h-16-bh,bw-2.4,bh);
+  }
+  c.globalAlpha=1;
+  c.strokeStyle='#2c4553'; c.lineWidth=1.5;
+  c.beginPath(); c.moveTo(0,h-15.5); c.lineTo(w,h-15.5); c.stroke();
+  const dev=clamp((v-0.35)/0.65,-1,1);
+  const cx=w/2, cy=h-16, L=Math.min(h-34,w*0.30);
+  const ang=-Math.PI/2+dev*1.05;
+  c.strokeStyle=dev>0.5?'#ff6b6b':'#46e08a'; c.lineWidth=3; c.lineCap='round';
+  c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+Math.cos(ang)*L,cy+Math.sin(ang)*L); c.stroke();
+  c.fillStyle='#dff6ff'; c.font='bold 12px system-ui'; c.textAlign='center';
+  c.fillText(Math.round(v*100)+'%',cx,15);
+}
+function download(name,text,type){
+  const blob=new Blob([text],{type:type||'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function renderScans(){
+  const box=$('scList');
+  if(!S.scans.length){ box.innerHTML=''; return; }
+  let html='';
+  for(let i=0;i<S.scans.length;i++){
+    const s=S.scans[i];
+    html+='<div class="tg"><span class="tg-idx">'+(i+1)+'</span><span><b>'+s.name+'</b><br><small>'
+      +new Date(s.t).toLocaleString('fa-IR')+' · '+s.pts.length+' نقطه · گام '+s.step+'cm</small></span>'
+      +'<button class="del" data-act="load" data-i="'+i+'" title="بارگذاری" style="width:auto;padding:2px 8px;font-size:11px">بارگذاری</button>'
+      +'<button class="del" data-act="exp" data-i="'+i+'" title="خروجی برای PC" style="width:auto;padding:2px 8px;font-size:11px">خروجی</button>'
+      +'<button class="del" data-i="'+i+'" title="حذف">✕</button></div>';
+  }
+  box.innerHTML=html;
+}
+$('scSave').onclick=()=>{
+  if(!S.points.length){ log('نقشه خالی است — اول اسکنی ثبت کنید'); return; }
+  const rec={name:'اسکن '+faNum(S.scans.length+1)+' · '+new Date().toLocaleTimeString('fa-IR',{hour12:false}),
+    t:Date.now(), step:stepCm(), profile:S.profile, pts:S.points.slice(-2500)};
+  S.scans.unshift(rec); if(S.scans.length>6) S.scans.pop();
+  saveJSON('fj_scans',S.scans); renderScans();
+  log('اسکن ذخیره شد: '+rec.name+' ('+rec.pts.length+' نقطه)');
+};
+$('scExport').onclick=()=>{
+  if(!S.scans.length && !S.points.length){ log('چیزی برای خروجی نیست'); return; }
+  const payload={version:'17.2',exported:Date.now(),
+    current:{stepCm:stepCm(),profile:S.profile,points:S.points},scans:S.scans};
+  download('felezjoo-scans-'+Date.now()+'.json',JSON.stringify(payload,null,2));
+  log('خروجی JSON برای PC ساخته شد ('+faNum(S.scans.length)+' اسکن ذخیره‌شده)');
+};
+$('scList').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  const i=+b.dataset.i, act=b.dataset.act||'del';
+  const rec=S.scans[i]; if(!rec)return;
+  if(act==='load'){
+    S.points=rec.pts.map(p=>Object.assign({},p));
+    S.angleDeg=0; S.lastSeq=0; render();
+    log('«'+rec.name+'» بارگذاری شد ('+faNum(rec.pts.length)+' نقطه)');
+  }else if(act==='exp'){
+    download('felezjoo-scan-'+(i+1)+'.json',JSON.stringify({version:'17.2',scan:rec},null,2));
+    log('خروجی «'+rec.name+'» ساخته شد');
+  }else{
+    S.scans.splice(i,1); saveJSON('fj_scans',S.scans); renderScans(); log('اسکن حذف شد');
+  }
+});
+$('scImport').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const j=JSON.parse(rd.result);
+      if(j.scan) S.scans.unshift(j.scan);
+      else if(Array.isArray(j.scans)) S.scans=j.scans.concat(S.scans);
+      else if(j.current&&j.current.points) S.points=j.current.points;
+      else if(j.points) S.points=j.points;
+      else throw new Error('ساختار فایل ناشناخته است');
+      S.scans=S.scans.slice(0,6);
+      saveJSON('fj_scans',S.scans); renderScans(); render();
+      log('فایل ورودی خوانده شد: '+f.name);
+    }catch(err){ log('خطای ورود فایل: '+err.message); }
+  };
+  rd.readAsText(f); e.target.value='';
+});
+function setBright(v){
+  v=clamp(+v,40,100); saveLS('fj_bri',v);
+  $('geoBri').value=v; $('geoBriV').textContent=v+'%';
+  document.body.style.filter=(v>=100)?'':'brightness('+(v/100)+')';
+}
+$('geoBri').addEventListener('input',()=>setBright($('geoBri').value));
 async function poll(){
   if(S.demo){ demoStep(); return; }
   try{
@@ -441,8 +1094,16 @@ function render(){
   $('vSnr').textContent='SNR: '+(t.snr/10||0).toFixed(1);
   $('vBat').innerHTML=(t.battery?(t.battery/1000).toFixed(1):'—')+'<span class="u">V</span>';
   $('vPts').textContent='points: '+S.points.length;
+  /* نوار سیگنال نمونهٔ چیدمان ۲ (دیجیتال) */
+  if($('sigBarB').offsetParent){
+    const fsB=Math.max(120,(t.threshold||8)*6);
+    const pctB=clamp(Math.round((t.strength||0)/fsB*100),0,100);
+    $('sigBarBi').style.width=pctB+'%';
+    $('sigBarBt').style.right=pctB+'%';
+  }
   draw3d(); drawHeat(); drawCurve();
   drawGauge(); drawHist(); drawVol();
+  drawMag(); drawLive();
   updateTargetPanel(t); updateVolPanel(t);
 }
 /* ---------------- نمای زنده هدف + نمای حجمی (طرح‌های دستگاه) ---------------- */
@@ -806,7 +1467,7 @@ function updateVolPanel(t){
   $('vConf').textContent=(t.cls||conf)?conf+'%':'—';
   const vox=S.voxCache;
   if(vox&&vox.target){
-    const gN=VOL.loop===45?10:8, areaM=gN*VOL.loop/100;
+    const gN=gridN(), areaM=gN*stepCm()/100;
     const fx=clamp((vox.target.x+vox.F)/(2*vox.F),0,1);
     const fy=clamp((vox.target.y+vox.F)/(2*vox.F),0,1);
     $('vX').textContent=(fx*areaM).toFixed(1)+' m';
@@ -1022,14 +1683,15 @@ for(const id of ['sens','ground','iron']) $(id).addEventListener('input',()=>{
 });
 $('btnApply').onclick=()=>{sendSettings();log('تنظیمات ارسال شد');};
 $('btnScan').onclick=()=>{
-  S.scanning=!S.scanning;
-  $('btnScan').textContent=S.scanning?'■ توقف اسکن':'▶ شروع اسکن ۳۶۰°';
-  $('btnScan').classList.toggle('active',S.scanning);
-  sendCmd(S.scanning?1:2);
-  log(S.scanning?'اسکن سهبعدی آغاز شد':'اسکن متوقف شد');
+  if(manualOn()){ log('حالت اسکن دستی فعال است — «ثبت گام» را بزنید یا حالت اتوماتیک را انتخاب کنید'); return; }
+  setScanning(!S.scanning);
 };
 $('btnCal').onclick=()=>{sendCmd(3,0);log('کالیبره خاک/هوا آغاز شد');};
-$('btnClear').onclick=()=>{S.points=[];S.lastSeq=0;S.targets=[];S.angleDeg=0;renderTargets();sendCmd(10);log('نقشه پاک شد');};
+$('btnClear').onclick=()=>{
+  S.points=[];S.lastSeq=0;S.targets=[];S.angleDeg=0;
+  S.mnl.line=0;S.mnl.step=0;S.mnl.angle=0; if(typeof mnlUpdate==='function') mnlUpdate();
+  renderTargets();sendCmd(10);log('نقشه پاک شد');
+};
 $('btnDemo').onclick=()=>{
   S.demo=!S.demo;$('btnDemo').classList.toggle('active',S.demo);
   $('conn').textContent=S.demo?'شبیهسازی':'در انتظار اتصال…';
@@ -1073,22 +1735,14 @@ $('loopToggle').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
   VOL.loop=+b.dataset.l;
   document.querySelectorAll('#loopToggle button').forEach(x=>x.classList.toggle('on',x===b));
-  const gN=VOL.loop===45?10:8, area=(gN*VOL.loop/100).toFixed(1);
-  $('vGrid').textContent=gN===10?'۱۰×۱۰':'۸×۸';
-  $('vStep').textContent=VOL.loop+' cm';
-  $('vArea').textContent=area+'×'+area+' m';
-  log('حلقه جستجو: '+VOL.loop+' cm — شبکه '+gN+'×'+gN+'، گام '+VOL.loop+' cm');
+  updateVolChips();
+  if(S.profile!=='gpr12w') log('حلقه جستجو: '+VOL.loop+' cm — شبکه '+gridN()+'×'+gridN()+'، گام '+stepCm()+' cm');
 });
-/* بالانس خاک خودکار/دستی */
+/* بالانس خاک خودکار/دستی — همان Tracking در منوی حرفه‌ای */
 $('tGround').onclick=()=>{
-  S.groundAuto=!S.groundAuto;
-  $('tGround').textContent=S.groundAuto?'خودکار ▾':'دستی ▾';
-  $('ground').disabled=S.groundAuto;
-  $('ground').style.opacity=S.groundAuto?0.45:1;
-  $('groundV').style.opacity=S.groundAuto?0.45:1;
-  log(S.groundAuto?'بالانس خاک: خودکار (NLMS)':'بالانس خاک: دستی');
+  setTracking(!S.groundAuto);
+  log(S.groundAuto?'بالانس خاک: خودکار (NLMS)':'بالانس خاک: دستی (فریز ضریب)');
 };
-$('ground').disabled=true; $('ground').style.opacity=0.45; $('groundV').style.opacity=0.45;
 const cv=$('view3d');
 let drag=false,lx=0,ly=0;
 cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
@@ -1112,7 +1766,20 @@ vcv.addEventListener('pointerup',()=>vdrag=false);
 vcv.addEventListener('pointercancel',()=>vdrag=false);
 vcv.addEventListener('wheel',e=>{e.preventDefault();VOL.zoom=Math.max(.55,Math.min(2.3,VOL.zoom*(e.deltaY>0?.93:1.075)));},{passive:false});
 window.addEventListener('resize',render);
-log('>FelezJoo v17 UI ready');
+/* ---- راه‌اندازی v17.2: حالت/چیدمان/پروفایل/منو از حافظهٔ گوشی ---- */
+applyLayout(S.layout);
+applyProfile(S.profile);
+setTone(S.tone,false); setVolume(S.volume,false);
+setToggleBtn($('gvTog'),S.goldVoice);
+setToggleBtn($('mfTog'),S.multiFreq);
+setTracking(S.tracking,{send:false});
+applySmode(S.smode,{preset:true});
+renderSlots(); renderScans();
+setBright(+loadLS('fj_bri',100));
+applyMode(S.mode,{save:false,announce:false});
+mnlUpdate();
+showBoot();   /* پرسش حالت، دقیقاً هنگام «روشن شدن» (بارگذاری صفحه) */
+log('>FelezJoo v17.2 UI ready');
 setInterval(poll,250);poll();
 </script>
 </body>

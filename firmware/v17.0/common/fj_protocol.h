@@ -29,11 +29,12 @@ enum : uint8_t {
     ESC_ESC   = 0xDD
 };
 
-/* Settings.reserved — v17.1 extension bits (absent = 0, i.e. legacy behaviour):
+/* Settings.reserved — v17.1/v17.2 extension bytes (absent = 0, i.e. legacy behaviour):
  *   reserved[0] bits: SETTINGS_FLAG_MULTI_FREQ | SETTINGS_FLAG_FREEZE_GB | SETTINGS_FLAG_GOLD_VOICE
  *   reserved[1] = tone (1..12, 0 = leave firmware default), reserved[2] = volume (0 = OFF, 1..10)
  *   reserved[3] = search_mode (0=custom, 1=coin, 2=treasure, 3=maxdepth, 4=cavity)
- *   reserved[4..8] must stay 0. */
+ *   reserved[4] = device mode (0=PI, 1=3D Scan, 2=GEO scanner) — v17.2 boot screen
+ *   reserved[5..8] must stay 0. */
 static const uint8_t SETTINGS_FLAG_MULTI_FREQ = 1u << 0;  /* alternate long/short pulse */
 static const uint8_t SETTINGS_FLAG_FREEZE_GB  = 1u << 1;  /* freeze NLMS ground balance */
 static const uint8_t SETTINGS_FLAG_GOLD_VOICE = 1u << 2;  /* per-class audio signatures */

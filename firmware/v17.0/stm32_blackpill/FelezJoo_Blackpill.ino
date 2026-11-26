@@ -123,6 +123,7 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
         cfg.search_mode = s.reserved[3];
         cfg.tone        = s.reserved[1] ? s.reserved[1] : 5;
         cfg.volume      = s.reserved[2];
+        cfg.mode        = s.reserved[4];   /* v17.2: 0=PI 1=3D 2=GEO */
         gold_voice      = (s.reserved[0] & SETTINGS_FLAG_GOLD_VOICE) ? 1 : 0;
         fj_tx_apply(cfg.pps, cfg.pulse_width_us);
         fj_set_integral_us(cfg.integration_us);

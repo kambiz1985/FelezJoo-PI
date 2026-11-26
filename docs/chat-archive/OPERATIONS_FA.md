@@ -47,3 +47,22 @@
 
 ## سیاست شاخه و ادغام
 - تمام commitها روی `arena/c546eb35-felezjoo-pi` و push شد. هیچ چیزی روی `main` ادغام یا PR نشده است. اگر کاربر بخواهد PR/ادغام در `main` انجام شود، باید صریح اجازه بدهد.
+
+---
+
+## ادامهٔ جلسه — ۲۶ نوامبر ۲۰۲۶ (شاخهٔ `arena/53452026-felezjoo-pi`)
+
+| زمان (UTC) | اقدام | نتیجه |
+|---|---|---|
+| ۱۴:۳۶ | ادغام PR #26 روی `main` | `2e6153f` — بایگانی چت در `docs/chat-archive/` مخزن اصلی |
+| — | `git merge origin/main` روی شاخهٔ کاری | همگام‌سازی با کار قبلی (fast-forward) |
+| — | تلاش مجدد ساخت `new-projeh` (gh/GraphQL/REST پس از پذیرش کاربر) | دوباره `403 Resource not accessible by integration` — توکن createRepository ندارد |
+| — | تصمیم کاربر: «در مخزن قبلی قرار بده» | بایگانی در همین مخزن ماند؛ بستهٔ `/tmp/new-projeh` آمادهٔ push در آینده |
+| — | **v17.2 (app):** صفحهٔ بوت ۳ حالتی + چیپ هدر + منوی حرفه‌ای (ترتیب Tone←GoldVoice←Tracking←SearchMode←MultiFreq←Scan3D) + اسلات‌های شخصی + ارسال `flags/tone/vol/smode/mode` | `app/index.html` |
+| — | **v17.2 (app):** پنل Geo Scanner با ۶ گزینه (کالیبره/مگنومتر/3D دستی ۱۰×۱۰/Live Scan/کتابخانهٔ اسکن/Setting) | `app/index.html` |
+| — | **v17.2 (app):** پروفایل GPR12w (گام ۲۵، عمق ۳۰۰) + سه چیدمان صفحهٔ اول | `app/index.html` |
+| — | **v17.2 (fw):** `reserved[4]=mode` در ESP32 + نمایش `PI/3D/GEO` روی LCD + اسپلش بوت LCD + `Config.mode` در STM32 | `esp32c6_lcd/*.ino`, `stm32_blackpill/*.ino`, `common/fj_dsp.h`, `common/fj_protocol.h` |
+| — | **تست:** `test_settings_reserved` با reserved[4]=2 و پیشفرض صفر؛ `tools/smoke_ui.js` جدید (۳۰ بررسی) به Makefile وصل شد | `tests/test_v17.cpp`, `Makefile`, `tools/smoke_ui.js` |
+| — | بازتولید `web_app.h` (۱۰۰۱۴۸ بایت) + مستندسازی README_FA بخش v17.2 + این بایگانی | `esp32c6_lcd/web_app.h`, `README_FA.md`, `docs/chat-archive/*` |
+
+**نتیجهٔ تست‌ها:** `make test-v17` — پروتکل/DSP/اسکن OK · JavaScript syntax OK · UI smoke OK ✅

@@ -92,6 +92,7 @@ test-v17: $(BUILD_DIR)
 	@if command -v node >/dev/null 2>&1; then \
 		python3 -c 'from pathlib import Path; s=Path("$(V17_DIR)/app/index.html").read_text(); Path("$(BUILD_DIR)/v17_app.js").write_text(s.split("<script>")[1].split("</script>")[0])'; \
 		node --check $(BUILD_DIR)/v17_app.js && echo "JavaScript syntax OK"; \
+		node $(V17_DIR)/tools/smoke_ui.js; \
 	else echo "node not found - skipped"; fi
 
 pcb-v17:

@@ -243,10 +243,15 @@ static void test_settings_reserved() {
     st.frequency_hz = 200; st.filters = F_NOTCH50; st.angle_source = 1; st.coil_cm = 24;
     st.reserved[0] = SETTINGS_FLAG_MULTI_FREQ | SETTINGS_FLAG_FREEZE_GB | SETTINGS_FLAG_GOLD_VOICE;
     st.reserved[1] = 12; st.reserved[2] = 7; st.reserved[3] = 4;
+    st.reserved[4] = 2;                     /* v17.2: حالت GEO scanner */
     uint8_t sb[SETTINGS_LEN]; pack(st, sb);
     Settings sr = unpack_settings(sb);
     assert(sr.reserved[0] == st.reserved[0]);
     assert(sr.reserved[1] == 12 && sr.reserved[2] == 7 && sr.reserved[3] == 4);
+    assert(sr.reserved[4] == 2);            /* mode باید بدون تغییر عبور کند */
+    /* رفتار پیش‌فرض: رزرو صفر یعنی PI (سازگاری معکوس) */
+    Settings z{}; uint8_t zb[SETTINGS_LEN]; pack(z, zb);
+    assert(unpack_settings(zb).reserved[4] == 0);
 }
 
 static void test_kalman() {

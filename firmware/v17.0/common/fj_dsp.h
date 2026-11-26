@@ -69,6 +69,7 @@ struct Config {
     uint8_t  search_mode = 0;       /* 0=custom 1=coin 2=treasure 3=maxdepth 4=cavity */
     uint8_t  tone = 5;              /* 1..12 base audio pitch */
     uint8_t  volume = 10;           /* 0 = OFF, 1..10 */
+    uint8_t  mode = 0;              /* v17.2: 0=PI 1=3D Scan 2=GEO scanner (Settings reserved[4]) */
 };
 
 struct Detection {
