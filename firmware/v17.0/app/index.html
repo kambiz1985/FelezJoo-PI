@@ -95,8 +95,34 @@ canvas{width:100%;display:block;border-radius:12px;background:#050d13;border:1px
 .ovl svg{flex:0 0 auto}
 @keyframes ovlblink{50%{background:#521c1e;border-color:#ff8f6b}}
 /* ---- نمای حجمی اسکن (طرح مکعب حجمی) ---- */
-.gps-off{margin-inline-start:auto;font-size:10px;color:var(--dim);border:1px dashed #2a4a5d;border-radius:20px;
-  padding:2px 10px;font-weight:400;display:inline-flex;align-items:center;gap:5px}
+.gps-chip{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  background:#0a1a24;color:var(--dim);border-radius:20px;padding:4px 12px;font-size:10.5px;cursor:pointer;font-family:inherit}
+.gps-chip.on{color:#46e08a;border-color:#1e6f4a}
+.gps-dot{width:8px;height:8px;border-radius:50%;background:#5a6a75;flex:0 0 auto}
+.gps-chip.on .gps-dot{background:#46e08a;box-shadow:0 0 6px #46e08a}
+.gps-chip.demo .gps-dot{background:#b98cff;box-shadow:0 0 6px #b98cff}
+.gps-chip.demo{color:#d5b8ff;border-color:#5b3f8f}
+.gps-chip.err{color:#ffb03a;border-color:#8b5a1e}
+.gps-chip.err .gps-dot{background:#ffb03a;box-shadow:0 0 6px #ffb03a}
+.pin-row{display:flex;gap:8px;margin-top:10px}
+.pin-row button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.targets{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.tg{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;padding:6px 10px;font-size:11px;flex-wrap:wrap}
+.tg b{color:var(--yellow);font-variant-numeric:tabular-nums;font-size:12px}
+.tg .tg-idx{width:22px;height:22px;border-radius:50%;background:#3a2f10;border:1px solid #8a6d1f;color:var(--yellow);
+  display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto}
+.tg small{color:var(--dim);font-variant-numeric:tabular-nums}
+.tg .del{margin-inline-start:auto;background:none;border:1px solid transparent;color:var(--dim);
+  cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;flex:0 0 auto}
+.tg .del:hover{color:#ffb3b3;border-color:#8b3a3a}
+.gps-help{margin-top:10px;font-size:11px;color:var(--dim);border-top:1px dashed var(--line);padding-top:8px}
+.gps-help summary{cursor:pointer;color:var(--cyan);font-weight:700}
+.gps-help ul{margin:8px 0 0;padding-inline-start:18px;line-height:2}
+.gps-help li{margin:2px 0}
+.gps-help code{background:#050d13;border:1px solid var(--line);border-radius:5px;padding:0 6px;
+  direction:ltr;display:inline-block;font-size:10px;color:#9fd7d7}
+.gps-note{font-size:10px;color:var(--dim);margin-top:8px}
 .vol-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
 .vchip{border:1px solid var(--line);border-radius:8px;background:#0a1a24;padding:5px 10px;font-size:10.5px;
   color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
@@ -172,7 +198,7 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
     <section class="panel" style="margin-top:14px">
       <h2>گزارش</h2>
       <div class="log" id="log"></div>
-      <div class="btns"><button id="btnExport">ذخیره اسکن (JSON)</button></div>
+      <div class="btns"><button id="btnExport">ذخیره اسکن (JSON)</button><button id="btnGpx">ذخیره GPX</button></div>
     </section>
   </div>
 
@@ -230,10 +256,9 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
 
     <div class="panel" style="margin-top:12px">
       <h2>نمای حجمی اسکن
-        <span class="gps-off" title="این مدل گیرنده GPS ندارد؛ مختصات X/Y از شبکه‌ی اسکن محاسبه می‌شود">
-          <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6 L18 18" stroke="currentColor" stroke-width="2"/></svg>
-          GPS: ندارد
-        </span>
+        <button class="gps-chip" id="gpsBtn" title="روشن/خاموش کردن GPS گوشی (مکان فقط روی خود گوشی ذخیره می‌شود)">
+          <span class="gps-dot" id="gpsDot"></span><span id="gpsTxt">GPS: خاموش</span>
+        </button>
       </h2>
       <div class="vol-chips">
         <div class="loop-toggle" id="loopToggle" role="group" aria-label="اندازه حلقه جستجو">
@@ -260,6 +285,24 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
         <div class="tcell"><div class="k">اطمینان</div><div class="v conf-t" id="vConf">—</div><div class="sub">درصد CONF</div></div>
       </div>
       <div class="hint">کشیدن: چرخش · چرخ ماوس/دو انگشت: زوم · مکعب از نقاط اسکن با وزن اطمینان ساخته می‌شود · موقعیت عمودی سلول‌ها = عمق</div>
+      <div class="pin-row">
+        <button id="btnPin" class="primary" title="ثبت مکان فعلی گوشی به‌عنوان محل هدف به‌همراه عمق/کلاس/اطمینان">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.6" fill="currentColor"/></svg>
+          سنجاق هدف در این لحظه
+        </button>
+      </div>
+      <div class="targets" id="targetList"></div>
+      <div class="gps-note">مختصات فقط روی همین گوشی نگه‌داری می‌شود و هرگز به دستگاه یا اینترنت فرستاده نمی‌شود.</div>
+      <details class="gps-help" id="gpsHelp">
+        <summary>GPS چرا کار نمی‌کند؟ (راهنمای باز کردن قفل مکان)</summary>
+        <ul>
+          <li>مرورگرها <b>API مکان</b> را فقط در «صفحات امن» (HTTPS یا localhost) باز می‌کنند. آدرس <code>http://192.168.4.1</code> از نظر کروم امن نیست، پس دکمه‌ی GPS خطای «صفحه امن نیست» می‌دهد. <b>خودِ GPS به اینترنت نیاز ندارد</b> — فقط به اجازه‌ی مرورگر.</li>
+          <li><b>راه ۱ (ساده‌ترین، بدون تغییر کد):</b> در گوگل کروم به <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> بروید، آدرس <code>http://192.168.4.1</code> را در کادر اضافه کنید و کروم را Relaunch کنید. سپس این صفحه را دوباره باز کنید و دکمه‌ی GPS را بزنید و اجازه‌ی Location را بدهید.</li>
+          <li><b>راه ۲ (بدون پرچم):</b> همین فایل اپ را با یک سرور محلی روی گوشی سرو کنید (مثلاً در Termux: <code>python -m http.server 8000</code> و صفحه را از <code>http://localhost:8000</code> باز کنید). توجه: برای اتصال زنده به دستگاه، فریمور ESP32 باید CORS را فعال کرده باشد.</li>
+          <li><b>راه ۳ (iOS/Safari):</b> عملاً به HTTPS نیاز است؛ روی آیفون ساده‌ترین راه همان راه ۱ روی اندروید نیست — بهتر است از اندروید استفاده کنید.</li>
+          <li><b>دقت و زمان fix:</b> چون اینترنت (و A-GPS) ندارید، fix اول ممکن است ۳۰ تا ۶۰ ثانیه طول بکشد و در فضای باز ±۳ تا ۱۰ متر است؛ برای فیکس دقیق‌تر، Location گوشی را روی <b>High accuracy</b> بگذارید. برای بازگشت دقیق به هدف، دقیقاً <b>بالای هدف</b> سنجاق بزنید.</li>
+        </ul>
+      </details>
     </div>
 
     <div class="panel" style="margin-top:12px">
@@ -288,7 +331,8 @@ const S = {
   tel:{strength:0,threshold:8,noise:4,id:-1,fe:-1,depth:-1,battery:0,cls:0,snr:0,sens:10,flags:0,conf:0},
   curve:new Array(40).fill(0), points:[], lastSeq:0, demo:false, scanning:false,
   filters:1|4|16|32|64|256, mask:15, yaw:0.7, pitch:-0.55, zoom:1, lastPoll:0, online:false,
-  hist:[], angleDeg:0, groundAuto:true, lastHist:0
+  hist:[], angleDeg:0, groundAuto:true, lastHist:0,
+  geoOn:false, geoWatchId:null, geo:null, demoGeoTimer:null, targets:[]
 };
 /* ---- نمای حجمی (مکعب) ---- */
 const VOL = {yaw:0.72, pitch:0.60, zoom:1.12, loop:45};
@@ -336,7 +380,7 @@ async function poll(){
     const cp = await api('/api/curve');
     S.curve = cp.samples;
     const pp = await api('/api/points?since='+S.lastSeq);
-    for(const p of pp.points){ S.points.push(p); S.lastSeq=Math.max(S.lastSeq,pp.last); }
+    for(const p of pp.points){ S.points.push(tagGeo(p)); S.lastSeq=Math.max(S.lastSeq,pp.last); }
     if(pp.points.length) S.angleDeg=((pp.points[pp.points.length-1].ang||0)/10)%360;
     if(S.points.length>6000) S.points.splice(0,1000);
   }catch(e){
@@ -364,10 +408,10 @@ function demoStep(){
       const a=(demoN*0.11+k*0.4);
       const r=12+5*Math.sin(a*3);
       const active = (Math.sin(a*2.1)>0.45);
-      S.points.push({x:Math.round(r*Math.cos(a)),y:Math.round(r*Math.sin(a)),
+      S.points.push(tagGeo({x:Math.round(r*Math.cos(a)),y:Math.round(r*Math.sin(a)),
         z:active?-Math.round(16+8*Math.sin(a*1.7)):-Math.round(2+Math.random()*3),
         a:active?Math.round(180+90*Math.sin(a*2)):Math.round(10*Math.random()),
-        id:active?430:100,fe:active?55:200,c:active?3:2,q:active?85:20,ang:Math.round(a*573)});
+        id:active?430:100,fe:active?55:200,c:active?3:2,q:active?85:20,ang:Math.round(a*573)}));
       demoN++;
     }
   }
@@ -649,6 +693,20 @@ function drawVol(){
     c.beginPath();c.ellipse(surf.x,surf.y,11,5.2,0,0,6.283);c.stroke();
     c.restore();
   }
+  /* سنجاق‌های هدف ثبت‌شده با GPS روی سطح */
+  for(const tg of S.targets){
+    if(tg.fxf==null) continue;
+    const wx=(tg.fxf*2-1)*F, wy=(tg.fyf*2-1)*F;
+    const ps=P(wx,wy,0);
+    const pcy=Math.max(16,ps.y-12);
+    c.save();
+    c.globalAlpha=0.96;
+    c.fillStyle='#c9a2ff'; c.strokeStyle='#241436'; c.lineWidth=1.6;
+    c.beginPath();c.arc(ps.x,pcy,5,0,6.283);c.fill();c.stroke();
+    c.beginPath();c.moveTo(ps.x-4.6,pcy+3.4);c.lineTo(ps.x,ps.y+1.5);c.lineTo(ps.x+4.6,pcy+3.4);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#241436';c.beginPath();c.arc(ps.x,pcy,1.9,0,6.283);c.fill();
+    c.restore();
+  }
   /* حلقه‌ی چرخش ۳۶۰° با قوس روشن تا زاویه‌ی فعلی */
   const ringZ=VDEPTH_CM*0.22, RN=72, ringPts=[];
   for(let i=0;i<=RN;i++){
@@ -759,6 +817,117 @@ function updateVolPanel(t){
   }
 }
 
+/* ---------------- GPS گوشی (مکان، فقط روی خود گوشی) ---------------- */
+function tagGeo(p){
+  if(S.geo && (Date.now()-S.geo.t)<15000){
+    p.lat=+S.geo.lat.toFixed(7); p.lng=+S.geo.lng.toFixed(7); p.acc=Math.round(S.geo.acc||0);
+  }
+  return p;
+}
+function fmtCoord(v,pos,neg){return Math.abs(v).toFixed(6)+'°'+(v>=0?pos:neg);}
+function geoDist(a,b){
+  const R=6371000, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180;
+  const s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+function geoBearing(a,b){
+  const dLng=(b.lng-a.lng)*Math.PI/180, la=a.lat*Math.PI/180, lb=b.lat*Math.PI/180;
+  const y=Math.sin(dLng)*Math.cos(lb), x=Math.cos(la)*Math.sin(lb)-Math.sin(la)*Math.cos(lb)*Math.cos(dLng);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function gpsSet(state,text){
+  const b=$('gpsBtn');
+  b.className='gps-chip'+(state==='on'?' on':state==='demo'?' on demo':state==='err'?' err':'');
+  $('gpsTxt').textContent=text;
+}
+function toggleGps(){
+  if(S.geoOn){ stopGps(); return; }
+  const secure=(window.isSecureContext!==false);
+  if(!secure || !navigator.geolocation){
+    gpsSet('err','GPS: صفحه امن نیست');
+    $('gpsHelp').open=true;
+    log('GPS: این صفحه «امن» دانسته نمی‌شود؛ راهنمای باز کردن قفل مکان باز شد');
+    return;
+  }
+  S.geoOn=true; gpsSet('wait','GPS: در حال یافتن…');
+  log('GPS: به‌دنبال ماهواره‌ها… (در فضای باز سریع‌تر است؛ بدون اینترنت fix اول طولانی است)');
+  S.geoWatchId=navigator.geolocation.watchPosition(pos=>{
+    S.geo={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy||0,
+      alt:pos.coords.altitude,spd:pos.coords.speed,hdg:pos.coords.heading,t:Date.now()};
+    gpsSet('on','GPS ±'+Math.round(S.geo.acc)+'m');
+    renderTargets();
+  }, err=>{
+    const why=err.code===1?'اجازه داده نشد':err.code===2?'موقعیت یافت نشد':'زمان به پایان رسید';
+    if(S.demo){ startDemoGeo(); return; }
+    gpsSet('err','GPS: '+why);
+    $('gpsHelp').open=true;
+    log('GPS خطا: '+why);
+    S.geoOn=false; S.geo=null;
+  }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+}
+function stopGps(){
+  if(S.geoWatchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(S.geoWatchId);
+  S.geoWatchId=null;
+  if(S.demoGeoTimer){ clearInterval(S.demoGeoTimer); S.demoGeoTimer=null; }
+  S.geoOn=false; S.geo=null; gpsSet('off','GPS: خاموش');
+  log('GPS خاموش شد');
+}
+function startDemoGeo(){
+  if(S.demoGeoTimer) return;
+  log('GPS: چون در حالت شبیه‌سازی هستیم، مکان آزمایشی (Lauterbourg) نمایش داده می‌شود');
+  let lat=48.9832, lng=8.1677;
+  const tick=()=>{
+    lat+=(Math.random()-0.5)*0.00011; lng+=(Math.random()-0.5)*0.00011;
+    S.geo={lat,lng,acc:5+Math.random()*4,alt:135,spd:null,hdg:Math.random()*360,t:Date.now(),demo:true};
+    gpsSet('demo','GPS ±'+Math.round(S.geo.acc)+'m (آزمایشی)');
+    renderTargets();
+  };
+  tick(); S.demoGeoTimer=setInterval(tick,2500);
+}
+function renderTargets(){
+  const box=$('targetList');
+  if(!S.targets.length){ box.innerHTML=''; return; }
+  const gN=VOL.loop===45?10:8, areaM=gN*VOL.loop/100;
+  let html='';
+  for(let i=0;i<S.targets.length;i++){
+    const tg=S.targets[i];
+    const d=S.geo?geoDist(S.geo,tg):null;
+    const brg=S.geo?geoBearing(S.geo,tg):null;
+    const dist=d!=null?(d<1000?d.toFixed(1)+' m':(d/1000).toFixed(2)+' km'):'—';
+    const dir=brg!=null?Math.round(brg)+'°':'—';
+    const xy=(tg.fxf!=null)?' · X '+(tg.fxf*areaM).toFixed(1)+'m Y '+(tg.fyf*areaM).toFixed(1)+'m':'';
+    html+='<div class="tg"><span class="tg-idx">'+tg.n+'</span><span>'
+      +'<b>'+(CLS[tg.cls]||'هدف')+'</b>'+(tg.id!=null?' · ID '+tg.id:'')+(tg.z!=null?' · عمق '+tg.z+'cm':'')+'<br>'
+      +'<small>'+fmtCoord(tg.lat,'N','S')+' '+fmtCoord(tg.lng,'E','W')+xy+'</small><br>'
+      +'<small>فاصله '+dist+' · جهت '+dir+' · دقت ±'+tg.acc+'m · '+new Date(tg.t).toLocaleTimeString('fa-IR')+(tg.demo?' · آزمایشی':'')+'</small>'
+      +'</span><button class="del" data-i="'+i+'" title="حذف این سنجاق">✕</button></div>';
+  }
+  box.innerHTML=html;
+}
+function buildGpx(){
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const iso=t=>new Date(t).toISOString();
+  const lines=['<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="FelezJoo-v17" xmlns="http://www.topografix.com/GPX/1/1">'];
+  for(const tg of S.targets){
+    const name='FelezJoo '+(CLS[tg.cls]||'target')+(tg.id!=null?' ID'+tg.id:'')+(tg.z!=null?' d'+tg.z+'cm':'');
+    lines.push('  <wpt lat="'+tg.lat.toFixed(7)+'" lon="'+tg.lng.toFixed(7)+'">'
+      +(tg.alt!=null?'<ele>'+(+tg.alt).toFixed(1)+'</ele>':'')
+      +'<time>'+iso(tg.t)+'</time>'
+      +'<name>'+esc(name)+'</name>'
+      +'<desc>conf '+tg.conf+'% acc ±'+tg.acc+'m'+(tg.demo?' demo':'')+'</desc>'
+      +'</wpt>');
+  }
+  const pts=S.points.filter(p=>p.lat!=null);
+  if(pts.length){
+    lines.push('  <trk><name>FelezJoo scan track</name><trkseg>');
+    for(const p of pts) lines.push('    <trkpt lat="'+p.lat+'" lon="'+p.lng+'"/>');
+    lines.push('  </trkseg></trk>');
+  }
+  lines.push('</gpx>');
+  return lines.join('\n');
+}
+
 function project(x,y,z){
   const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);
   let X=x*cy - y*sy, Y=x*sy + y*cy;
@@ -860,18 +1029,45 @@ $('btnScan').onclick=()=>{
   log(S.scanning?'اسکن سهبعدی آغاز شد':'اسکن متوقف شد');
 };
 $('btnCal').onclick=()=>{sendCmd(3,0);log('کالیبره خاک/هوا آغاز شد');};
-$('btnClear').onclick=()=>{S.points=[];S.lastSeq=0;sendCmd(10);log('نقشه پاک شد');};
+$('btnClear').onclick=()=>{S.points=[];S.lastSeq=0;S.targets=[];S.angleDeg=0;renderTargets();sendCmd(10);log('نقشه پاک شد');};
 $('btnDemo').onclick=()=>{
   S.demo=!S.demo;$('btnDemo').classList.toggle('active',S.demo);
   $('conn').textContent=S.demo?'شبیهسازی':'در انتظار اتصال…';
   log(S.demo?'حالت شبیهسازی روشن':'حالت شبیهسازی خاموش');
 };
 $('btnExport').onclick=()=>{
-  const blob=new Blob([JSON.stringify({version:17,loopCm:VOL.loop,t:S.tel,points:S.points},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({version:17,loopCm:VOL.loop,geo:S.geo,targets:S.targets,t:S.tel,points:S.points},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='felezjoo-scan-'+Date.now()+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
+$('btnGpx').onclick=()=>{
+  const blob=new Blob([buildGpx()],{type:'application/gpx+xml'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='felezjoo-'+Date.now()+'.gpx';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  log('فایل GPX با '+S.targets.length+' سنجاق هدف ذخیره شد');
+};
+$('gpsBtn').onclick=toggleGps;
+$('btnPin').onclick=()=>{
+  if(!S.geo){ log('اول دکمه‌ی GPS را روشن کنید'); $('gpsHelp').open=true; return; }
+  const vox=S.voxCache, t=S.tel, conf=confOf(t);
+  const tgt=vox&&vox.target?vox.target:null;
+  if(S.targets.length>=20){ log('حداکثر ۲۰ سنجاق هدف — لطفاً چند تا را حذف کنید'); return; }
+  S.targets.push({n:S.targets.length+1, t:Date.now(),
+    lat:S.geo.lat, lng:S.geo.lng, acc:Math.round(S.geo.acc||0), alt:(S.geo.alt!=null?+S.geo.alt:null),
+    z:tgt?Math.round(tgt.z):(t.depth>0?t.depth:null),
+    cls:t.cls||0, id:t.id>=0?+(t.id/10).toFixed(1):null, conf:conf,
+    fxf:tgt?clamp((tgt.x+vox.F)/(2*vox.F),0,1):null,
+    fyf:tgt?clamp((tgt.y+vox.F)/(2*vox.F),0,1):null,
+    demo:!!S.geo.demo});
+  log('هدف #'+S.targets.length+' با GPS سنجاق شد ('+S.geo.lat.toFixed(6)+', '+S.geo.lng.toFixed(6)+')');
+  renderTargets();
+};
+$('targetList').addEventListener('click',e=>{
+  const b=e.target.closest('.del'); if(!b)return;
+  S.targets.splice(+b.dataset.i,1); renderTargets(); log('سنجاق هدف حذف شد');
+});
 /* انتخاب اندازه‌ی حلقه‌ی جستجو (۴۵/۶۰ cm) */
 $('loopToggle').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
