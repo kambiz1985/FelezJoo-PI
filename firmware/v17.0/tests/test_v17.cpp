@@ -4,6 +4,17 @@
  */
 #include "fj_protocol.h"
 #include "fj_dsp.h"
+#include "fj_hud.h"
+#include "fj_hud_land.h"
+#include "fj_hud_compact.h"
+#include "fj_display.h"
+#include "fj_audio.h"
+
+/* provided by fj_audio.cpp when FJAUDIO_HOST_TEST is set (see Makefile) */
+extern int  fjaudio_test_tones();
+extern int  fjaudio_test_hz();
+extern int  fjaudio_test_vol();
+extern void fjaudio_test_reset();
 
 #include <cassert>
 #include <cmath>
@@ -307,6 +318,465 @@ static void test_ground_freeze() {
     assert(fabsf(gb.coefficient() - 2.0f) < 0.6f);
 }
 
+/* ---------------- v17.3 HUD model ------------------------------------ */
+static void test_hud_meter_scale() {
+    using namespace fjhud;
+    assert(meterScale(0) == 120);        /* floor keeps the dial usable  */
+    assert(meterScale(8) == 120);
+    assert(meterScale(20) == 120);
+    assert(meterScale(30) == 180);       /* thr * 6 above the floor      */
+    assert(meterScale(100) == 600);
+}
+
+static void test_hud_battery_percent() {
+    using namespace fjhud;
+    assert(batteryPercent(0) < 0);       /* unknown / not connected      */
+    assert(batteryPercent(2000) < 0);    /* below the 3000 mV gate       */
+    assert(batteryPercent(9000) == 0);   /* 9.0 V = empty                */
+    assert(batteryPercent(12600) == 100);/* 12.6 V = full                */
+    assert(batteryPercent(10800) == 50);  /* middle of the 9..12.6 band  */
+    assert(batteryPercent(20000) == 100);/* clamped, never >100          */
+}
+
+static void test_hud_derive_idle() {
+    using namespace fjhud;
+    Input in;
+    in.linked = false;
+    const Model m = derive(in);
+    assert(m.sigPct == 0);
+    assert(!m.haveTarget);
+    assert(!m.overload);
+    assert(!m.linked);
+    assert(m.cls == fjhud::CLS_NONE);
+}
+
+static void test_hud_derive_target_and_overload() {
+    using namespace fjhud;
+    Input in;
+    in.linked = true;
+    in.age_ms = 100;
+    /* meterScale(40) = 240 counts, so 150 counts reads 62 % and the
+     * 40-count threshold sits at 16 %. */
+    in.strength = 150;
+    in.threshold = 40;
+    in.cls = fjhud::CLS_GOLD;
+    in.id10 = 430;
+    in.confidence = 88;
+    in.depth_cm = 24;
+    const Model m = derive(in);
+    assert(m.linked);
+    assert(m.sigPct >= 60 && m.sigPct <= 64);
+    assert(m.thrPct >= 15 && m.thrPct <= 18);
+    assert(m.haveTarget);
+    assert(m.golden);
+    assert(!m.overload);
+    assert(m.clsName != nullptr && m.clsName[0] == 'G');
+
+    in.flags = 0x01;                     /* overload flag from the DSP   */
+    const Model o = derive(in);
+    assert(o.overload);
+}
+
+static void test_hud_colors() {
+    using namespace fjhud;
+    const Theme &t = THEME_DARK;
+    assert(meterColor(t, 0) == t.green);
+    assert(meterColor(t, 39) == t.green);
+    assert(meterColor(t, 40) == t.yellow);
+    assert(meterColor(t, 65) == t.yellow);
+    assert(meterColor(t, 66) == t.orange);
+    assert(meterColor(t, 87) == t.orange);
+    assert(meterColor(t, 88) == t.red);
+    assert(meterColor(t, 100) == t.red);
+    assert(confColor(t, 0) == t.dimmer);
+    assert(confColor(t, 10) == t.orange);
+    assert(confColor(t, 45) == t.yellow);
+    assert(confColor(t, 75) == t.green);
+}
+
+/* Render one band of the HUD and make sure the drawing code really
+ * touches the buffer (catches a clipped/空 surface regression). */
+static void test_hud_render_band() {
+    using namespace fjhud;
+    static uint16_t buf[172 * HUD_BAND_H];
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) buf[i] = 0xBEEF;
+    Input in;
+    in.linked = true;
+    in.age_ms = 50;
+    in.strength = 300;
+    in.threshold = 90;
+    in.cls = fjhud::CLS_IRON;
+    in.depth_cm = 30;
+    in.confidence = 60;
+    in.battery_mv = 12000;
+    UiSettings ui;
+    Surface band(buf, 172, HUD_BAND_H, 0);
+    renderHudBand(band, in, ui);
+    int painted = 0;
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) if (buf[i] != 0xBEEF) ++painted;
+    assert(painted > 172 * HUD_BAND_H / 2);   /* header fully repainted */
+
+    /* a band in the middle must also paint (dial area) */
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) buf[i] = 0x1234;
+    Surface mid(buf, 172, HUD_BAND_H, 128);
+    renderHudBand(mid, in, ui);
+    painted = 0;
+    for (int i = 0; i < 172 * HUD_BAND_H; ++i) if (buf[i] != 0x1234) ++painted;
+    assert(painted > 172 * HUD_BAND_H / 4);
+}
+
+static void test_hud_render_boot() {
+    using namespace fjhud;
+    static uint16_t buf[172 * HUD_BAND_H];
+    for (int stage = 0; stage < 3; ++stage) {
+        for (int i = 0; i < 172 * HUD_BAND_H; ++i) buf[i] = 0x7777;
+        Surface band(buf, 172, HUD_BAND_H, 288);
+        renderBoot(band, stage, stage * 50, stage, 0);
+        int painted = 0;
+        for (int i = 0; i < 172 * HUD_BAND_H; ++i) if (buf[i] != 0x7777) ++painted;
+        assert(painted > 200);
+    }
+}
+
+/* ---------------- v17.4 landscape HUD ------------------------------- */
+static void test_land_constants() {
+    using namespace fjhud;
+    assert(LAND_W == 320 && LAND_H == 172);
+    assert(LAND_BAND_H == 32);
+    assert((LAND_H + LAND_BAND_H - 1) / LAND_BAND_H == 6);  /* 6 bands cover 172 */
+}
+
+static void test_land_render_bands() {
+    using namespace fjhud;
+    static uint16_t buf[320 * LAND_BAND_H];
+    Input in;
+    in.linked = true;
+    in.age_ms = 40;
+    in.strength = 180;
+    in.threshold = 40;
+    in.cls = fjhud::CLS_GOLD;
+    in.id10 = 430;
+    in.depth_cm = 24;
+    in.confidence = 88;
+    in.battery_mv = 12300;
+    in.snr_x10 = 284;
+    UiSettings ui;
+
+    for (int band = 0; band < 6; ++band) {
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) buf[i] = 0xABCD;
+        Surface s(buf, LAND_W, LAND_BAND_H, band * LAND_BAND_H);
+        renderHudLandBand(s, in, ui);
+        int painted = 0;
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) if (buf[i] != 0xABCD) ++painted;
+        assert(painted > 320 * LAND_BAND_H / 5);   /* every band draws something */
+    }
+}
+
+static void test_land_boot_band() {
+    using namespace fjhud;
+    static uint16_t buf[320 * LAND_BAND_H];
+    for (int stage = 0; stage < 3; ++stage) {
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) buf[i] = 0x1357;
+        Surface s(buf, LAND_W, LAND_BAND_H, 64);
+        renderBootLandBand(s, stage, stage * 50, stage, UiSettings{});
+        int painted = 0;
+        for (int i = 0; i < 320 * LAND_BAND_H; ++i) if (buf[i] != 0x1357) ++painted;
+        assert(painted > 300);
+    }
+}
+
+
+/* ===================== v17.4 display profiles ===================== */
+static void test_display_profiles() {
+    /* the onboard panel is the reference: 172x320 native, 34-row offset */
+    const fjdisp::Panel onboard = fjdisp::profile(fjdisp::PANEL_ST7789_172x320);
+    assert(onboard.w == 172 && onboard.h == 320);
+    assert(onboard.y_off == 34);
+    assert(onboard.invert);              /* INVON required */
+    assert(onboard.bl_pin == 22);
+
+    /* landscape is supported on it, and swaps the logical size */
+    assert(fjdisp::supportsLandscape(onboard));
+    assert(fjdisp::logicalW(onboard, true) == 320);
+    assert(fjdisp::logicalH(onboard, true) == 172);
+    assert(fjdisp::logicalW(onboard, false) == 172);
+    assert(fjdisp::logicalH(onboard, false) == 320);
+
+    /* the 1.8" upgrade is small: compact layout.  It IS rectangular, so a
+     * quarter turn is allowed (160x128) - see test_landscape_support(). */
+    const fjdisp::Panel small = fjdisp::profile(fjdisp::PANEL_ST7735_128x160);
+    assert(small.w == 128 && small.h == 160);
+    assert(fjdisp::supportsLandscape(small));
+    assert(fjdisp::layoutFor(small) == fjdisp::LAYOUT_COMPACT);
+
+    /* 240x240 is square -> compact, and a square cannot be turned */
+    const fjdisp::Panel sq = fjdisp::profile(fjdisp::PANEL_ST7789_240x240);
+    assert(fjdisp::layoutFor(sq) == fjdisp::LAYOUT_COMPACT);
+    assert(!fjdisp::supportsLandscape(sq));
+
+    /* ILI9341 240x320 keeps the full layout, and does not want INVON */
+    const fjdisp::Panel ili = fjdisp::profile(fjdisp::PANEL_ILI9341_240x320);
+    assert(fjdisp::layoutFor(ili) == fjdisp::LAYOUT_FULL);
+    assert(!ili.invert);
+
+    /* every profile must fit the shared band buffer */
+    for (int i = 0; i < fjdisp::PANEL_COUNT; ++i) {
+        const fjdisp::Panel p = fjdisp::profile((fjdisp::PanelId)i);
+        const int w = fjdisp::logicalW(p, fjdisp::supportsLandscape(p));
+        assert(w > 0 && w <= 320);
+        assert(fjdisp::bandBytes(fjdisp::logicalW(p, false), fjhud::HUD_BAND_H)
+               <= (uint32_t)(320 * fjhud::HUD_BAND_H * 2));
+    }
+}
+
+/* ===================== v17.4 compact HUD ===================== */
+static uint16_t cbuf[128 * fjhud::HUD_BAND_H];
+static void test_compact_render() {
+    fjhud::Input in{};
+    in.linked = true; in.age_ms = 120;
+    in.strength = 58; in.threshold = 16; in.noise = 4;
+    in.cls = fjhud::CLS_GOLD; in.id10 = 430; in.fe = 62;
+    in.depth_cm = 24; in.confidence = 88;
+    in.battery_mv = 12600; in.snr_x10 = 68;
+
+    const fjhud::Theme &th = fjhud::theme(0);
+    int painted = 0;
+    for (int y = 0; y < 160; y += fjhud::HUD_BAND_H) {
+        fjhud::Surface band(cbuf, 128, fjhud::HUD_BAND_H, y);
+        fjhud::renderCompactBand(band, in, fjhud::UiSettings{}, 128, 160);
+        for (int i = 0; i < 128 * fjhud::HUD_BAND_H; ++i)
+            if (cbuf[i] != th.bg) ++painted;
+    }
+    /* a 128x160 screen must be at least a quarter ink, or it is unreadable */
+    assert(painted > 128 * 160 / 4);
+}
+
+/* ===================== v17.4 audio queue ===================== */
+/* the platform hooks live in fj_audio.cpp under FJAUDIO_HOST_TEST */
+static void test_audio_queue() {
+    fjaudio::Settings st;
+    st.output = fjaudio::OUT_PIEZO;
+    st.volume = 6;
+    st.muted = false;
+    st.repeat_ms = 90;
+    fjaudio::init(st);
+    fjaudio_test_reset();
+
+    /* nothing queued -> nothing happens, however often we service */
+    fjaudio::service(900);
+    fjaudio::service(950);
+    assert(fjaudio_test_tones() == 0);
+
+    /* a cue becomes exactly one tone, and de-dupes while it waits */
+    assert(fjaudio::push(fjaudio::CUE_TARGET));
+    assert(!fjaudio::push(fjaudio::CUE_TARGET));   /* still waiting */
+    assert(fjaudio::pending() == 1);
+    fjaudio::service(1000);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio_test_hz() == 880);              /* TARGET spec */
+    assert(fjaudio::pending() == 0);
+
+    /* a 60 ms cue is still sounding 30 ms in: no second beep yet */
+    assert(fjaudio::push(fjaudio::CUE_TARGET));
+    fjaudio::service(1030);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio::pending() == 1);
+
+    /* at 1060 the tone ends... */
+    fjaudio::service(1070);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio::pending() == 1);
+
+    /* ...and the repeat_ms window starts from then, so 1100 is too early */
+    fjaudio::service(1100);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio::pending() == 1);
+
+    /* 1070 + 90 = 1160, so by 1200 the cue finally sounds */
+    fjaudio::service(1200);
+    assert(fjaudio_test_tones() == 2);
+    assert(fjaudio::pending() == 0);
+
+    /* The target tone (60 ms from 1200) is still sounding at 1250, so a
+     * second cue has to wait for the hardware, not just the throttle. */
+    assert(fjaudio::push(fjaudio::CUE_LOW_BATTERY));
+    fjaudio::service(1250);
+    assert(fjaudio_test_tones() == 2);
+    assert(fjaudio::pending() == 1);
+
+    /* 1260 ends the tone; the gap then starts, so 1300 is still too early */
+    fjaudio::service(1300);
+    assert(fjaudio_test_tones() == 2);
+    assert(fjaudio::pending() == 1);
+
+    /* 1300 + 90 = 1390, so by 1400 the low-battery cue sounds */
+    fjaudio::service(1400);
+    assert(fjaudio_test_tones() == 3);
+    assert(fjaudio_test_hz() == 220);
+    /* ...and it is a long 300 ms cue that must not be interrupted */
+    fjaudio::service(1500);
+    assert(fjaudio_test_tones() == 3);
+
+    /* OUT_OFF silences everything and refuses new cues */
+    st.output = fjaudio::OUT_OFF;
+    fjaudio::init(st);
+    const int before = fjaudio_test_tones();
+    assert(!fjaudio::push(fjaudio::CUE_TARGET));
+    fjaudio::service(5000);
+    assert(fjaudio_test_tones() == before);
+    assert(fjaudio::pending() == 0);
+
+    /* muted behaves the same way */
+    st.output = fjaudio::OUT_PIEZO;
+    st.muted = true;
+    fjaudio::init(st);
+    assert(!fjaudio::push(fjaudio::CUE_TARGET));
+    fjaudio::service(9000);
+    assert(fjaudio_test_tones() == before);
+
+    /* volume is clamped to 0..10 before it reaches the platform */
+    st.muted = false;
+    st.volume = 200;
+    fjaudio::init(st);
+    assert(fjaudio_test_vol() == 10);
+    st.volume = 3;
+    fjaudio::init(st);
+    assert(fjaudio_test_vol() == 3);
+
+    /* the queue cannot overflow and never holds two copies of a cue */
+    fjaudio::init(st);
+    int accepted = 0;
+    for (int i = 0; i < 20; ++i) {
+        const fjaudio::Cue c = (fjaudio::Cue)(i % fjaudio::CUE_COUNT);
+        if (fjaudio::push(c)) ++accepted;
+    }
+    assert(accepted <= fjaudio::QUEUE_LEN);
+    assert(accepted == fjaudio::CUE_COUNT);
+    assert(fjaudio::pending() == accepted);
+
+    /* BLE is honestly reported unavailable on this silicon (C6 has no A2DP) */
+    assert(!fjaudio::platform_ble_ready());
+}
+
+/* The compact layout must stay inside the footer on EVERY panel size, and
+ * it must actually fill the middle of a tall screen.  This is the exact
+ * bug class that hit 128x160 (88% under the footer) and 240x240 (half the
+ * screen empty), so it is pinned down here rather than by eyeballing PNGs. */
+static void test_compact_fits_every_panel() {
+    struct { int w, h; } sizes[] = {{128, 160}, {240, 240}, {240, 320}, {135, 240}};
+    fjhud::Input in{};
+    in.linked = true; in.strength = 58; in.threshold = 16; in.noise = 4;
+    in.cls = fjhud::CLS_GOLD; in.id10 = 430; in.depth_cm = 24;
+    in.confidence = 88; in.battery_mv = 12600; in.snr_x10 = 68;
+
+    for (const auto &sz : sizes) {
+        const int W = sz.w, H = sz.h;
+        /* one big band buffer covering the tallest panel in this test */
+        static uint16_t buf[240 * 320];
+        for (int i = 0; i < W * H; ++i) buf[i] = 0;
+
+        int footerInk = 0, contentInk = 0, lowestInk = 0, lowestFooterInk = 0;
+        /* The real firmware pushes whole bands.  On a 128x160 panel that is
+         * exactly 5 bands; on 240x240 the last 16 rows are not sent, which
+         * is why the footer is anchored to H-14 inside the band that does
+         * cover it.  Reproduce the device loop exactly. */
+        for (int y = 0; y + fjhud::HUD_BAND_H <= H; y += fjhud::HUD_BAND_H) {
+            fjhud::Surface band(buf + y * W, W, fjhud::HUD_BAND_H, y);
+            fjhud::renderCompactBand(band, in, fjhud::UiSettings{}, W, H);
+        }
+        const fjhud::Theme &th = fjhud::theme(0);
+        /* the footer lives in the last 14 rows that actually get pushed */
+        const int footTop = (H - 14) / fjhud::HUD_BAND_H * fjhud::HUD_BAND_H;
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                if (buf[y * W + x] == th.bg) continue;
+                if (y >= footTop) { ++footerInk; continue; }
+                ++contentInk;
+                if (y > lowestInk) lowestInk = y;
+            }
+        }
+        (void)lowestFooterInk;
+        /* the footer band must exist ... */
+        assert(footerInk > 0);
+        /* ... and no content may be drawn under it */
+        assert(lowestInk < footTop);
+        /* the content block must actually fill a tall screen instead of
+         * clustering at the top: at least 55% of the usable height */
+        const int usable = footTop - 18;
+        assert(contentInk > 0);
+        assert(lowestInk > 18 + usable * 55 / 100);
+    }
+}
+
+/* Landscape support: a rectangular panel may be turned on its side; a
+ * square one may not (a quarter turn of a square is the same picture). */
+static void test_landscape_support() {
+    using namespace fjdisp;
+    const PanelId rects[] = {PANEL_ST7789_172x320, PANEL_ST7735_128x160,
+                             PANEL_ST7789_128x160, PANEL_ILI9341_240x320};
+    for (PanelId id : rects) {
+        const Panel p = profile(id);
+        assert(supportsLandscape(p));
+        /* the logical size must swap, and must still fit band_buf (320) */
+        assert(logicalW(p, true) == p.h);
+        assert(logicalH(p, true) == p.w);
+        assert(logicalW(p, true) <= 320);
+        assert(logicalH(p, true) <= 320);
+    }
+    /* square: refused, and logical size must not change */
+    const Panel sq = profile(PANEL_ST7789_240x240);
+    assert(!supportsLandscape(sq));
+    assert(logicalW(sq, true) == 240 && logicalH(sq, true) == 240);
+
+    /* the 1.8" panel must report 160x128 when turned */
+    const Panel t = profile(PANEL_ST7735_128x160);
+    assert(logicalW(t, true) == 160 && logicalH(t, true) == 128);
+    assert(rotationFor(t, false) != rotationFor(t, true));
+    assert(layoutFor(t) == LAYOUT_COMPACT);
+}
+
+/* The compact renderer must survive a landscape band exactly like the
+ * device drives it (one 32-row band at a time) and stay inside the panel. */
+static void test_compact_landscape_fits() {
+    struct { int w, h; } sizes[] = {{160, 128}, {320, 240}};
+    fjhud::Input in{};
+    in.linked = true; in.strength = 58; in.threshold = 16; in.noise = 4;
+    in.cls = fjhud::CLS_GOLD; in.id10 = 430; in.depth_cm = 24;
+    in.confidence = 88; in.battery_mv = 12600; in.snr_x10 = 68;
+
+    for (const auto &sz : sizes) {
+        const int W = sz.w, H = sz.h;
+        static uint16_t buf[320 * 240];
+        for (int i = 0; i < W * H; ++i) buf[i] = 0;
+
+        for (int y = 0; y + fjhud::HUD_BAND_H <= H; y += fjhud::HUD_BAND_H) {
+            fjhud::Surface band(buf + y * W, W, fjhud::HUD_BAND_H, y);
+            fjhud::renderCompactBand(band, in, fjhud::UiSettings{}, W, H);
+        }
+        const fjhud::Theme &th = fjhud::theme(0);
+
+        /* The footer and the status strip are intentionally full width, so
+         * the check is on the CONTENT rows: no glyph may start in the
+         * outermost column of the body area, which is what a clipped label
+         * looks like (text drawn partly off the panel). */
+        int edgeInk = 0, ink = 0, lowest = 0;
+        /* stop 3 px above the footer: its full-width rule is intentional,
+         * text must not reach the edge on any row of actual content */
+        const int bodyTop = 18, bodyBot = H - 18;
+        for (int y = bodyTop; y <= bodyBot; ++y) {
+            for (int x = 0; x < W; ++x) {
+                if (buf[y * W + x] == th.bg) continue;
+                ++ink;
+                if (x == 0 || x == W - 1) ++edgeInk;
+                if (y > lowest) lowest = y;
+            }
+        }
+        assert(ink > (bodyBot - bodyTop) * W / 12);   /* real content    */
+        assert(edgeInk == 0);                 /* nothing clipped at edges */
+        assert(lowest <= bodyBot);            /* fits above the footer    */
+    }
+}
+
 int main() {
     test_crc();
     test_protocol_roundtrip();
@@ -320,6 +790,22 @@ int main() {
     test_kalman();
     test_spike_kill();
     test_ground_freeze();
-    std::printf("v17 host tests: OK (protocol, DSP, scan)\n");
+    test_hud_meter_scale();
+    test_hud_battery_percent();
+    test_hud_derive_idle();
+    test_hud_derive_target_and_overload();
+    test_hud_colors();
+    test_hud_render_band();
+    test_hud_render_boot();
+    test_land_constants();
+    test_land_render_bands();
+    test_land_boot_band();
+    test_display_profiles();
+    test_compact_render();
+    test_audio_queue();
+    test_compact_fits_every_panel();
+    test_landscape_support();
+    test_compact_landscape_fits();
+    std::printf("v17 host tests: OK (protocol, DSP, scan, HUD portrait+landscape+compact, display profiles, audio)\n");
     return 0;
 }

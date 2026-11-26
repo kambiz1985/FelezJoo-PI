@@ -12,10 +12,44 @@
  * (web_app.h, generated from app/index.html) and works offline / as a PWA.
  * No cloud, no account, no external libraries on the phone.
  * ===================================================================== */
+/* ---------------------------------------------------------------------
+ * DISPLAY SELECTION (compile time — TFT_eSPI bakes these in)
+ * 0 = onboard ST7789 172x320   1 = ST7735 1.8" 128x160
+ * 2 = ST7789 128x160           3 = ST7789 240x240      4 = ILI9341 240x320
+ * An external panel shares the onboard SPI bus (MOSI 6, SCLK 7, DC 15,
+ * RST 21) and only needs its own CS on GPIO14.
+ * --------------------------------------------------------------------- */
+#define PANEL_ID 0
+
+#if PANEL_ID == 1
+  #define ST7735_DRIVER
+  #define TFT_WIDTH  128
+  #define TFT_HEIGHT 160
+  #define ST7735_INITB
+  #define SPI_FREQUENCY 27000000
+#elif PANEL_ID == 2
+  #define ST7789_DRIVER
+  #define TFT_WIDTH  128
+  #define TFT_HEIGHT 160
+  #define SPI_FREQUENCY 40000000
+#elif PANEL_ID == 3
+  #define ST7789_DRIVER
+  #define TFT_WIDTH  240
+  #define TFT_HEIGHT 240
+  #define SPI_FREQUENCY 40000000
+#elif PANEL_ID == 4
+  #define ILI9341_DRIVER
+  #define TFT_WIDTH  240
+  #define TFT_HEIGHT 320
+  #define SPI_FREQUENCY 40000000
+#else
+  #define ST7789_DRIVER
+  #define TFT_WIDTH  172
+  #define TFT_HEIGHT 320
+  #define SPI_FREQUENCY 27000000
+#endif
+
 #define USER_SETUP_LOADED 1
-#define ST7789_DRIVER
-#define TFT_WIDTH  172
-#define TFT_HEIGHT 320
 #define TFT_MOSI   6
 #define TFT_SCLK   7
 #define TFT_CS    14
@@ -24,7 +58,6 @@
 #define TFT_BL    22
 #define TFT_BACKLIGHT_ON HIGH
 #define LOAD_GLCD
-#define SPI_FREQUENCY 27000000
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -33,7 +66,16 @@
 #include <HardwareSerial.h>
 #include <TFT_eSPI.h>
 #include "../common/fj_protocol.h"
+#include "../common/fj_hud.h"
+#include "../common/fj_hud_land.h"
+#include "../common/fj_hud_compact.h"
+#include "../common/fj_display.h"
+#include "../common/fj_audio.h"
 #include "web_app.h"
+
+using namespace fjdisp;
+/* fjhud::CLS_* shadows fjproto::CLS_* (both describe target classes), so
+ * the HUD types are named explicitly rather than pulled in wholesale. */
 
 using namespace fjproto;
 
@@ -95,6 +137,46 @@ static void send_cmd(uint8_t cmd, uint8_t arg1 = 0, int16_t arg2 = 0) {
  * ==================================================================== */
 static bool scanning = false;          /* آینهٔ وضعیت اسکن برای نمایش LCD */
 static bool settings_pushed = false;   /* اولین تله‌متری ⇐ push تنظیمات پیش‌فرض */
+
+/* ---- v17.4: panel profile, orientation, onboard panel state, audio ---- */
+static bool     landscape = true;      /* چیدمان عرضی (پیش‌فرض قاب)          */
+static PanelId  panel_id  = (PanelId)PANEL_ID;
+static Panel    panel     = profile(panel_id);
+static Layout   layout    = LAYOUT_FULL;
+static bool     onboard_off = false;   /* پنل کوچک ماژول خاموش است          */
+static int      scr_w = 320, scr_h = 172;
+static uint16_t *band_buf = nullptr;   /* بافر باند، بعد از انتخاب پنل      */
+static fjaudio::Settings aud;          /* مسیر صدا (بیزر/خاموش)             */
+
+static void apply_orientation();
+static void set_onboard_off(bool off);
+static void render_band(int y0);
+static void apply_backlight();
+
+/* ------------------------------------------------------------------ */
+/* v17.4 audio: detector events -> cue queue.  Edge triggered, so a    */
+/* steady signal never machine-guns the buzzer; the queue throttles.   */
+/* Runs in the link task and only pushes - never blocks.               */
+/* ------------------------------------------------------------------ */
+static bool prev_hit = false, prev_link = false, prev_low = false;
+static void audio_events(const Telemetry &t) {
+    const bool hit = (t.strength >= t.threshold) && t.cls != fjproto::CLS_NONE;
+    if (hit && !prev_hit) {
+        fjaudio::push(t.cls == fjproto::CLS_IRON ? fjaudio::CUE_IRON
+                                                 : fjaudio::CUE_TARGET);
+    }
+    if ((t.flags & FLAG_OVERLOAD) && !prev_hit) fjaudio::push(fjaudio::CUE_OVERLOAD);
+    prev_hit = hit;
+
+    const bool link = (millis() - last_tel_ms) < 2000;
+    if (link != prev_link) {
+        fjaudio::push(link ? fjaudio::CUE_LINK_OK : fjaudio::CUE_LINK_LOST);
+        prev_link = link;
+    }
+    const bool low = (t.battery_mv > 3000 && t.battery_mv < 10500);
+    if (low && !prev_low) fjaudio::push(fjaudio::CUE_LOW_BATTERY);
+    prev_low = low;
+}
 
 static Settings default_settings() {
     Settings s{};
@@ -249,6 +331,7 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
     if (type == MSG_TELEMETRY && len == TELEMETRY_LEN) {
         tel = unpack_telemetry(data);
         last_tel_ms = millis();
+        audio_events(tel);
         if (!settings_pushed) { settings_pushed = true; push_settings(); }
     } else if (type == MSG_KEY && len == KEY_LEN) {
         const KeyEvent k = unpack_key(data);
@@ -310,9 +393,17 @@ static void handle_state() {
     s += ",\"speed\":" + String(tel.speed);
     s += ",\"conf\":" + String(tel.confidence);
     s += ",\"age\":" + String(millis() - last_tel_ms);
-    s += "},\"scan\":" + String(points_count);
-    s += ",\"curveAge\":" + String(millis() - last_curve_ms);
-    s += ",\"rssi\":" + String(WiFi.RSSI());
+    /* v17.4: display + audio description (same shape as the web app expects) */
+    s += ",\"display\":{\"panel\":" + String((int)panel_id);
+    s += ",\"name\":\"" + String(panel.name) + "\"";
+    s += ",\"w\":" + String(scr_w) + ",\"h\":" + String(scr_h);
+    s += ",\"landscape\":" + String(landscape ? 1 : 0);
+    s += ",\"layout\":\"" + String(layout == LAYOUT_COMPACT ? "compact" : "full") + "\"";
+    s += ",\"onboard_off\":" + String(onboard_off ? 1 : 0) + "}";
+    s += ",\"audio\":{\"out\":\"" + String(fjaudio::outputName(aud.output)) + "\"";
+    s += ",\"vol\":" + String(aud.volume) + ",\"muted\":" + String(aud.muted ? 1 : 0);
+    s += ",\"pending\":" + String(fjaudio::pending());
+    s += ",\"ble\":" + String(fjaudio::platform_ble_ready() ? 1 : 0) + "}";
     s += "}";
     server.send(200, "application/json", s);
 }
@@ -392,6 +483,39 @@ static void handle_settings() {
     if (server.hasArg("smode")) cur.reserved[3] = (uint8_t)server.arg("smode").toInt();
     if (server.hasArg("mode"))  cur.reserved[4] = (uint8_t)server.arg("mode").toInt();
     cur.reserved[5] |= 0x01;                   /* LCD menu owns KEY وقتی ما زنده‌ایم */
+
+    /* ---- v17.4 display + audio (اختیاری؛ اپ قدیمی نمی‌فرستد) ---- */
+    if (server.hasArg("orient")) {
+        const bool want = server.arg("orient").toInt() != 0;
+        if (want != landscape) { landscape = want; apply_orientation(); }
+    }
+    if (server.hasArg("panel")) {
+        /* فقط چیدمان/اندازه؛ کنترلر در TFT_eSPI کامپایل‌تایم است */
+        const int pid = server.arg("panel").toInt();
+        if (pid >= 0 && pid < PANEL_COUNT && (PanelId)pid != panel_id) {
+            panel_id = (PanelId)pid;
+            apply_orientation();
+        }
+    }
+    if (server.hasArg("lcd")) set_onboard_off(server.arg("lcd").toInt() == 0);
+    if (server.hasArg("bright")) {
+        const int b = server.arg("bright").toInt();
+        cur.reserved[6] = (uint8_t)(b < 30 ? 30 : (b > 100 ? 100 : b));
+        apply_backlight();
+    }
+    if (server.hasArg("theme")) cur.reserved[5] = (uint8_t)((cur.reserved[5] & ~1) | (server.arg("theme").toInt() & 1));
+    if (server.hasArg("audio")) {
+        const int a = server.arg("audio").toInt();
+        if (a >= 0 && a <= 2) aud.output = (fjaudio::Output)a;
+    }
+    if (server.hasArg("vol")) {
+        const int v = server.arg("vol").toInt();
+        cur.reserved[2] = (uint8_t)(v < 0 ? 0 : (v > 10 ? 10 : v));
+        aud.volume = cur.reserved[2];
+    }
+    if (server.hasArg("mute")) aud.muted = server.arg("mute").toInt() != 0;
+    fjaudio::configure(aud);
+
     sync_mv_from_cur();                        /* منوی LCD همیشه آخرین مقدار وب را نشان دهد */
     mv_ver++;
     uint8_t p[SETTINGS_LEN];
@@ -477,6 +601,106 @@ static void draw_meter(int cx, int cy, int r, int pct, bool overload) {
     tft.setTextColor(overload ? TFT_RED : TFT_GREEN);
     tft.setCursor(cx - (int)st.length() * 6, cy + 10);
     tft.print(st);
+}
+
+/* ================================================================== */
+/* v17.4 — panel profile, orientation, banded renderers, screen off    */
+/* ================================================================== */
+
+/* Bridge between the v17.2 state (tel/cur/mv) and the shared fjhud
+ * renderers, which take an Input/Model/UiSettings. */
+static fjhud::UiSettings ui_st;
+static fjhud::UiSettings &ui_settings() {
+    ui_st.theme = (uint8_t)(cur.reserved[5] & 1);
+    ui_st.brightness = cur.reserved[6] ? cur.reserved[6] : 100;
+    return ui_st;
+}
+
+static fjhud::Input hud_input() {
+    fjhud::Input in;
+    const bool live = (millis() - last_tel_ms) < 1500;
+    in.linked   = live;
+    in.age_ms   = millis() - last_tel_ms;
+    in.strength = live ? tel.strength : 0;
+    in.threshold = tel.threshold;
+    in.noise    = tel.noise;
+    in.id10     = tel.id10;
+    in.fe       = tel.fe;
+    in.depth_cm = tel.depth_cm;
+    in.confidence = tel.confidence;
+    in.battery_mv = tel.battery_mv;
+    in.snr_x10  = 0;   /* fjproto has no snr field; derive below */
+    in.cls      = tel.cls;
+    in.flags    = tel.flags;
+    in.sens     = tel.sens;
+    in.mode     = dev_mode;
+    in.scanning = scanning;
+    in.wifi     = (WiFi.softAPgetStationNum() >= 0);
+    in.points   = (int16_t)points_count;
+    return in;
+}
+
+/* PWM the backlight so the app's brightness slider really dims it. */
+static void apply_backlight() {
+    if (onboard_off) { analogWrite(TFT_BL, 0); return; }
+    const int duty = (int)ui_settings().brightness * 255 / 100;
+    analogWrite(TFT_BL, duty);
+}
+
+/* Resolve PANEL_ID + landscape into a rotation, a logical size and the
+ * layout that fits.  The onboard 1.47" only exists on PANEL_ID 0. */
+static void apply_orientation() {
+    panel = profile(panel_id);
+    if (!supportsLandscape(panel)) landscape = false;
+    layout = (panel_id == PANEL_ST7789_172x320) ? LAYOUT_FULL : LAYOUT_COMPACT;
+    tft.setRotation(rotationFor(panel, landscape));
+    scr_w = supportsLandscape(panel) ? logicalW(panel, landscape) : panel.w;
+    scr_h = supportsLandscape(panel) ? logicalH(panel, landscape) : panel.h;
+    if (band_buf == nullptr && scr_w > 0) {
+        band_buf = (uint16_t *)malloc((size_t)scr_w * fjhud::HUD_BAND_H * 2);
+    }
+    if (panel_id != PANEL_ST7789_172x320) onboard_off = true;
+    if (!onboard_off) tft.fillScreen(TFT_BLACK);
+    if (!onboard_off) apply_backlight();
+}
+
+/* Blank the small onboard panel so it does not glow through the case
+ * while an external display is doing the work. */
+static void set_onboard_off(bool off) {
+    onboard_off = off;
+    if (panel_id != PANEL_ST7789_172x320) return;   /* external panel only */
+    if (off) {
+        tft.fillScreen(TFT_BLACK);
+        digitalWrite(TFT_BL, LOW);
+    } else {
+        apply_backlight();
+        tft.fillScreen(TFT_BLACK);
+    }
+}
+
+/* One 32-row band, rendered by the layout that fits this panel. */
+static void push_band(int y0) {
+    if (band_buf == nullptr) return;
+    const int n = scr_w * fjhud::HUD_BAND_H;
+    for (int i = 0; i < n; ++i) {
+        const uint16_t v = band_buf[i];
+        band_buf[i] = (uint16_t)((v >> 8) | (v << 8));   /* ST7789 is BE */
+    }
+    tft.pushImage(0, y0, scr_w, fjhud::HUD_BAND_H, band_buf);
+}
+
+static void render_band(int y0) {
+    fjhud::Surface band(band_buf, scr_w, fjhud::HUD_BAND_H, y0);
+    if (layout == LAYOUT_COMPACT) fjhud::renderCompactBand(band, hud_input(), ui_settings(), scr_w, scr_h);
+    else if (landscape)           fjhud::renderHudLandBand(band, hud_input(), ui_settings());
+    else                          fjhud::renderHudBand(band, hud_input(), ui_settings());
+    push_band(y0);
+}
+
+/* Full banded paint — used when the HUD renderer owns the screen. */
+static void draw_hud_banded() {
+    if (onboard_off || band_buf == nullptr) return;
+    for (int y = 0; y + fjhud::HUD_BAND_H <= scr_h; y += fjhud::HUD_BAND_H) render_band(y);
 }
 
 /* ---------------- صفحهٔ اصلی ---------------- */
@@ -629,7 +853,12 @@ static void draw_edit() {
 
 /* ---------------- انتخاب صفحه ---------------- */
 static void draw_screen() {
-    if (ui_state == UI_MENU) {
+    /* v17.4: a blanked panel costs nothing - skip every refresh */
+    if (onboard_off) return;
+
+    /* Menu / edit screens are painted with the native v17.2 UI; they only
+     * fit the onboard 172x320 panel.  Anything else uses the banded HUD. */
+    if (panel_id == PANEL_ST7789_172x320 && ui_state == UI_MENU) {
         if (ui_dirty || mv_ver != ui_last_ver) {
             ui_last_ver = mv_ver;
             ui_dirty = false;
@@ -642,20 +871,36 @@ static void draw_screen() {
         return;
     }
     ui_dirty = false;
-    draw_main();                      /* صفحهٔ اصلی: هر ۲۵۰ms برای متر زنده */
+
+    /* The needle meter is drawn for the onboard 172x320 panel.  On an
+     * external 1.8" / 240x240 panel the compact banded HUD takes over, so
+     * the same firmware is readable on both.  Landscape is always banded
+     * (the native UI is portrait only). */
+    if (panel_id == PANEL_ST7789_172x320 && !landscape) {
+        draw_main();                  /* صفحهٔ اصلی: هر ۲۵۰ms برای متر زنده */
+    } else {
+        draw_hud_banded();
+    }
 }
 
 void setup() {
     Serial.begin(115200);
     Link.begin(921600, SERIAL_8N1, 17, 16);
 
-    tft.init();
-    tft.setRotation(0);        /* پنل بومی 172×320 عمودی — چیدمان UI بر این اساس است */
-    tft.fillScreen(TFT_BLACK);
-    pinMode(9, INPUT_PULLUP);   /* دکمهٔ BOOT روی برد (GPIO9) — ورودی منوی LCD */
-    digitalWrite(TFT_BL, HIGH);
     pinMode(TFT_BL, OUTPUT);
-    digitalWrite(TFT_BL, HIGH);
+    digitalWrite(TFT_BL, LOW);          /* no white flash while init runs */
+    panel = profile(panel_id);
+    tft.init();
+    tft.setInvertMode(panel.invert);    /* ST7789 needs INVON, ILI9341 not */
+    apply_orientation();                /* sets rotation + logical size + layout */
+
+    /* v17.4 audio defaults: piezo buzzer at mid volume, like v17.3 */
+    aud.output = fjaudio::OUT_PIEZO;
+    aud.volume = 6;
+    aud.muted  = false;
+    fjaudio::init(aud);
+
+    pinMode(9, INPUT_PULLUP);   /* دکمهٔ BOOT روی برد (GPIO9) — ورودی منوی LCD */
 
     WiFi.mode(WIFI_AP);
     WiFi.softAP(AP_SSID, AP_PASS, 6, 0, 4);
@@ -691,6 +936,7 @@ void setup() {
 void loop() {
     dns.processNextRequest();
     server.handleClient();
+    fjaudio::service(millis());         /* v17.4: at most one cue per pass */
     while (Link.available()) decoder.push((uint8_t)Link.read(), on_frame, nullptr);
     poll_boot_button();
     if (millis() - last_draw_ms > 250) {

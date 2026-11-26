@@ -15,7 +15,18 @@ from urllib.parse import urlparse, parse_qs
 ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "app" / "index.html").read_bytes()
 
-state = {"scan": False, "seq": 0, "points": [], "sens": 10, "mask": 15}
+state = {"scan": False, "seq": 0, "points": [], "sens": 10, "mask": 15,
+         # v17.4 display + audio (mirrors the firmware's runtime state)
+         "panel": 0, "lcd": 1, "audio": 0, "vol": 6}
+
+# name, w, h, full_layout  (same table as common/fj_display.h)
+PANELS = [
+    ("ST7789 172x320", 172, 320, True),
+    ("ST7735 128x160", 128, 160, False),
+    ("ST7789 128x160", 128, 160, False),
+    ("ST7789 240x240", 240, 240, False),
+    ("ILI9341 240x320", 240, 320, True),
+]
 t0 = time.time()
 
 
@@ -92,7 +103,19 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/state":
             make_points()
             self.send_json({"telemetry": telemetry(), "scan": len(state["points"]),
-                            "curveAge": 0, "rssi": -45})
+                            "curveAge": 0, "rssi": -45,
+                            # v17.4: same shape the firmware emits, so the web
+                            # app exercises the real display/audio code path
+                            "display": {"panel": state["panel"],
+                                        "name": PANELS[state["panel"]][0],
+                                        "w": PANELS[state["panel"]][1],
+                                        "h": PANELS[state["panel"]][2],
+                                        "landscape": 1 if state["panel"] == 0 else 0,
+                                        "layout": "full" if PANELS[state["panel"]][3] else "compact",
+                                        "onboard_off": 0 if state["lcd"] else 1},
+                            "audio": {"out": ("PIEZO", "BLE (no A2DP on C6)", "OFF")[state["audio"]],
+                                      "vol": state["vol"], "muted": 0,
+                                      "pending": 0, "ble": 0}})
         elif u.path == "/api/curve":
             self.send_json(curve())
         elif u.path == "/api/points":
@@ -113,7 +136,22 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/settings":
             state["sens"] = int(q.get("sens", ["10"])[0])
             state["mask"] = int(q.get("mask", ["15"])[0])
-            self.send_json({"ok": True})
+            # v17.4 display + audio, mirroring the firmware handlers
+            if "panel" in q:
+                p = int(q["panel"][0])
+                if 0 <= p < len(PANELS):
+                    state["panel"] = p
+            if "lcd" in q:
+                state["lcd"] = 1 if int(q["lcd"][0]) else 0
+            if "audio" in q:
+                a = int(q["audio"][0])
+                if a in (0, 2):          # 1 = BLE, refused: C6 has no A2DP
+                    state["audio"] = a
+            if "vol" in q:
+                state["vol"] = max(0, min(10, int(q["vol"][0])))
+            self.send_json({"ok": True,
+                            "display": {"panel": state["panel"], "lcd": state["lcd"]},
+                            "audio": {"out": state["audio"], "vol": state["vol"]}})
         else:
             self.send_error(404)
 

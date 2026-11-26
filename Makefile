@@ -83,10 +83,12 @@ V17_DIR := firmware/v17.0
 V17_COMMON := $(V17_DIR)/common
 
 test-v17: $(BUILD_DIR)
-	@echo "==> Building and running v17 protocol/DSP/scan host tests"
-	$(HOST_CXX) -std=gnu++17 -O2 -Wall -Wextra -Werror -I$(V17_COMMON) \
+	@echo "==> Building and running v17 protocol/DSP/scan/HUD/audio host tests"
+	$(HOST_CXX) -std=gnu++17 -O2 -Wall -Wextra -Werror -DFJAUDIO_HOST_TEST -I$(V17_COMMON) \
 		$(V17_DIR)/tests/test_v17.cpp $(V17_COMMON)/fj_protocol.cpp \
-		$(V17_COMMON)/fj_dsp.cpp -lm -o $(BUILD_DIR)/test_v17
+		$(V17_COMMON)/fj_dsp.cpp $(V17_COMMON)/fj_hud.cpp \
+		$(V17_COMMON)/fj_hud_land.cpp $(V17_COMMON)/fj_hud_compact.cpp \
+		$(V17_COMMON)/fj_audio.cpp -lm -o $(BUILD_DIR)/test_v17
 	./$(BUILD_DIR)/test_v17
 	@echo "==> Syntax-checking v17 web app JavaScript (node required)"
 	@if command -v node >/dev/null 2>&1; then \
