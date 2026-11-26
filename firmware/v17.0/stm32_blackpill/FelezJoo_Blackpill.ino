@@ -33,6 +33,9 @@ static uint16_t   angle_raw = 0;
 static bool       scanning = false;
 static uint32_t   key_down_ms = 0;
 static uint8_t    pulse_bin = 0;
+static uint8_t    gold_voice = 0;
+static uint32_t   last_mf_ms = 0;
+static bool       mf_long = true;
 static Detection  last_det;
 
 static uint8_t wire[320];
@@ -115,6 +118,12 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
         cfg.pulse_width_us = s.pulse_width_us;
         cfg.integration_us = s.integral_us;
         cfg.coil_radius_cm = s.coil_cm ? s.coil_cm : 12;
+        cfg.multi_freq  = (s.reserved[0] & SETTINGS_FLAG_MULTI_FREQ) ? 1 : 0;
+        cfg.tracking    = (s.reserved[0] & SETTINGS_FLAG_FREEZE_GB) ? 0 : 1;
+        cfg.search_mode = s.reserved[3];
+        cfg.tone        = s.reserved[1] ? s.reserved[1] : 5;
+        cfg.volume      = s.reserved[2];
+        gold_voice      = (s.reserved[0] & SETTINGS_FLAG_GOLD_VOICE) ? 1 : 0;
         fj_tx_apply(cfg.pps, cfg.pulse_width_us);
         fj_set_integral_us(cfg.integration_us);
     }
@@ -173,12 +182,24 @@ void loop() {
     if (millis() - last_aux_ms > 50) {
         last_aux_ms = millis();
         fj_read_aux(battery_mv, angle_raw);
+        /* Multi Freq: alternate long/short pulse once per second */
+        if (cfg.multi_freq && millis() - last_mf_ms >= 1000) {
+            last_mf_ms = millis();
+            mf_long = !mf_long;
+            const uint16_t pw = mf_long ? cfg.pulse_width_us
+                : (uint16_t)((cfg.pulse_width_us > 90) ? (cfg.pulse_width_us * 2 / 3) : 60);
+            fj_tx_apply(cfg.pps, pw);
+        }
         const bool lowbat = battery_mv > 3000 && battery_mv < 10500;
-        if (lowbat && (millis() % 1000) < 100) fj_audio(880, 5);
-        else if (!lowbat && last_det.cls == CLS_GOLD && last_det.strength > last_det.threshold)
-            fj_audio(1200, 8);
-        else if (!lowbat && last_det.strength > last_det.threshold)
-            fj_audio(700 + (uint16_t)(last_det.snr * 3), 6);
+        const bool audible = (cfg.volume != 0);
+        const uint8_t vol = (uint8_t)(cfg.volume > 10 ? 20 : cfg.volume * 2);
+        const uint16_t base_hz = (uint16_t)(300 + (cfg.tone ? cfg.tone : 5) * 80);
+        if (lowbat && audible && (millis() % 1000) < 100) fj_audio(880, 5);
+        else if (!lowbat && audible && gold_voice && last_det.cls == CLS_GOLD &&
+                 last_det.strength > last_det.threshold)
+            fj_audio(((millis() / 120) % 2) ? 1568 : 2093, vol);   /* دو صدای متمایز برای طلا */
+        else if (!lowbat && audible && last_det.strength > last_det.threshold)
+            fj_audio(base_hz + (uint16_t)(last_det.snr * 3), vol > 12 ? 12 : vol);
         else fj_audio(0, 0);
 
         const bool key = (digitalRead(FJ_PIN_KEY) == LOW);

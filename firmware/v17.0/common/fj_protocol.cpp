@@ -188,7 +188,7 @@ void pack(const Settings &s, uint8_t *p) {
     *p++ = s.integral_us;
     put_u16(p, s.filters); p += 2;
     *p++ = s.angle_source; *p++ = s.coil_cm; *p++ = s.scan_radius_cm; *p++ = s.gain;
-    memset(p, 0, 9);
+    memcpy(p, s.reserved, 9);
 }
 
 Settings unpack_settings(const uint8_t *p) {
@@ -200,6 +200,7 @@ Settings unpack_settings(const uint8_t *p) {
     s.integral_us = *p++;
     s.filters = get_u16(p); p += 2;
     s.angle_source = *p++; s.coil_cm = *p++; s.scan_radius_cm = *p++; s.gain = *p++;
+    memcpy(s.reserved, p, 9);
     return s;
 }
 

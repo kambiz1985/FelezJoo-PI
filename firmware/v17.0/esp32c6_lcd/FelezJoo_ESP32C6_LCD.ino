@@ -211,6 +211,11 @@ static void handle_settings() {
     s.frequency_hz = (uint16_t)(server.hasArg("pps") ? server.arg("pps").toInt() : 200);
     s.integral_us = (uint8_t)(server.hasArg("integ") ? server.arg("integ").toInt() : 44);
     s.coil_cm = (uint8_t)(server.hasArg("coil") ? server.arg("coil").toInt() : 24);
+    /* v17.1 extended bytes (all optional; old app sends none -> legacy behaviour) */
+    s.reserved[0] = (uint8_t)(server.hasArg("flags") ? server.arg("flags").toInt() : 0);
+    s.reserved[1] = (uint8_t)(server.hasArg("tone")  ? server.arg("tone").toInt()  : 0);
+    s.reserved[2] = (uint8_t)(server.hasArg("vol")   ? server.arg("vol").toInt()   : 0);
+    s.reserved[3] = (uint8_t)(server.hasArg("smode") ? server.arg("smode").toInt() : 0);
     uint8_t p[SETTINGS_LEN];
     pack(s, p);
     link_send(MSG_SETTINGS, p, SETTINGS_LEN);

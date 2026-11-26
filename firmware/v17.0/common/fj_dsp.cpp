@@ -156,15 +156,17 @@ uint8_t classify(int16_t id10, int16_t fe, const Config &cfg) {
 /* ---------------- PulseDSP ------------------------------------------ */
 PulseDSP::PulseDSP()
     : fast_(0.25f), slow_(0.08f), notch50_(Biquad::notch(50, 200, 6)),
-      notch60_(Biquad::notch(60, 200, 6)), gb_(0.05f), nf_(), bump_(),
-      strength_filtered_(0), snr_filtered_(0), id_smooth_(-1), fe_smooth_(-1),
+      notch60_(Biquad::notch(60, 200, 6)), kalman_(), gb_(0.05f), nf_(), bump_(),
+      strength_filtered_(0), snr_filtered_(0), prev_late_(0.0f), spike_run_(0),
+      id_smooth_(-1), fe_smooth_(-1),
       id_init_(0), fe_init_(0), pulse_index_(0), active_(false) {}
 
 void PulseDSP::reset() {
     med3_.reset(); med5_.reset(); fast_.reset(); slow_.reset();
     notch50_.reset(); notch60_.reset(); gb_.reset(); nf_.reset();
-    bump_.reset(); decay_.reset();
+    kalman_.reset(); bump_.reset(); decay_.reset();
     strength_filtered_ = 0; snr_filtered_ = 0;
+    prev_late_ = 0.0f; spike_run_ = 0;
     id_smooth_ = fe_smooth_ = -1; id_init_ = fe_init_ = 0;
     active_ = false;
 }
@@ -183,6 +185,13 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
         return d;
     }
 
+    gb_.set_frozen(c.tracking == 0);
+
+    const float late_now = (float)f.sum[TAP_COUNT - 1] * 16.0f / (float)f.n[TAP_COUNT - 1];
+    const bool moving = fabsf(late_now - prev_late_) > 300.0f;
+    prev_late_ = late_now;
+    const bool dual = (c.filters & F_DUAL_SPEED) != 0;
+
     float lp[TAP_COUNT];
     for (int i = 0; i < TAP_COUNT; ++i) {
         const float q4 = (float)f.sum[i] * 16.0f / (float)f.n[i];
@@ -190,9 +199,9 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
                 : (c.filters & F_MEDIAN3) ? med3_.push(q4) : q4;
         const float alpha = (c.ground_level >= 7) ? 0.08f : 0.25f;
         fast_.set(alpha);
-        v = fast_.push(v);
-        slow_.push(v);
-        lp[i] = v;
+        const float vf = fast_.push(v);
+        const float vs = slow_.push(v);
+        lp[i] = dual ? (moving ? vf : vs) : vf;
     }
 
     int taps = 1 + (c.integration_us > 16) + (c.integration_us > 32) +
@@ -205,6 +214,7 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
 
     if (c.filters & F_NOTCH50) primary = notch50_.process(primary);
     if (c.filters & F_NOTCH60) primary = notch60_.process(primary);
+    if (c.filters & F_KALMAN)  primary = kalman_.push(primary);
 
     const float guard = bump_.update(lp[2] + lp[3], 1000.0f / c.frame_rate_hz,
                                      (c.filters & F_BUMP_GUARD) != 0);
@@ -216,11 +226,16 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     d.noise = nf_.value();
     d.baseline = lp[TAP_COUNT - 1];
 
+    /* Spike kill: a target must persist for 2 consecutive frames. */
+    if (raw_strength > thr) spike_run_ = (spike_run_ < 3) ? (uint8_t)(spike_run_ + 1) : 3;
+    else spike_run_ = 0;
+    const bool spike_ok = (c.filters & F_SPIKE_KILL) ? (spike_run_ >= 2) : true;
+
     if (c.filters & F_CFAR_HOLD) {
-        if (!active_ && raw_strength > thr) active_ = true;
+        if (!active_ && raw_strength > thr && spike_ok) active_ = true;
         else if (active_ && raw_strength < 0.75f * thr) active_ = false;
     } else {
-        active_ = raw_strength > thr;
+        active_ = raw_strength > thr && spike_ok;
     }
     nf_.learn(fabsf(lp[0]), thr, active_, guard > 0.5f,
               1000.0f / c.frame_rate_hz, (c.filters & F_CFAR_HOLD) != 0);

@@ -35,7 +35,8 @@ enum FilterMask : uint16_t {
     F_BUMP_GUARD  = 1u << 6,
     F_DUAL_SPEED  = 1u << 7,
     F_ET_ID       = 1u << 8,
-    F_SPIKE_KILL  = 1u << 9
+    F_SPIKE_KILL  = 1u << 9,
+    F_KALMAN      = 1u << 10
 };
 
 static const int TAP_COUNT = 4;
@@ -63,6 +64,11 @@ struct Config {
     float    coil_radius_cm = 12.0f;
     float    ref_amp = 0.0f;        /* 0 = no depth calibration */
     float    ref_depth_cm = 10.0f;
+    uint8_t  multi_freq = 0;        /* alternate long/short pulse (from Settings reserved) */
+    uint8_t  tracking = 1;          /* 1 = live NLMS ground balance, 0 = frozen (hold) */
+    uint8_t  search_mode = 0;       /* 0=custom 1=coin 2=treasure 3=maxdepth 4=cavity */
+    uint8_t  tone = 5;              /* 1..12 base audio pitch */
+    uint8_t  volume = 10;           /* 0 = OFF, 1..10 */
 };
 
 struct Detection {
@@ -139,9 +145,14 @@ private:
  * reference = late decay tap (soil/common-mode), primary = integration window. */
 class GroundBalance {
 public:
-    GroundBalance(float mu = 0.05f) : w_(0.0f), mu_(mu) {}
+    GroundBalance(float mu = 0.05f) : w_(0.0f), mu_(mu), frozen_(false) {}
+    /* Frozen = tracking off: keep subtracting with the held coefficient but
+     * stop adapting (classic "do not re-balance under the coil" behaviour). */
+    void set_frozen(bool f) { frozen_ = f; }
+    bool frozen() const { return frozen_; }
     float update(float primary, float reference) {
         const float y = primary - w_ * reference;
+        if (frozen_) return y;
         const float denom = 1.0f + reference * reference;
         w_ += mu_ * y * reference / denom;
         if (w_ > 8.0f) w_ = 8.0f;
@@ -149,9 +160,10 @@ public:
         return y;
     }
     float coefficient() const { return w_; }
-    void reset() { w_ = 0.0f; }
+    void reset() { w_ = 0.0f; frozen_ = false; }
 private:
     float w_, mu_;
+    bool frozen_;
 };
 
 /* CFAR-like noise estimator with explicit hold so a target cannot raise
@@ -209,6 +221,27 @@ public:
     void reset() { prev_ = 0; noise_ = 12; guard_ = 0; }
 private:
     float prev_, noise_, guard_;
+};
+
+/* 1-D constant-state Kalman smoother for the detection signal.
+ * q = process noise variance, r = measurement noise variance. */
+class Kalman1D {
+public:
+    Kalman1D(float q = 4000.0f, float r = 45000.0f) : x_(0.0f), p_(1e6f), q_(q), r_(r), init_(false) {}
+    void set_noise(float q, float r) { q_ = q; r_ = r; }
+    float push(float z) {
+        if (!init_) { x_ = z; p_ = r_; init_ = true; return x_; }
+        p_ += q_;
+        const float k = p_ / (p_ + r_);
+        x_ += k * (z - x_);
+        p_ *= (1.0f - k);
+        return x_;
+    }
+    float value() const { return x_; }
+    void reset() { x_ = 0.0f; p_ = 1e6f; init_ = false; }
+private:
+    float x_, p_, q_, r_;
+    bool init_;
 };
 
 /* ---------------- equivalent-time decay curve / ID ------------------- */
@@ -269,12 +302,15 @@ private:
     Median<5> med5_;
     EMA fast_, slow_;
     Biquad notch50_, notch60_;
+    Kalman1D kalman_;
     GroundBalance gb_;
     NoiseFloor nf_;
     BumpGuard bump_;
     DecayEstimator decay_;
     float strength_filtered_;
     float snr_filtered_;
+    float prev_late_;
+    uint8_t spike_run_;
     int16_t id_smooth_, fe_smooth_;
     uint8_t id_init_, fe_init_;
     uint16_t pulse_index_;
