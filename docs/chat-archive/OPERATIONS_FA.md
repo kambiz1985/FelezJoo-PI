@@ -66,3 +66,15 @@
 | — | بازتولید `web_app.h` (۱۰۰۱۴۸ بایت) + مستندسازی README_FA بخش v17.2 + این بایگانی | `esp32c6_lcd/web_app.h`, `README_FA.md`, `docs/chat-archive/*` |
 
 **نتیجهٔ تست‌ها:** `make test-v17` — پروتکل/DSP/اسکن OK · JavaScript syntax OK · UI smoke OK ✅
+
+### ادامه — پرسش‌های ۷ و ۸ (کامیت `a281750`)
+
+| زمان (UTC) | اقدام | فایل/نتیجه |
+|---|---|---|
+| — | **پرسش ۷:** بازنویسی `drawGauge()` به میتر عقربه‌ای (مناطق رنگی، درجه‌ها، عقربهٔ فنری، OVERLOAD) + دکمهٔ «نمونه ۱ · میتر عقربه‌ای» | `app/index.html` |
+| — | **پرسش ۸ (پروتکل):** `MSG_KEY=0x08` + `KEY_LEN=4` + `pack_key/unpack_key` + سند `reserved[5]` + تست roundtrip | `common/fj_protocol.*`, `tests/test_v17.cpp` |
+| — | **پرسش ۸ (STM32):** `Config.lcd_menu` + نگاشت `reserved[5]` + فوروارد کلید با `MSG_KEY` (رفتار قبلی بدون LCD حفظ شد) | `common/fj_dsp.h`, `stm32_blackpill/*.ino` |
+| — | **پرسش ۸ (ESP32):** منوی جدول‌محور ۱۳ گزینه‌ای + FSM ورودی (GPIO9/MSG_KEY/وب) + صفحهٔ اصلی با میتر عقربه‌ای + صفحهٔ ویرایش + همگام‌سازی دوطرفهٔ settings + `setRotation(0)` | `esp32c6_lcd/*.ino` |
+| — | **رفع باگ gen_webheader:** مرزبندی تکن‌ایمن بلوک‌ها + فرار اکتال به‌جای `\xNN`؛ roundtrip بایت‌به‌بایت مچ | `tools/gen_webheader.py`, `esp32c6_lcd/web_app.h` |
+| — | **سند:** README_FA بخش منوی LCD + اصلاح توضیح نمونه ۱؛ بایگانی پرسش‌های ۷ و ۸ | `README_FA.md`, `docs/chat-archive/*` |
+| — | **تست:** `make test-v17` سبز (پروتکل/DSP/اسکن + JS + UI smoke) · `make test` سبز (11/11) · سینتکس کامل ESP32 با `g++ -fsyntax-only` روی stubهای Arduino پاس | — |

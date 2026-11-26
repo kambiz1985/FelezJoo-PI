@@ -26,15 +26,41 @@ def c_escape(data: bytes) -> str:
         elif 0x20 <= b < 0x7F:
             out.append(chr(b))
         else:
-            out.append('\\x%02X' % b)
+            # Octal \NNN (always exactly 3 digits): unlike \xNN, C never
+            # greedily consumes a following hex digit (e.g. "\xC2" + "A").
+            out.append('\\%03o' % b)
     return ''.join(out)
+
+
+def c_tokens(body):
+    """Split escaped output into C-string tokens (literal char or one escape).
+    A chunk boundary must never land inside an escape (\\xNN, \\n, \\\", ...) —
+    otherwise the closing quote gets escaped and the header stops compiling."""
+    i, n, toks = 0, len(body), []
+    while i < n:
+        if body[i] == '\\':
+            nxt = body[i + 1:i + 2]
+            if nxt == 'x' or nxt in '01234567':
+                toks.append(body[i:i + 4]); i += 4   # \xNN or octal \NNN
+            else:
+                toks.append(body[i:i + 2]); i += 2   # \n \t \" \\
+        else:
+            toks.append(body[i]); i += 1
+    return toks
 
 
 def main():
     data = SRC.read_bytes()
     body = c_escape(data)
-    # Split long literal so compilers with small string limits still work.
-    chunks = [body[i:i + 900] for i in range(0, len(body), 900)]
+    # Split long literal so compilers with small string limits still work,
+    # keeping escape tokens intact inside each chunk.
+    chunks, cur, size = [], '', 0
+    for tok in c_tokens(body):
+        if size + len(tok) > 900 and cur:
+            chunks.append(cur); cur, size = '', 0
+        cur += tok; size += len(tok)
+    if cur:
+        chunks.append(cur)
     lines = '\n'.join('    "' + c + '"' for c in chunks)
     header = f'''/* AUTO-GENERATED from app/index.html — do not edit by hand.
  * Regenerate with: python3 firmware/v17.0/tools/gen_webheader.py

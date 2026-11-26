@@ -34,7 +34,8 @@ enum : uint8_t {
  *   reserved[1] = tone (1..12, 0 = leave firmware default), reserved[2] = volume (0 = OFF, 1..10)
  *   reserved[3] = search_mode (0=custom, 1=coin, 2=treasure, 3=maxdepth, 4=cavity)
  *   reserved[4] = device mode (0=PI, 1=3D Scan, 2=GEO scanner) — v17.2 boot screen
- *   reserved[5..8] must stay 0. */
+ *   reserved[5] = bit0: LCD menu owns the STM32 KEY (forward presses as MSG_KEY) — v17.2
+ *   reserved[6..8] must stay 0. */
 static const uint8_t SETTINGS_FLAG_MULTI_FREQ = 1u << 0;  /* alternate long/short pulse */
 static const uint8_t SETTINGS_FLAG_FREEZE_GB  = 1u << 1;  /* freeze NLMS ground balance */
 static const uint8_t SETTINGS_FLAG_GOLD_VOICE = 1u << 2;  /* per-class audio signatures */
@@ -46,7 +47,8 @@ enum MsgType : uint8_t {
     MSG_COMMAND   = 0x04,
     MSG_ACK       = 0x05,
     MSG_CURVE     = 0x06,
-    MSG_PING      = 0x07
+    MSG_PING      = 0x07,
+    MSG_KEY       = 0x08    /* v17.2: STM32 forwards the onboard KEY to the LCD menu */
 };
 
 enum Command : uint8_t {
@@ -92,6 +94,7 @@ static const uint8_t POINT_LEN     = 22;
 static const uint8_t COMMAND_LEN   = 8;
 static const uint8_t ACK_LEN       = 4;
 static const uint8_t CURVE_LEN     = 84;
+static const uint8_t KEY_LEN       = 4;   /* [0]=press: 1 short / 2 long, [1..3]=0 */
 
 /* ---- little-endian helpers (safe on ARM, x86 and AVR) -------------- */
 void put_u16(uint8_t *p, uint16_t v);
@@ -171,6 +174,13 @@ struct CommandPayload {
 };
 void pack(const CommandPayload &c, uint8_t *out);
 CommandPayload unpack_command(const uint8_t *p);
+
+/* MSG_KEY — a KEY press forwarded by the STM32 to drive the LCD menu. */
+struct KeyEvent {
+    uint8_t press;   /* 1 = short press, 2 = long press */
+};
+void pack_key(const KeyEvent &k, uint8_t *out);
+KeyEvent unpack_key(const uint8_t *p);
 
 struct Settings {
     uint8_t  sens;
