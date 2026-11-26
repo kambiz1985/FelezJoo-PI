@@ -66,7 +66,11 @@ static MockAdcsraReg ADCSRA;
 #define CS01   1
 #define CS02   2
 #define TOIE0  0
+#define OCIE0A 1
 #define OCIE0B 2
+#define OCF0A  1
+#define OCF0B  2
+#define TOV0   0
 
 /* Timer1 bits */
 #define WGM10  0

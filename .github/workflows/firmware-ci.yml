@@ -9,20 +9,28 @@ on:
 
 jobs:
   host-tests:
-    name: Host Unit Tests (AVR & Pico mocks)
+    name: Host Unit Tests (AVR, v16.19P & Pico mocks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run host unit tests (AVR, Pico and v17 core)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check simulator JavaScript syntax
+        run: node --check tools/sim_v16_19_opt.js
+      - name: Run host unit tests (original AVR, v16.19P, Pico and v17 core)
         run: make test test-v17
       - name: Verify v17 PCB generator (KiCad/Gerber outputs)
         run: make pcb-v17 && cat pcb/v17/design_check.txt
 
   avr-build:
-    name: Build ATmega328P HEX (v16.19)
+    name: Build & simulate ATmega328P HEX (v16.19P)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Install AVR toolchain
         run: |
           sudo apt-get update
@@ -37,8 +45,17 @@ jobs:
             exit "$rc"
           fi
           echo "::notice::$(grep 'Size check' build.log | tr '\n' ' ')"
-      - name: Upload compiled HEX artifacts
+      - name: Instruction-level avr8js simulation & performance comparison
+        run: make sim-opt
+      - name: Upload compiled HEX, Demo100 EEPROM token and simulation artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: felezjoo-v16.19-hex
-          path: build/*.hex
+          name: felezjoo-v16.19P
+          path: |
+            build/*.hex
+            firmware/v16.19-Opt/*.hex
+            firmware/v16.19-Opt/*.eep
+            firmware/v16.19-Opt/size_summary.json
+            firmware/v16.19-Opt/sim_results.json
+            firmware/v16.19-Opt/symbols_*.json
+            docs/FelezJoo_v16.19_Opt_Report_FA.md

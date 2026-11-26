@@ -7,6 +7,10 @@ build/
 *.lss
 *.eep
 
+# Persistent v16.19P deliverables (ELF used by the simulator, .eep by Demo100)
+!firmware/v16.19-Opt/*.elf
+!firmware/v16.19-Opt/*.eep
+
 # Python artifacts
 __pycache__/
 *.pyc

@@ -1,0 +1,26 @@
+{
+  "baseline_v16.19": {
+    "text": 32828,
+    "data": 36,
+    "bss": 897,
+    "flash": 32864,
+    "static_ram": 933,
+    "hex_flash_bytes": 32864
+  },
+  "v16.19P_Full": {
+    "text": 32560,
+    "data": 38,
+    "bss": 882,
+    "flash": 32598,
+    "static_ram": 920,
+    "hex_flash_bytes": 32598
+  },
+  "v16.19P_Demo100": {
+    "text": 31142,
+    "data": 14,
+    "bss": 889,
+    "flash": 31156,
+    "static_ram": 903,
+    "hex_flash_bytes": 31156
+  }
+}
