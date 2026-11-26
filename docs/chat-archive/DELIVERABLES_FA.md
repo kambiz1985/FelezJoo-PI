@@ -41,3 +41,20 @@
 | `chat/DELIVERABLES_FA.md` | همین فهرست |
 | `chat/attachments/FelezJoo_wiring_diagram.png` | نقشهٔ پیوست کاربر (مرجع نقد) |
 | `project/` | اسنپ‌شات کامل سورس در حالت `HEAD` شاخهٔ `arena/c546eb35-felezjoo-pi` (commit `738959b`) |
+
+---
+
+## فایل‌های جلسهٔ ادامه (v17.2 — UI)
+
+| فایل | توضیح |
+|---|---|
+| `firmware/v17.0/app/index.html` | صفحهٔ بوت ۳ حالتی، منوی حرفه‌ای با ترتیب استاندارد + اسلات شخصی، پنل Geo Scanner (۶ گزینه)، پروفایل GPR12w، سه چیدمان صفحهٔ اول |
+| `firmware/v17.0/tools/smoke_ui.js` | تست دود UI بدون مرورگر (۳۰ بررسی رفتاری) — داخل `make test-v17` |
+| `firmware/v17.0/esp32c6_lcd/web_app.h` | بازتولیدشده از اپ (۱۰۰۱۴۸ بایت HTML) |
+| `firmware/v17.0/esp32c6_lcd/FelezJoo_ESP32C6_LCD.ino` | پذیرش `mode` در settings + نمایش PI/3D/GEO روی LCD + اسپلش انتخاب حالت |
+| `firmware/v17.0/stm32_blackpill/FelezJoo_Blackpill.ino` | نگاشت `reserved[4] → cfg.mode` |
+| `firmware/v17.0/common/fj_dsp.h` | فیلد `Config.mode` |
+| `firmware/v17.0/common/fj_protocol.h` | مستندسازی `reserved[4] = device mode` |
+| `firmware/v17.0/tests/test_v17.cpp` | roundtrip reserved[4] + پیش‌فرض صفر (سازگاری معکوس) |
+| `firmware/v17.0/README_FA.md` | بخش «حالت‌ها، منوی حرفه‌ای و اسکنر زمین‌شناسی (v17.2)» |
+| `Makefile` | اجرای smoke_ui در test-v17 |
