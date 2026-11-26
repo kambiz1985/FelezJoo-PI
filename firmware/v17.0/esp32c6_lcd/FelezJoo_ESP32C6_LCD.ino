@@ -136,6 +136,7 @@ static void handle_state() {
     s += ",\"flags\":" + String(tel.flags);
     s += ",\"sens\":" + String(tel.sens);
     s += ",\"speed\":" + String(tel.speed);
+    s += ",\"q\":" + String(tel.quality);
     s += ",\"age\":" + String(millis() - last_tel_ms);
     s += "},\"scan\":" + String(points_count);
     s += ",\"curveAge\":" + String(millis() - last_curve_ms);

@@ -31,6 +31,7 @@ def telemetry():
         "battery": 12400, "snr": int(115 if hit else 15),
         "cls": 3 if hit else 0, "flags": 4 if state["scan"] else 0,
         "sens": state["sens"], "speed": 5, "age": 0,
+        "q": 86 if hit else 20,
     }
 
 

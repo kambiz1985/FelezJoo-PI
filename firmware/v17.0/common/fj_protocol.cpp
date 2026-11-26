@@ -109,7 +109,8 @@ void pack(const Telemetry &t, uint8_t *p) {
     put_i16(p, t.battery_mv); p += 2;
     put_i16(p, t.snr_x10); p += 2;
     *p++ = t.cls; *p++ = t.flags; *p++ = t.sens; *p++ = t.speed; *p++ = t.seq;
-    memset(p, 0, 5);
+    *p++ = t.quality;
+    memset(p, 0, 4);
 }
 
 /* Helper to rebuild a 32-bit Q4 value from its two 16-bit halves. */
@@ -131,6 +132,7 @@ Telemetry unpack_telemetry(const uint8_t *p) {
     t.battery_mv = get_i16(p); p += 2;
     t.snr_x10 = get_i16(p); p += 2;
     t.cls = *p++; t.flags = *p++; t.sens = *p++; t.speed = *p++; t.seq = *p++;
+    t.quality = *p++;
     return t;
 }
 

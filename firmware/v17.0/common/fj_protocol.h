@@ -133,7 +133,8 @@ struct Telemetry {
     uint8_t  sens;
     uint8_t  speed;
     uint8_t  seq;
-    uint8_t  reserved[5];
+    uint8_t  quality;        /* detection confidence 0..100 */
+    uint8_t  reserved[4];
 };
 void pack(const Telemetry &t, uint8_t *out);
 Telemetry unpack_telemetry(const uint8_t *p);

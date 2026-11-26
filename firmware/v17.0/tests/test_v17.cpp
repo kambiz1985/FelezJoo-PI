@@ -42,6 +42,7 @@ static void test_protocol_roundtrip() {
     t.id10 = 412; t.fe = -1; t.depth_cm = 37;
     t.battery_mv = 12480; t.snr_x10 = 45;
     t.cls = CLS_GOLD; t.flags = FLAG_SCANNING; t.sens = 12; t.speed = 5; t.seq = 9;
+    t.quality = 86;
 
     uint8_t p[TELEMETRY_LEN];
     pack(t, p);
@@ -51,6 +52,7 @@ static void test_protocol_roundtrip() {
     assert(r.id10 == t.id10 && r.fe == t.fe && r.depth_cm == t.depth_cm);
     assert(r.battery_mv == t.battery_mv && r.snr_x10 == t.snr_x10);
     assert(r.cls == t.cls && r.flags == t.flags && r.sens == t.sens);
+    assert(r.quality == t.quality);
 
     /* Craft a payload containing delimiters and escapes to exercise SLIP. */
     uint8_t raw[40];
