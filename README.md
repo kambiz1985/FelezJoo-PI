@@ -60,3 +60,4 @@ python3 firmware/v17.0/tools/gen_webheader.py   # بعد از ویرایش اپ 
 - ساخت PCB با اتو داغ: `pcb/v17/README_FA.md`
 - اپ اندروید: `firmware/v17.0/app/index.html` (با مرورگر باز کنید، دکمه شبیهسازی)
 - سیمکشی مستقیم بدون PCB: `firmware/v17.0/docs/wiring_v17_direct.png` و تصویر دقیقbreadboard: `firmware/v17.0/docs/wiring_v17_breadboard.png`
+- برد رتروfit روی نقشه قدیمی (ATmega328 → BlackPill + ESP32-C6-LCD-1.47): `firmware/v17.0/docs/wiring_v17_retrofit.png` — نقد نقشه و جزئیات: `firmware/v17.0/docs/wiring_v17_retrofit.md`

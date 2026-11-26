@@ -64,6 +64,84 @@ canvas{width:100%;display:block;border-radius:12px;background:#050d13;border:1px
 .log div{border-bottom:1px dotted #143040;padding:1px 0}
 .class-iron{color:var(--red)}.class-gold{color:var(--yellow)}.class-nonfe{color:var(--cyan)}
 .class-void{color:var(--violet)}.class-none{color:var(--dim)}
+/* ---- نمای زنده هدف (طرح هدف‌یاب) ---- */
+.tgt-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.tgt-chip{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center}
+.tgt-chip .k{font-size:10px;color:var(--dim)}
+.tgt-chip .v{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
+.tgt-chip .u{font-size:11px;color:var(--dim)}
+.mini-toggle{border:1px solid var(--cyan);background:#0a2a2e;color:var(--cyan);border-radius:8px;
+  font-weight:700;font-size:12px;padding:5px 10px;width:100%;margin-top:2px}
+#gauge{height:225px}
+#hist{height:86px;margin-top:4px}
+.tgt-cells{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+@media(max-width:560px){.tgt-cells{grid-template-columns:repeat(3,1fr)}}
+.tcell{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
+.tcell .k{font-size:10px;color:var(--dim);white-space:nowrap}
+.tcell .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.35}
+.tcell .sub{font-size:10px;color:var(--dim);margin-top:2px;min-height:14px}
+.gold-t{color:var(--yellow)}.conf-t{color:var(--green)}
+.idbar{height:6px;border-radius:4px;background:linear-gradient(90deg,#29d3d3,#3a86ff,#ffd45c,#ff6b6b);
+  position:relative;margin:8px 2px 3px}
+.idbar i{position:absolute;top:-3px;width:3px;height:12px;background:#fff;border-radius:2px;
+  box-shadow:0 0 4px #000,0 0 2px #000;transform:translateX(-50%)}
+.idscale{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);padding:0 2px}
+.ingot-row{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0}
+.ingot-row svg{width:44px;height:28px}
+.noise-ic{margin-top:4px}
+.ovl{display:none;margin-top:10px;border:1px solid #ff6b6b;background:#3a1214;color:#ffb3b3;border-radius:10px;
+  padding:9px 12px;font-weight:700;align-items:center;gap:10px;animation:ovlblink 1s steps(2) infinite}
+.ovl.on{display:flex}
+.ovl svg{flex:0 0 auto}
+@keyframes ovlblink{50%{background:#521c1e;border-color:#ff8f6b}}
+/* ---- نمای حجمی اسکن (طرح مکعب حجمی) ---- */
+.gps-chip{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  background:#0a1a24;color:var(--dim);border-radius:20px;padding:4px 12px;font-size:10.5px;cursor:pointer;font-family:inherit}
+.gps-chip.on{color:#46e08a;border-color:#1e6f4a}
+.gps-dot{width:8px;height:8px;border-radius:50%;background:#5a6a75;flex:0 0 auto}
+.gps-chip.on .gps-dot{background:#46e08a;box-shadow:0 0 6px #46e08a}
+.gps-chip.demo .gps-dot{background:#b98cff;box-shadow:0 0 6px #b98cff}
+.gps-chip.demo{color:#d5b8ff;border-color:#5b3f8f}
+.gps-chip.err{color:#ffb03a;border-color:#8b5a1e}
+.gps-chip.err .gps-dot{background:#ffb03a;box-shadow:0 0 6px #ffb03a}
+.pin-row{display:flex;gap:8px;margin-top:10px}
+.pin-row button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.targets{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.tg{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;padding:6px 10px;font-size:11px;flex-wrap:wrap}
+.tg b{color:var(--yellow);font-variant-numeric:tabular-nums;font-size:12px}
+.tg .tg-idx{width:22px;height:22px;border-radius:50%;background:#3a2f10;border:1px solid #8a6d1f;color:var(--yellow);
+  display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto}
+.tg small{color:var(--dim);font-variant-numeric:tabular-nums}
+.tg .del{margin-inline-start:auto;background:none;border:1px solid transparent;color:var(--dim);
+  cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;flex:0 0 auto}
+.tg .del:hover{color:#ffb3b3;border-color:#8b3a3a}
+.gps-help{margin-top:10px;font-size:11px;color:var(--dim);border-top:1px dashed var(--line);padding-top:8px}
+.gps-help summary{cursor:pointer;color:var(--cyan);font-weight:700}
+.gps-help ul{margin:8px 0 0;padding-inline-start:18px;line-height:2}
+.gps-help li{margin:2px 0}
+.gps-help code{background:#050d13;border:1px solid var(--line);border-radius:5px;padding:0 6px;
+  direction:ltr;display:inline-block;font-size:10px;color:#9fd7d7}
+.gps-note{font-size:10px;color:var(--dim);margin-top:8px}
+.vol-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.vchip{border:1px solid var(--line);border-radius:8px;background:#0a1a24;padding:5px 10px;font-size:10.5px;
+  color:var(--dim);display:inline-flex;align-items:baseline;gap:5px}
+.vchip b{color:var(--txt);font-size:11.5px;font-variant-numeric:tabular-nums}
+.vchip.hero b{color:var(--yellow)}
+.loop-toggle{display:flex;border:1px solid var(--cyan);border-radius:8px;overflow:hidden}
+.loop-toggle button{border:none;border-radius:0;background:transparent;color:var(--cyan);
+  padding:5px 12px;font-weight:700;font-size:12px}
+.loop-toggle button.on{background:var(--cyan);color:#04121a}
+#vol3d{height:450px}
+.degs{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px;color:var(--dim);
+  font-variant-numeric:tabular-nums}
+.degbar{flex:1;height:8px;border-radius:5px;background:#06121a;border:1px solid var(--line);
+  overflow:hidden;position:relative}
+.degbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0e6f8b,#29d3d3);
+  transition:width .15s}
+.vol-foot{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+@media(max-width:560px){.vol-foot{grid-template-columns:repeat(3,1fr)}}
+.vol-foot .v{font-size:20px}
 small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-height:1.7}
 </style>
 </head>
@@ -120,7 +198,7 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
     <section class="panel" style="margin-top:14px">
       <h2>گزارش</h2>
       <div class="log" id="log"></div>
-      <div class="btns"><button id="btnExport">ذخیره اسکن (JSON)</button></div>
+      <div class="btns"><button id="btnExport">ذخیره اسکن (JSON)</button><button id="btnGpx">ذخیره GPX</button></div>
     </section>
   </div>
 
@@ -134,6 +212,97 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
         <div class="k" id="vSnr">SNR: —</div></div>
       <div class="card"><div class="k">باتری / نقاط</div><div class="v" id="vBat">—<span class="u">V</span></div>
         <div class="k" id="vPts">points: 0</div></div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <h2>نمای زنده هدف</h2>
+      <div class="tgt-top">
+        <div class="tgt-chip"><div class="k">باتری BAT</div><div class="v" id="tBat">—<span class="u"> V</span></div></div>
+        <div class="tgt-chip"><div class="k">حساسیت SENS</div><div class="v" id="tSens">—</div></div>
+        <div class="tgt-chip"><div class="k">بالانس خاک GROUND</div>
+          <button class="mini-toggle" id="tGround" title="خودکار = فیلتر NLMS پایه خاک (پیشنهادی)">خودکار ▾</button></div>
+      </div>
+      <canvas id="gauge"></canvas>
+      <canvas id="hist"></canvas>
+      <div class="hint" style="text-align:center;margin-top:2px">SIGNAL — توزیع زنده‌ی قدرت سیگنال</div>
+      <div class="tgt-cells">
+        <div class="tcell"><div class="k">شناسه ID</div><div class="v gold-t" id="tId">—</div>
+          <div class="idbar"><i id="tIdMark" style="left:50%"></i></div>
+          <div class="idscale"><span>0</span><span>50</span><span>100</span></div>
+        </div>
+        <div class="tcell"><div class="k">کلاس هدف</div>
+          <div class="ingot-row">
+            <svg id="tIngot" viewBox="0 0 72 44" aria-hidden="true">
+              <path id="ingotBody" d="M13 30 L21 15 H51 L59 30 Z" fill="#39454e" stroke="#141e26" stroke-width="2" stroke-linejoin="round"/>
+              <path id="ingotTop" d="M21 15 H51 L46 8 H26 Z" fill="#5a6a75" stroke="#141e26" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <div class="v" id="tCls" style="font-size:15px">—</div>
+          </div>
+          <div class="sub" id="tLikelihood">—</div>
+        </div>
+        <div class="tcell"><div class="k">عمق تخمینی</div><div class="v" id="tDepth" style="color:var(--cyan)">—</div>
+          <div class="sub">سانتی‌متر DEPTH</div></div>
+        <div class="tcell"><div class="k">اطمینان</div><div class="v conf-t" id="tConf">—</div>
+          <div class="sub">درصد CONF</div></div>
+        <div class="tcell"><div class="k">نویز</div><div class="v" id="tNoise">—</div>
+          <div class="noise-ic"><svg id="tNoiseIc" viewBox="0 0 48 20" width="46" height="19" aria-hidden="true"><polyline points="1,10 6,10 9,4 12,16 15,10 20,10 23,6 26,14 29,10 34,10 37,3 40,17 43,10 47,10" fill="none" stroke="#46e08a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="sub">سطح NOISE</div></div>
+      </div>
+      <div class="ovl" id="ovl" role="alert">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 L23 21 H1 Z" fill="none" stroke="#ffb3b3" stroke-width="2" stroke-linejoin="round"/><path d="M12 9 v5" stroke="#ffb3b3" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.15" fill="#ffb3b3"/></svg>
+        <span>OVERLOAD — اضافه‌بار! کویل را از هدف دور کنید و حساسیت را کم کنید</span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <h2>نمای حجمی اسکن
+        <button class="gps-chip" id="gpsBtn" title="روشن/خاموش کردن GPS گوشی (مکان فقط روی خود گوشی ذخیره می‌شود)">
+          <span class="gps-dot" id="gpsDot"></span><span id="gpsTxt">GPS: خاموش</span>
+        </button>
+      </h2>
+      <div class="vol-chips">
+        <div class="loop-toggle" id="loopToggle" role="group" aria-label="اندازه حلقه جستجو">
+          <button data-l="45" class="on">حلقه ۴۵cm</button>
+          <button data-l="60">حلقه ۶۰cm</button>
+        </div>
+        <span class="vchip">GRID <b id="vGrid">۱۰×۱۰</b></span>
+        <span class="vchip">STEP <b id="vStep">۴۵ cm</b></span>
+        <span class="vchip">AREA <b id="vArea">۴.۵×۴.۵ m</b></span>
+        <span class="vchip">DEPTH <b>۰–۱۵۰ cm</b></span>
+        <span class="vchip">ANGLE <b id="vAngle">۰۰۰°</b></span>
+        <span class="vchip hero">POINT <b id="vPoints">0</b></span>
+      </div>
+      <canvas id="vol3d"></canvas>
+      <div class="degs"><span>0°</span>
+        <div class="degbar"><i id="vDegFill"></i></div>
+        <span>360°</span>
+      </div>
+      <div class="vol-foot">
+        <div class="tcell"><div class="k">X</div><div class="v" id="vX">—</div><div class="sub">موقعیت در شبکه (m)</div></div>
+        <div class="tcell"><div class="k">Y</div><div class="v" id="vY">—</div><div class="sub">موقعیت در شبکه (m)</div></div>
+        <div class="tcell"><div class="k">Z عمق</div><div class="v" id="vZ" style="color:var(--cyan)">—</div><div class="sub">سانتی‌متر</div></div>
+        <div class="tcell"><div class="k">شناسه ID</div><div class="v gold-t" id="vIdN">—</div><div class="sub">شناسه مرسوم هدف</div></div>
+        <div class="tcell"><div class="k">اطمینان</div><div class="v conf-t" id="vConf">—</div><div class="sub">درصد CONF</div></div>
+      </div>
+      <div class="hint">کشیدن: چرخش · چرخ ماوس/دو انگشت: زوم · مکعب از نقاط اسکن با وزن اطمینان ساخته می‌شود · موقعیت عمودی سلول‌ها = عمق</div>
+      <div class="pin-row">
+        <button id="btnPin" class="primary" title="ثبت مکان فعلی گوشی به‌عنوان محل هدف به‌همراه عمق/کلاس/اطمینان">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9" r="2.6" fill="currentColor"/></svg>
+          سنجاق هدف در این لحظه
+        </button>
+      </div>
+      <div class="targets" id="targetList"></div>
+      <div class="gps-note">مختصات فقط روی همین گوشی نگه‌داری می‌شود و هرگز به دستگاه یا اینترنت فرستاده نمی‌شود.</div>
+      <details class="gps-help" id="gpsHelp">
+        <summary>GPS چرا کار نمی‌کند؟ (راهنمای باز کردن قفل مکان)</summary>
+        <ul>
+          <li>مرورگرها <b>API مکان</b> را فقط در «صفحات امن» (HTTPS یا localhost) باز می‌کنند. آدرس <code>http://192.168.4.1</code> از نظر کروم امن نیست، پس دکمه‌ی GPS خطای «صفحه امن نیست» می‌دهد. <b>خودِ GPS به اینترنت نیاز ندارد</b> — فقط به اجازه‌ی مرورگر.</li>
+          <li><b>راه ۱ (ساده‌ترین، بدون تغییر کد):</b> در گوگل کروم به <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> بروید، آدرس <code>http://192.168.4.1</code> را در کادر اضافه کنید و کروم را Relaunch کنید. سپس این صفحه را دوباره باز کنید و دکمه‌ی GPS را بزنید و اجازه‌ی Location را بدهید.</li>
+          <li><b>راه ۲ (بدون پرچم):</b> همین فایل اپ را با یک سرور محلی روی گوشی سرو کنید (مثلاً در Termux: <code>python -m http.server 8000</code> و صفحه را از <code>http://localhost:8000</code> باز کنید). توجه: برای اتصال زنده به دستگاه، فریمور ESP32 باید CORS را فعال کرده باشد.</li>
+          <li><b>راه ۳ (iOS/Safari):</b> عملاً به HTTPS نیاز است؛ روی آیفون ساده‌ترین راه همان راه ۱ روی اندروید نیست — بهتر است از اندروید استفاده کنید.</li>
+          <li><b>دقت و زمان fix:</b> چون اینترنت (و A-GPS) ندارید، fix اول ممکن است ۳۰ تا ۶۰ ثانیه طول بکشد و در فضای باز ±۳ تا ۱۰ متر است؛ برای فیکس دقیق‌تر، Location گوشی را روی <b>High accuracy</b> بگذارید. برای بازگشت دقیق به هدف، دقیقاً <b>بالای هدف</b> سنجاق بزنید.</li>
+        </ul>
+      </details>
     </div>
 
     <div class="panel" style="margin-top:12px">
@@ -159,10 +328,21 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
 const BASE = location.protocol.startsWith('http') ? '' : 'http://192.168.4.1';
 const $ = id => document.getElementById(id);
 const S = {
-  tel:{strength:0,threshold:8,noise:4,id:-1,fe:-1,depth:-1,battery:0,cls:0,snr:0,sens:10,flags:0},
+  tel:{strength:0,threshold:8,noise:4,id:-1,fe:-1,depth:-1,battery:0,cls:0,snr:0,sens:10,flags:0,conf:0},
   curve:new Array(40).fill(0), points:[], lastSeq:0, demo:false, scanning:false,
-  filters:1|4|16|32|64|256, mask:15, yaw:0.7, pitch:-0.55, zoom:1, lastPoll:0, online:false
+  filters:1|4|16|32|64|256, mask:15, yaw:0.7, pitch:-0.55, zoom:1, lastPoll:0, online:false,
+  hist:[], angleDeg:0, groundAuto:true, lastHist:0,
+  geoOn:false, geoWatchId:null, geo:null, demoGeoTimer:null, targets:[]
 };
+/* ---- نمای حجمی (مکعب) ---- */
+const VOL = {yaw:0.72, pitch:0.60, zoom:1.12, loop:45};
+const VNX=10, VNY=10, VNZ=6, VDEPTH_CM=150;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function confOf(t){
+  if(t.conf && t.conf>0) return clamp(t.conf|0,0,100);
+  if(t.snr && t.snr>0)  return clamp(Math.round(t.snr/10*8),0,100); /* فریمورهای قدیمی: snr_x10 */
+  return 0;
+}
 const CLS = ['—','آهن','غیرآهنی','طلا','حفره','اضافه بار','نامشخص','خاک'];
 const COL = ['#456','#ff6b6b','#29d3d3','#ffd45c','#b98cff','#ff9f43','#789','#5aa9ff'];
 const logBox = $('log');
@@ -196,11 +376,12 @@ async function poll(){
     S.online = st.telemetry.age < 2000;
     $('conn').textContent = S.online ? 'دستگاه متصل' : 'دستگاه متصل نیست';
     $('dot').className = 'dot'+(S.online?' on':'');
-    if(st.scan !== undefined && st.scan < S.points.length) S.points=[];
+    if(st.scan !== undefined && st.scan < S.points.length){ S.points=[]; S.angleDeg=0; }
     const cp = await api('/api/curve');
     S.curve = cp.samples;
     const pp = await api('/api/points?since='+S.lastSeq);
-    for(const p of pp.points){ S.points.push(p); S.lastSeq=Math.max(S.lastSeq,pp.last); }
+    for(const p of pp.points){ S.points.push(tagGeo(p)); S.lastSeq=Math.max(S.lastSeq,pp.last); }
+    if(pp.points.length) S.angleDeg=((pp.points[pp.points.length-1].ang||0)/10)%360;
     if(S.points.length>6000) S.points.splice(0,1000);
   }catch(e){
     S.online=false;
@@ -215,24 +396,27 @@ function demoStep(){
   demoPhase += 0.24;
   const t=performance.now()/1000;
   const hit = (Math.sin(demoPhase*0.13)>0.72);
-  const sig = hit ? 70+34*Math.sin(demoPhase*0.7) : 9+4*Math.sin(t*3);
+  const surge = (Math.sin(demoPhase*0.05)>0.965);   /* نمایش نادرِ هشدار OVERLOAD */
+  const sig = surge ? 380 : (hit ? 70+34*Math.sin(demoPhase*0.7) : 9+4*Math.sin(t*3));
+  const dcls = Math.sin(demoPhase*0.031)>0.25 ? 3 : 2;    /* گاهی طلا، گاهی غیرآهنی */
   S.tel={strength:sig,threshold:24,noise:6,sens:+$('sens').value,
     id:hit?430:-1,fe:hit?55:-1,depth:hit?Math.round(18+9*Math.sin(t)):-1,
-    battery:12400,cls:hit?3:0,snr:hit?11.6:1.5,flags:4};
+    battery:12480,cls:hit?dcls:0,snr:hit?116:15,flags:surge?5:4,conf:hit?88:14};
   for(let i=0;i<40;i++) S.curve[i]= Math.round(20+(hit?880:120)*Math.exp(-i*1.6/(hit?9:4))+4*Math.sin(i+t));
   if(S.scanning && demoN<1200){
     for(let k=0;k<2;k++){
       const a=(demoN*0.11+k*0.4);
       const r=12+5*Math.sin(a*3);
       const active = (Math.sin(a*2.1)>0.45);
-      S.points.push({x:Math.round(r*Math.cos(a)),y:Math.round(r*Math.sin(a)),
+      S.points.push(tagGeo({x:Math.round(r*Math.cos(a)),y:Math.round(r*Math.sin(a)),
         z:active?-Math.round(16+8*Math.sin(a*1.7)):-Math.round(2+Math.random()*3),
         a:active?Math.round(180+90*Math.sin(a*2)):Math.round(10*Math.random()),
-        id:active?430:100,fe:active?55:200,c:active?3:2,q:active?85:20,ang:Math.round(a*573)});
+        id:active?430:100,fe:active?55:200,c:active?3:2,q:active?85:20,ang:Math.round(a*573)}));
       demoN++;
     }
   }
   if(S.points.length>6000) S.points.splice(0,1000);
+  if(S.points.length) S.angleDeg=((S.points[S.points.length-1].ang||0)/10)%360;
   render();
 }
 /* ---------------- rendering --------------------------------------- */
@@ -258,7 +442,492 @@ function render(){
   $('vBat').innerHTML=(t.battery?(t.battery/1000).toFixed(1):'—')+'<span class="u">V</span>';
   $('vPts').textContent='points: '+S.points.length;
   draw3d(); drawHeat(); drawCurve();
+  drawGauge(); drawHist(); drawVol();
+  updateTargetPanel(t); updateVolPanel(t);
 }
+/* ---------------- نمای زنده هدف + نمای حجمی (طرح‌های دستگاه) ---------------- */
+function hexRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+function mixHex(a,b,t){const A=hexRgb(a),B=hexRgb(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
+function shadeCss(css,f){const m=css.match(/\d+/g).map(Number);return 'rgb('+m.slice(0,3).map(v=>clamp(Math.round(v*f),0,255)).join(',')+')';}
+const HEAT=[[0,'#1b4f72'],[0.16,'#1565a0'],[0.32,'#0e9aa7'],[0.5,'#19c862'],[0.66,'#a8e032'],[0.8,'#ffd23e'],[0.91,'#ff8c1a'],[1,'#ff3b30']];
+function heatColor(t){
+  t=clamp(t,0,1);
+  for(let i=1;i<HEAT.length;i++){
+    if(t<=HEAT[i][0]){
+      const u=(t-HEAT[i-1][0])/(HEAT[i][0]-HEAT[i-1][0]);
+      return mixHex(HEAT[i-1][1],HEAT[i][1],u);
+    }
+  }
+  return HEAT[HEAT.length-1][1];
+}
+function poly(c,pts){c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)c.lineTo(pts[i].x,pts[i].y);c.closePath();}
+function pathPoly(c,pts){c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)c.lineTo(pts[i].x,pts[i].y);}
+function line3(c,P,x0,y0,z0,x1,y1,z1){const a=P(x0,y0,z0),b=P(x1,y1,z1);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+function roundRectPath(c,x,y,ww,hh,r){
+  r=Math.min(r,hh,ww/2);
+  c.beginPath();c.moveTo(x+r,y);
+  c.arcTo(x+ww,y,x+ww,y+hh,r);c.arcTo(x+ww,y+hh,x,y+hh,0);
+  c.arcTo(x,y+hh,x,y,0);c.arcTo(x,y,x+ww,y,r);c.closePath();
+}
+
+const CLSC=['#8aa9ba','#ff6b6b','#29d3d3','#ffd45c','#b98cff','#ff8c1a','#9db4c0','#5aa9ff'];
+const CLSW=['بدون هدف','هدف آهنی','هدف غیرآهنی','نامزد طلا','حفره / فضای خالی','اضافه‌بار','نامشخص','خاک'];
+
+function drawGauge(){
+  const {c,w,h:H}=fit($('gauge')); c.clearRect(0,0,w,H);
+  const t=S.tel;
+  const fs=Math.max(120,(t.threshold||8)*6);
+  const pct=clamp(Math.round((t.strength||0)/fs*100),0,100);
+  const overload=((t.flags||0)&1)===1||t.cls===5;
+  const cls=t.cls||0;
+  const cx=w/2, cy=H*0.80, R=Math.min(w*0.30,H*0.62);
+  const lw=Math.max(11,R*0.155);
+  c.lineCap='round';
+  c.lineWidth=lw; c.strokeStyle='rgba(37,63,81,.95)';
+  c.beginPath();c.arc(cx,cy,R,Math.PI,2*Math.PI);c.stroke();
+  const f=pct/100;
+  if(f>0.004){
+    const grad=c.createLinearGradient(cx-R,0,cx+R,0);
+    grad.addColorStop(0,'#29d3d3');grad.addColorStop(.42,'#2f8cff');
+    grad.addColorStop(.68,'#ffb03a');grad.addColorStop(1,'#ff6b2b');
+    c.save();
+    c.shadowColor=pct>60?'#ff8c1a':'#29d3d3'; c.shadowBlur=17;
+    c.strokeStyle=grad;
+    c.beginPath();c.arc(cx,cy,R,Math.PI,Math.PI+f*Math.PI);c.stroke();
+    c.restore();
+  }
+  /* درجه‌ها و اعداد داخل کمان */
+  for(let v=0;v<=100;v+=10){
+    const ang=Math.PI+v/100*Math.PI, cs=Math.cos(ang), sn=Math.sin(ang);
+    c.lineWidth=v%50===0?2:1;
+    c.strokeStyle=v%50===0?'#5a7c8d':'#2c4553';
+    c.beginPath();
+    c.moveTo(cx+cs*(R-lw-2),cy+sn*(R-lw-2));
+    c.lineTo(cx+cs*(R+lw*0.45),cy+sn*(R+lw*0.45));c.stroke();
+    if(v%25===0){
+      c.font='10px system-ui'; c.fillStyle='#8aa9ba'; c.textAlign='center'; c.textBaseline='middle';
+      c.fillText(String(v),cx+cs*(R-lw-16),cy+sn*(R-lw-16));
+    }
+  }
+  /* شمش طلا/فلز بالای عدد، مانند طرح دستگاه */
+  if(cls>=1&&cls<=4){
+    const iy=cy-R*0.66;
+    const body=cls===3?'#f2c14e':cls===2?'#37c8c8':cls===4?'#a586ff':'#93a5ae';
+    const top =cls===3?'#ffe89a':cls===2?'#8ff0f0':cls===4?'#cbb6ff':'#cdd8de';
+    c.save();c.translate(cx,iy);
+    c.shadowColor=body; c.shadowBlur=13;
+    c.fillStyle=body;
+    c.beginPath();c.moveTo(-15,7);c.lineTo(-9,-4);c.lineTo(9,-4);c.lineTo(15,7);c.closePath();c.fill();
+    c.fillStyle=top;
+    c.beginPath();c.moveTo(-9,-4);c.lineTo(-6,-10);c.lineTo(6,-10);c.lineTo(9,-4);c.closePath();c.fill();
+    c.restore();
+  }
+  c.textAlign='center'; c.textBaseline='alphabetic';
+  c.fillStyle=overload?'#ff6b6b':'#f2fbff';
+  c.font='800 '+Math.round(R*0.42)+'px system-ui';
+  c.save();
+  c.shadowColor=overload?'#ff3b30':'rgba(41,211,211,.55)'; c.shadowBlur=18;
+  c.fillText(String(pct),cx,cy-2);
+  c.restore();
+  c.font='10px system-ui'; c.fillStyle='#8aa9ba';
+  c.fillText('T A R G E T',cx,cy+R*0.155);
+  c.font='bold 13px system-ui'; c.fillStyle=CLSC[cls]||'#8aa9ba';
+  c.fillText(CLSW[cls]||'—',cx,cy+R*0.30);
+}
+
+function drawHist(){
+  const {c,w,h:H}=fit($('hist')); c.clearRect(0,0,w,H);
+  const t=S.tel, now=performance.now();
+  if(now-S.lastHist>130){
+    S.lastHist=now;
+    const fs=Math.max(120,(t.threshold||8)*6);
+    S.hist.push(clamp((t.strength||0)/fs,0,1));
+    if(S.hist.length>44)S.hist.shift();
+  }
+  const n=44, bw=(w-8)/n;
+  for(let i=0;i<S.hist.length;i++){
+    const v=S.hist[i];
+    const bh=Math.max(2,v*(H-12));
+    const x=4+i*bw, bwid=bw-2.4;
+    const grad=c.createLinearGradient(0,H-bh,0,H);
+    grad.addColorStop(0,v>0.6?'#8fdcff':'#4cc3ef');
+    grad.addColorStop(1,'#164e7a');
+    c.fillStyle=grad;
+    roundRectPath(c,x+1.2,H-bh,bwid,bh,Math.min(2.5,bwid/2));c.fill();
+  }
+  c.strokeStyle='#1d3a4d';c.lineWidth=1;
+  c.beginPath();c.moveTo(0,H-0.5);c.lineTo(w,H-0.5);c.stroke();
+}
+
+function buildVoxels(){
+  const pts=S.points;
+  const g=new Float32Array(VNX*VNY*VNZ);
+  const clsAcc=new Float32Array(VNX*VNY*VNZ*8);
+  let maxF=30;
+  for(const p of pts){const ax=Math.abs(p.x),ay=Math.abs(p.y);if(ax>maxF)maxF=ax;if(ay>maxF)maxF=ay;}
+  const F=clamp(Math.ceil(maxF*1.15),30,150);
+  const cw=2*F/VNX, ch=VDEPTH_CM/VNZ;
+  let maxA=0,count=0;
+  for(const p of pts){
+    const ix=Math.floor((p.x+F)/cw), iy=Math.floor((p.y+F)/cw);
+    const iz=Math.floor(clamp(-p.z,0,VDEPTH_CM-0.01)/ch);
+    if(ix<0||iy<0||ix>=VNX||iy>=VNY) continue;
+    const wgt=Math.abs(p.a||0)*(((p.q||20)/100)+0.15);
+    const idx=(iz*VNY+iy)*VNX+ix;
+    g[idx]+=wgt; clsAcc[idx*8+(p.c|0)]+=wgt; count++;
+    if(g[idx]>maxA)maxA=g[idx];
+  }
+  let sx=0,sy=0,sz=0,sw=0,peakIdx=-1,peakV=0;
+  const thr=maxA*0.42;
+  for(let i=0;i<g.length;i++){
+    const v=g[i]; if(v<=0)continue;
+    if(v>peakV){peakV=v;peakIdx=i;}
+    if(v>=thr){
+      const ix=i%VNX, iy=((i/VNX)|0)%VNY, iz=(i/(VNX*VNY))|0;
+      sx+=((ix+0.5)*cw-F)*v; sy+=((iy+0.5)*cw-F)*v; sz+=(iz+0.5)*ch*v; sw+=v;
+    }
+  }
+  let cls=0,clsBest=0;
+  if(peakIdx>=0)for(let k=0;k<8;k++){const v=clsAcc[peakIdx*8+k];if(v>clsBest){clsBest=v;cls=k;}}
+  return {g,F,cw,ch,maxA,count,cls,target:sw>0?{x:sx/sw,y:sy/sw,z:sz/sw}:null};
+}
+
+function drawVol(){
+  const {c,w,h:H}=fit($('vol3d')); c.clearRect(0,0,w,H);
+  const vox=buildVoxels(); S.voxCache=vox;
+  const F=vox.F;
+  /* فشردگی محور عمق برای نمایش مکعبی (مثل طرح دستگاه): کل ۱۵۰cm فشرده می‌شود */
+  const ZS=2.15*F/VDEPTH_CM;
+  const spitch=Math.sin(VOL.pitch), cpitch=Math.cos(VOL.pitch);
+  const syaw=Math.sin(VOL.yaw), cyaw=Math.cos(VOL.yaw);
+  const yawA=Math.abs(Math.cos(VOL.yaw))+Math.abs(Math.sin(VOL.yaw));  /* ماکس |X| و |Y| به‌ازای هر cm */
+  const sxw=yawA*2*F;                                     /* پهنای پیش‌بینی‌شده */
+  const vyMin=-F*yawA*Math.sin(VOL.pitch), vyMax=ZS*VDEPTH_CM*Math.cos(VOL.pitch)+F*yawA*Math.sin(VOL.pitch);
+  const spanY=vyMax-vyMin;                                /* ارتفاع پیش‌بینی‌شده */
+  const cx=w<480?w*0.40:w*0.38;
+  const kMaxW=Math.min(cx-10, w-36-cx)/(sxw/2);           /* جا شدن در عرض */
+  const k=Math.min(kMaxW, (H*0.86)/spanY)*VOL.zoom;
+  const cyv=(H-spanY*k)/2-vyMin*k;                        /* مرکز عمودی مکعب */
+  const P=(x,y,z)=>{
+    const X=x*cyaw-y*syaw, Yw=x*syaw+y*cyaw, zz=z*ZS;
+    return {x:cx+X*k, y:cyv+(zz*cpitch-Yw*spitch)*k, d:Yw*cpitch+zz*spitch};
+  };
+  const C=[[-F,-F,0],[F,-F,0],[F,F,0],[-F,F,0],[-F,-F,VDEPTH_CM],[F,-F,VDEPTH_CM],[F,F,VDEPTH_CM],[-F,F,VDEPTH_CM]]
+    .map(p=>P(p[0],p[1],p[2]));
+  const EDGES=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const FACES=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+  const avgD=C.reduce((s,p)=>s+p.d,0)/8;
+  for(const f of FACES){
+    const d=(C[f[0]].d+C[f[1]].d+C[f[2]].d+C[f[3]].d)/4;
+    if(d>avgD){c.fillStyle='rgba(66,165,211,0.075)';poly(c,[C[f[0]],C[f[1]],C[f[2]],C[f[3]]]);c.fill();}  /* فقط جداره‌های دور (عمق بیش‌تر) پر شوند */
+  }
+  /* شبکه‌ی صفحات: سطح بالایی + دو وجه روبه‌بیننده */
+  const fxS=syaw>=0?1:-1, fyS=cyaw>=0?1:-1;
+  c.lineWidth=1; c.strokeStyle='rgba(94,220,255,0.20)';
+  for(let i=1;i<VNX;i++){
+    const gp=-F+i*vox.cw;
+    line3(c,P,gp,-F,0,gp,F,0); line3(c,P,-F,gp,0,F,gp,0);
+    line3(c,P,fxS*F,gp,0,fxS*F,gp,VDEPTH_CM); line3(c,P,gp,fyS*F,0,gp,fyS*F,VDEPTH_CM);
+  }
+  for(let j=1;j<VNZ;j++){
+    const z=j*vox.ch;
+    line3(c,P,fxS*F,-F,z,fxS*F,F,z); line3(c,P,-F,fyS*F,z,F,fyS*F,z);
+  }
+  for(const e of EDGES){
+    const a=C[e[0]],b=C[e[1]];
+    c.strokeStyle=(a.d+b.d)/2<avgD?'rgba(140,235,255,0.55)':'rgba(140,235,255,0.22)';
+    c.lineWidth=1.4;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+  }
+  /* سلول‌های حجمی (voxel) با نقشه‌ی گرمایی، از دور به نزدیک */
+  const cells=[];
+  const invMax=vox.maxA>0?1/vox.maxA:0;
+  for(let i=0;i<vox.g.length;i++){
+    const gv=vox.g[i]; if(gv<=0)continue;
+    const tv=Math.pow(gv*invMax,0.62);
+    if(tv<0.13)continue;
+    const ix=i%VNX, iy=((i/VNX)|0)%VNY, iz=(i/(VNX*VNY))|0;
+    cells.push({t:tv,
+      x0:-F+ix*vox.cw+0.6, x1:-F+(ix+1)*vox.cw-0.6,
+      y0:-F+iy*vox.cw+0.6, y1:-F+(iy+1)*vox.cw-0.6,
+      z0:iz*vox.ch+0.8,  z1:(iz+1)*vox.ch-0.8});
+  }
+  for(const cell of cells){
+    const p=P((cell.x0+cell.x1)/2,(cell.y0+cell.y1)/2,(cell.z0+cell.z1)/2);
+    cell.dep=p.d;
+  }
+  cells.sort((a,b)=>b.dep-a.dep);
+  for(const cell of cells){
+    const col=heatColor(cell.t);
+    const A=P(cell.x0,cell.y0,cell.z0),B=P(cell.x1,cell.y0,cell.z0),
+          Cc=P(cell.x1,cell.y1,cell.z0),D=P(cell.x0,cell.y1,cell.z0),
+          E=P(cell.x0,cell.y0,cell.z1),G=P(cell.x1,cell.y0,cell.z1),
+          Hh=P(cell.x1,cell.y1,cell.z1),Ii=P(cell.x0,cell.y1,cell.z1);
+    const xA=fxS>0?[B,Cc,Hh,G]:[A,D,Ii,E];
+    const yA=fyS>0?[D,Cc,Hh,Ii]:[A,B,G,E];
+    c.globalAlpha=0.32+0.68*cell.t;
+    c.fillStyle=shadeCss(col,1.0); poly(c,[A,B,Cc,D]); c.fill();
+    c.fillStyle=shadeCss(col,0.78); poly(c,xA); c.fill();
+    c.fillStyle=shadeCss(col,0.55); poly(c,yA); c.fill();
+    if(cell.t>0.8){c.globalAlpha=0.9;c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=0.8;poly(c,[A,B,Cc,D]);c.stroke();}
+    c.globalAlpha=1;
+  }
+  /* نشانگر هدف: پین از سطح + reticle */
+  if(vox.target){
+    const tp=P(vox.target.x,vox.target.y,vox.target.z);
+    const surf=P(vox.target.x,vox.target.y,0);
+    c.save();
+    c.setLineDash([4,3]); c.strokeStyle='rgba(255,255,255,.75)'; c.lineWidth=1.4;
+    c.beginPath();c.moveTo(surf.x,surf.y);c.lineTo(tp.x,tp.y);c.stroke();
+    c.restore();
+    c.save();
+    c.strokeStyle='#fff'; c.lineWidth=1.6;
+    c.shadowColor='#000'; c.shadowBlur=4;
+    c.beginPath();c.arc(tp.x,tp.y,9,0,6.283);c.stroke();
+    c.beginPath();
+    c.moveTo(tp.x-16,tp.y);c.lineTo(tp.x-5,tp.y);c.moveTo(tp.x+5,tp.y);c.lineTo(tp.x+16,tp.y);
+    c.moveTo(tp.x,tp.y-16);c.lineTo(tp.x,tp.y-5);c.moveTo(tp.x,tp.y+5);c.lineTo(tp.x,tp.y+16);
+    c.stroke();
+    c.shadowBlur=0; c.fillStyle='#fff';
+    c.beginPath();c.arc(tp.x,tp.y,1.8,0,6.283);c.fill();
+    c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;
+    c.beginPath();c.ellipse(surf.x,surf.y,11,5.2,0,0,6.283);c.stroke();
+    c.restore();
+  }
+  /* سنجاق‌های هدف ثبت‌شده با GPS روی سطح */
+  for(const tg of S.targets){
+    if(tg.fxf==null) continue;
+    const wx=(tg.fxf*2-1)*F, wy=(tg.fyf*2-1)*F;
+    const ps=P(wx,wy,0);
+    const pcy=Math.max(16,ps.y-12);
+    c.save();
+    c.globalAlpha=0.96;
+    c.fillStyle='#c9a2ff'; c.strokeStyle='#241436'; c.lineWidth=1.6;
+    c.beginPath();c.arc(ps.x,pcy,5,0,6.283);c.fill();c.stroke();
+    c.beginPath();c.moveTo(ps.x-4.6,pcy+3.4);c.lineTo(ps.x,ps.y+1.5);c.lineTo(ps.x+4.6,pcy+3.4);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#241436';c.beginPath();c.arc(ps.x,pcy,1.9,0,6.283);c.fill();
+    c.restore();
+  }
+  /* حلقه‌ی چرخش ۳۶۰° با قوس روشن تا زاویه‌ی فعلی */
+  const ringZ=VDEPTH_CM*0.22, RN=72, ringPts=[];
+  for(let i=0;i<=RN;i++){
+    const a=i/RN*Math.PI*2;
+    ringPts.push(P(Math.cos(a)*F*1.24,Math.sin(a)*F*1.24,ringZ));
+  }
+  c.strokeStyle='rgba(120,225,255,0.28)';c.lineWidth=1.3;
+  pathPoly(c,ringPts);c.stroke();
+  const frac=clamp((S.angleDeg||0)/360,0,1);
+  if(frac>0.004){
+    const aN=Math.max(1,Math.floor(frac*RN));
+    c.save();
+    c.strokeStyle='#8fe9ff'; c.lineWidth=2.4;
+    c.shadowColor='#29d3d3'; c.shadowBlur=7;
+    pathPoly(c,ringPts.slice(0,aN+1));c.stroke();
+    c.restore();
+    const pe=ringPts[aN], pp=ringPts[aN-1];
+    const ang=Math.atan2(pe.y-pp.y,pe.x-pp.x);
+    c.save();c.translate(pe.x,pe.y);c.rotate(ang);
+    c.fillStyle='#b8f4ff';
+    c.beginPath();c.moveTo(7.5,0);c.lineTo(-4.5,-4.8);c.lineTo(-4.5,4.8);c.closePath();c.fill();
+    c.restore();
+  }
+  /* خط‌کش عمق سمت راست + نشانگر نارنجی در عمق هدف */
+  const rx=w-22, top=P(0,0,0).y, bot=P(0,0,VDEPTH_CM).y;
+  c.strokeStyle='#2c4553';c.lineWidth=2;
+  c.beginPath();c.moveTo(rx,top);c.lineTo(rx,bot);c.stroke();
+  c.font='9px system-ui';c.fillStyle='#8aa9ba';c.textAlign='right';c.textBaseline='middle';
+  for(let d=0;d<=VDEPTH_CM;d+=30){
+    const y=top+(bot-top)*d/VDEPTH_CM;
+    c.strokeStyle='#3a5a6e';c.lineWidth=1.5;
+    c.beginPath();c.moveTo(rx-6,y);c.lineTo(rx,y);c.stroke();
+    c.fillText(String(d),rx-9,y);
+  }
+  c.fillText('cm',rx-9,Math.max(10,top-9));
+  if(vox.target){
+    const y=top+(bot-top)*clamp(vox.target.z,0,VDEPTH_CM)/VDEPTH_CM;
+    c.save();
+    c.strokeStyle='#ff8c1a';c.lineWidth=3;
+    c.shadowColor='#ff8c1a';c.shadowBlur=9;
+    c.beginPath();c.moveTo(rx-18,y);c.lineTo(rx+2,y);c.stroke();
+    c.restore();
+  }
+  /* قطب‌نما + زاویه */
+  const nx=40, ny=38, nr=15;
+  c.strokeStyle='#3a5a6e';c.lineWidth=1.5;
+  c.beginPath();c.arc(nx,ny,nr,0,6.283);c.stroke();
+  c.save();c.translate(nx,ny);c.rotate(VOL.yaw);
+  c.fillStyle='#ff6b6b';c.beginPath();c.moveTo(0,-nr+3.5);c.lineTo(-4.2,2);c.lineTo(4.2,2);c.closePath();c.fill();
+  c.fillStyle='#dfe9ee';c.beginPath();c.moveTo(0,nr-3.5);c.lineTo(-4.2,2);c.lineTo(4.2,2);c.closePath();c.fill();
+  c.restore();
+  c.fillStyle='#ff9d9d';c.font='bold 8px system-ui';c.textAlign='center';c.textBaseline='alphabetic';
+  c.fillText('N',nx,ny-nr-3);
+  c.fillStyle='#8aa9ba';c.font='8px system-ui';c.fillText('A N G L E',nx,ny+nr+10);
+  c.fillStyle='#e6f2f7';c.font='bold 13px system-ui';
+  c.fillText(String(Math.round(S.angleDeg||0)).padStart(3,'0')+'°',nx,ny+nr+24);
+  /* حالت خالی */
+  if(!S.points.length){
+    c.fillStyle='rgba(138,169,186,.9)';c.font='13px system-ui';c.textAlign='center';
+    c.fillText('هنوز نقطه‌ای ثبت نشده است',cx,cyv-4);
+    c.font='11px system-ui';
+    c.fillText('اسکن ۳۶۰° را شروع کنید یا «حالت شبیه‌سازی» را بزنید',cx,cyv+14);
+  }
+}
+
+function updateTargetPanel(t){
+  const conf=confOf(t), cls=t.cls||0;
+  $('tBat').innerHTML=(t.battery?(t.battery/1000).toFixed(1):'—')+'<span class="u"> V</span>';
+  $('tSens').textContent=(t.sens!==undefined?t.sens:'—');
+  $('tId').textContent=t.id>=0?(t.id/10).toFixed(1):'—';
+  $('tIdMark').style.left=(t.id>=0?clamp(t.id/10,0,100):50)+'%';
+  $('tIdMark').style.opacity=t.id>=0?1:0.25;
+  $('tDepth').textContent=t.depth>0?t.depth:'—';
+  $('tConf').textContent=(cls||conf)?conf+'%':'—';
+  $('tCls').textContent=CLS[cls]; $('tCls').style.color=CLSC[cls];
+  $('tLikelihood').textContent=cls===0?'—':(conf>=75?'احتمال بالا':conf>=45?'احتمال متوسط':conf>0?'احتمال کم':'—');
+  const IN={1:['#8a9aa3','#cdd8de'],2:['#1f9e9e','#5fe0e0'],3:['#d8a92e','#ffe89a'],4:['#7c5cf0','#cbb6ff'],5:['#b3562e','#ff9f43']};
+  const cc=IN[cls]||['#39454e','#5a6a75'];
+  $('ingotBody').setAttribute('fill',cc[0]);
+  $('ingotTop').setAttribute('fill',cc[1]);
+  const n=t.noise||0;
+  const nw=n<64?'کم':n<256?'متوسط':'زیاد';
+  const nc=n<64?'#46e08a':n<256?'#ffd45c':'#ff6b6b';
+  $('tNoise').textContent=nw; $('tNoise').style.color=nc;
+  document.querySelector('#tNoiseIc polyline').setAttribute('stroke',nc);
+  const overload=((t.flags||0)&1)===1||cls===5;
+  $('ovl').classList.toggle('on',overload);
+}
+
+function updateVolPanel(t){
+  const conf=confOf(t);
+  $('vPoints').textContent=S.points.length;
+  const ang=clamp(Math.round(S.angleDeg||0),0,360);
+  $('vAngle').textContent=String(ang).padStart(3,'0')+'°';
+  $('vDegFill').style.width=(ang/360*100)+'%';
+  $('vIdN').textContent=t.id>=0?String(Math.round(t.id/10)):'—';
+  $('vConf').textContent=(t.cls||conf)?conf+'%':'—';
+  const vox=S.voxCache;
+  if(vox&&vox.target){
+    const gN=VOL.loop===45?10:8, areaM=gN*VOL.loop/100;
+    const fx=clamp((vox.target.x+vox.F)/(2*vox.F),0,1);
+    const fy=clamp((vox.target.y+vox.F)/(2*vox.F),0,1);
+    $('vX').textContent=(fx*areaM).toFixed(1)+' m';
+    $('vY').textContent=(fy*areaM).toFixed(1)+' m';
+    $('vZ').textContent=Math.round(vox.target.z)+' cm';
+  }else{
+    $('vX').textContent='—';$('vY').textContent='—';$('vZ').textContent='—';
+  }
+}
+
+/* ---------------- GPS گوشی (مکان، فقط روی خود گوشی) ---------------- */
+function tagGeo(p){
+  if(S.geo && (Date.now()-S.geo.t)<15000){
+    p.lat=+S.geo.lat.toFixed(7); p.lng=+S.geo.lng.toFixed(7); p.acc=Math.round(S.geo.acc||0);
+  }
+  return p;
+}
+function fmtCoord(v,pos,neg){return Math.abs(v).toFixed(6)+'°'+(v>=0?pos:neg);}
+function geoDist(a,b){
+  const R=6371000, dLat=(b.lat-a.lat)*Math.PI/180, dLng=(b.lng-a.lng)*Math.PI/180;
+  const s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+function geoBearing(a,b){
+  const dLng=(b.lng-a.lng)*Math.PI/180, la=a.lat*Math.PI/180, lb=b.lat*Math.PI/180;
+  const y=Math.sin(dLng)*Math.cos(lb), x=Math.cos(la)*Math.sin(lb)-Math.sin(la)*Math.cos(lb)*Math.cos(dLng);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function gpsSet(state,text){
+  const b=$('gpsBtn');
+  b.className='gps-chip'+(state==='on'?' on':state==='demo'?' on demo':state==='err'?' err':'');
+  $('gpsTxt').textContent=text;
+}
+function toggleGps(){
+  if(S.geoOn){ stopGps(); return; }
+  const secure=(window.isSecureContext!==false);
+  if(!secure || !navigator.geolocation){
+    gpsSet('err','GPS: صفحه امن نیست');
+    $('gpsHelp').open=true;
+    log('GPS: این صفحه «امن» دانسته نمی‌شود؛ راهنمای باز کردن قفل مکان باز شد');
+    return;
+  }
+  S.geoOn=true; gpsSet('wait','GPS: در حال یافتن…');
+  log('GPS: به‌دنبال ماهواره‌ها… (در فضای باز سریع‌تر است؛ بدون اینترنت fix اول طولانی است)');
+  S.geoWatchId=navigator.geolocation.watchPosition(pos=>{
+    S.geo={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy||0,
+      alt:pos.coords.altitude,spd:pos.coords.speed,hdg:pos.coords.heading,t:Date.now()};
+    gpsSet('on','GPS ±'+Math.round(S.geo.acc)+'m');
+    renderTargets();
+  }, err=>{
+    const why=err.code===1?'اجازه داده نشد':err.code===2?'موقعیت یافت نشد':'زمان به پایان رسید';
+    if(S.demo){ startDemoGeo(); return; }
+    gpsSet('err','GPS: '+why);
+    $('gpsHelp').open=true;
+    log('GPS خطا: '+why);
+    S.geoOn=false; S.geo=null;
+  }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+}
+function stopGps(){
+  if(S.geoWatchId!==null && navigator.geolocation) navigator.geolocation.clearWatch(S.geoWatchId);
+  S.geoWatchId=null;
+  if(S.demoGeoTimer){ clearInterval(S.demoGeoTimer); S.demoGeoTimer=null; }
+  S.geoOn=false; S.geo=null; gpsSet('off','GPS: خاموش');
+  log('GPS خاموش شد');
+}
+function startDemoGeo(){
+  if(S.demoGeoTimer) return;
+  log('GPS: چون در حالت شبیه‌سازی هستیم، مکان آزمایشی (Lauterbourg) نمایش داده می‌شود');
+  let lat=48.9832, lng=8.1677;
+  const tick=()=>{
+    lat+=(Math.random()-0.5)*0.00011; lng+=(Math.random()-0.5)*0.00011;
+    S.geo={lat,lng,acc:5+Math.random()*4,alt:135,spd:null,hdg:Math.random()*360,t:Date.now(),demo:true};
+    gpsSet('demo','GPS ±'+Math.round(S.geo.acc)+'m (آزمایشی)');
+    renderTargets();
+  };
+  tick(); S.demoGeoTimer=setInterval(tick,2500);
+}
+function renderTargets(){
+  const box=$('targetList');
+  if(!S.targets.length){ box.innerHTML=''; return; }
+  const gN=VOL.loop===45?10:8, areaM=gN*VOL.loop/100;
+  let html='';
+  for(let i=0;i<S.targets.length;i++){
+    const tg=S.targets[i];
+    const d=S.geo?geoDist(S.geo,tg):null;
+    const brg=S.geo?geoBearing(S.geo,tg):null;
+    const dist=d!=null?(d<1000?d.toFixed(1)+' m':(d/1000).toFixed(2)+' km'):'—';
+    const dir=brg!=null?Math.round(brg)+'°':'—';
+    const xy=(tg.fxf!=null)?' · X '+(tg.fxf*areaM).toFixed(1)+'m Y '+(tg.fyf*areaM).toFixed(1)+'m':'';
+    html+='<div class="tg"><span class="tg-idx">'+tg.n+'</span><span>'
+      +'<b>'+(CLS[tg.cls]||'هدف')+'</b>'+(tg.id!=null?' · ID '+tg.id:'')+(tg.z!=null?' · عمق '+tg.z+'cm':'')+'<br>'
+      +'<small>'+fmtCoord(tg.lat,'N','S')+' '+fmtCoord(tg.lng,'E','W')+xy+'</small><br>'
+      +'<small>فاصله '+dist+' · جهت '+dir+' · دقت ±'+tg.acc+'m · '+new Date(tg.t).toLocaleTimeString('fa-IR')+(tg.demo?' · آزمایشی':'')+'</small>'
+      +'</span><button class="del" data-i="'+i+'" title="حذف این سنجاق">✕</button></div>';
+  }
+  box.innerHTML=html;
+}
+function buildGpx(){
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const iso=t=>new Date(t).toISOString();
+  const lines=['<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="FelezJoo-v17" xmlns="http://www.topografix.com/GPX/1/1">'];
+  for(const tg of S.targets){
+    const name='FelezJoo '+(CLS[tg.cls]||'target')+(tg.id!=null?' ID'+tg.id:'')+(tg.z!=null?' d'+tg.z+'cm':'');
+    lines.push('  <wpt lat="'+tg.lat.toFixed(7)+'" lon="'+tg.lng.toFixed(7)+'">'
+      +(tg.alt!=null?'<ele>'+(+tg.alt).toFixed(1)+'</ele>':'')
+      +'<time>'+iso(tg.t)+'</time>'
+      +'<name>'+esc(name)+'</name>'
+      +'<desc>conf '+tg.conf+'% acc ±'+tg.acc+'m'+(tg.demo?' demo':'')+'</desc>'
+      +'</wpt>');
+  }
+  const pts=S.points.filter(p=>p.lat!=null);
+  if(pts.length){
+    lines.push('  <trk><name>FelezJoo scan track</name><trkseg>');
+    for(const p of pts) lines.push('    <trkpt lat="'+p.lat+'" lon="'+p.lng+'"/>');
+    lines.push('  </trkseg></trk>');
+  }
+  lines.push('</gpx>');
+  return lines.join('\n');
+}
+
 function project(x,y,z){
   const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);
   let X=x*cy - y*sy, Y=x*sy + y*cy;
@@ -360,18 +1029,66 @@ $('btnScan').onclick=()=>{
   log(S.scanning?'اسکن سهبعدی آغاز شد':'اسکن متوقف شد');
 };
 $('btnCal').onclick=()=>{sendCmd(3,0);log('کالیبره خاک/هوا آغاز شد');};
-$('btnClear').onclick=()=>{S.points=[];S.lastSeq=0;sendCmd(10);log('نقشه پاک شد');};
+$('btnClear').onclick=()=>{S.points=[];S.lastSeq=0;S.targets=[];S.angleDeg=0;renderTargets();sendCmd(10);log('نقشه پاک شد');};
 $('btnDemo').onclick=()=>{
   S.demo=!S.demo;$('btnDemo').classList.toggle('active',S.demo);
   $('conn').textContent=S.demo?'شبیهسازی':'در انتظار اتصال…';
   log(S.demo?'حالت شبیهسازی روشن':'حالت شبیهسازی خاموش');
 };
 $('btnExport').onclick=()=>{
-  const blob=new Blob([JSON.stringify({version:17,t:S.tel,points:S.points},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({version:17,loopCm:VOL.loop,geo:S.geo,targets:S.targets,t:S.tel,points:S.points},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='felezjoo-scan-'+Date.now()+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
+$('btnGpx').onclick=()=>{
+  const blob=new Blob([buildGpx()],{type:'application/gpx+xml'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='felezjoo-'+Date.now()+'.gpx';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  log('فایل GPX با '+S.targets.length+' سنجاق هدف ذخیره شد');
+};
+$('gpsBtn').onclick=toggleGps;
+$('btnPin').onclick=()=>{
+  if(!S.geo){ log('اول دکمه‌ی GPS را روشن کنید'); $('gpsHelp').open=true; return; }
+  const vox=S.voxCache, t=S.tel, conf=confOf(t);
+  const tgt=vox&&vox.target?vox.target:null;
+  if(S.targets.length>=20){ log('حداکثر ۲۰ سنجاق هدف — لطفاً چند تا را حذف کنید'); return; }
+  S.targets.push({n:S.targets.length+1, t:Date.now(),
+    lat:S.geo.lat, lng:S.geo.lng, acc:Math.round(S.geo.acc||0), alt:(S.geo.alt!=null?+S.geo.alt:null),
+    z:tgt?Math.round(tgt.z):(t.depth>0?t.depth:null),
+    cls:t.cls||0, id:t.id>=0?+(t.id/10).toFixed(1):null, conf:conf,
+    fxf:tgt?clamp((tgt.x+vox.F)/(2*vox.F),0,1):null,
+    fyf:tgt?clamp((tgt.y+vox.F)/(2*vox.F),0,1):null,
+    demo:!!S.geo.demo});
+  log('هدف #'+S.targets.length+' با GPS سنجاق شد ('+S.geo.lat.toFixed(6)+', '+S.geo.lng.toFixed(6)+')');
+  renderTargets();
+};
+$('targetList').addEventListener('click',e=>{
+  const b=e.target.closest('.del'); if(!b)return;
+  S.targets.splice(+b.dataset.i,1); renderTargets(); log('سنجاق هدف حذف شد');
+});
+/* انتخاب اندازه‌ی حلقه‌ی جستجو (۴۵/۶۰ cm) */
+$('loopToggle').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  VOL.loop=+b.dataset.l;
+  document.querySelectorAll('#loopToggle button').forEach(x=>x.classList.toggle('on',x===b));
+  const gN=VOL.loop===45?10:8, area=(gN*VOL.loop/100).toFixed(1);
+  $('vGrid').textContent=gN===10?'۱۰×۱۰':'۸×۸';
+  $('vStep').textContent=VOL.loop+' cm';
+  $('vArea').textContent=area+'×'+area+' m';
+  log('حلقه جستجو: '+VOL.loop+' cm — شبکه '+gN+'×'+gN+'، گام '+VOL.loop+' cm');
+});
+/* بالانس خاک خودکار/دستی */
+$('tGround').onclick=()=>{
+  S.groundAuto=!S.groundAuto;
+  $('tGround').textContent=S.groundAuto?'خودکار ▾':'دستی ▾';
+  $('ground').disabled=S.groundAuto;
+  $('ground').style.opacity=S.groundAuto?0.45:1;
+  $('groundV').style.opacity=S.groundAuto?0.45:1;
+  log(S.groundAuto?'بالانس خاک: خودکار (NLMS)':'بالانس خاک: دستی');
+};
+$('ground').disabled=true; $('ground').style.opacity=0.45; $('groundV').style.opacity=0.45;
 const cv=$('view3d');
 let drag=false,lx=0,ly=0;
 cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
@@ -381,6 +1098,19 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',()=>drag=false);
 cv.addEventListener('wheel',e=>{e.preventDefault();S.zoom=Math.max(.5,Math.min(2.4,S.zoom*(e.deltaY>0?.92:1.08)));},{passive:false});
+/* چرخش/زوم نمای حجمی */
+const vcv=$('vol3d');
+let vdrag=false,vlx=0,vly=0;
+vcv.addEventListener('pointerdown',e=>{vdrag=true;vlx=e.clientX;vly=e.clientY;vcv.setPointerCapture(e.pointerId);});
+vcv.addEventListener('pointermove',e=>{
+  if(!vdrag)return;
+  VOL.yaw+=(e.clientX-vlx)*0.012;
+  VOL.pitch=Math.max(0.08,Math.min(1.35,VOL.pitch+(e.clientY-vly)*0.008));
+  vlx=e.clientX;vly=e.clientY;
+});
+vcv.addEventListener('pointerup',()=>vdrag=false);
+vcv.addEventListener('pointercancel',()=>vdrag=false);
+vcv.addEventListener('wheel',e=>{e.preventDefault();VOL.zoom=Math.max(.55,Math.min(2.3,VOL.zoom*(e.deltaY>0?.93:1.075)));},{passive:false});
 window.addEventListener('resize',render);
 log('>FelezJoo v17 UI ready');
 setInterval(poll,250);poll();

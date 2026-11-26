@@ -109,7 +109,8 @@ void pack(const Telemetry &t, uint8_t *p) {
     put_i16(p, t.battery_mv); p += 2;
     put_i16(p, t.snr_x10); p += 2;
     *p++ = t.cls; *p++ = t.flags; *p++ = t.sens; *p++ = t.speed; *p++ = t.seq;
-    memset(p, 0, 5);
+    *p++ = t.confidence;
+    memset(p, 0, 4);
 }
 
 /* Helper to rebuild a 32-bit Q4 value from its two 16-bit halves. */
@@ -131,6 +132,8 @@ Telemetry unpack_telemetry(const uint8_t *p) {
     t.battery_mv = get_i16(p); p += 2;
     t.snr_x10 = get_i16(p); p += 2;
     t.cls = *p++; t.flags = *p++; t.sens = *p++; t.speed = *p++; t.seq = *p++;
+    t.confidence = *p++;
+    /* 4 trailing reserved bytes are ignored for forward compatibility. */
     return t;
 }
 
@@ -185,7 +188,7 @@ void pack(const Settings &s, uint8_t *p) {
     *p++ = s.integral_us;
     put_u16(p, s.filters); p += 2;
     *p++ = s.angle_source; *p++ = s.coil_cm; *p++ = s.scan_radius_cm; *p++ = s.gain;
-    memset(p, 0, 9);
+    memcpy(p, s.reserved, 9);
 }
 
 Settings unpack_settings(const uint8_t *p) {
@@ -197,6 +200,7 @@ Settings unpack_settings(const uint8_t *p) {
     s.integral_us = *p++;
     s.filters = get_u16(p); p += 2;
     s.angle_source = *p++; s.coil_cm = *p++; s.scan_radius_cm = *p++; s.gain = *p++;
+    memcpy(s.reserved, p, 9);
     return s;
 }
 

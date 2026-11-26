@@ -42,6 +42,7 @@ static void test_protocol_roundtrip() {
     t.id10 = 412; t.fe = -1; t.depth_cm = 37;
     t.battery_mv = 12480; t.snr_x10 = 45;
     t.cls = CLS_GOLD; t.flags = FLAG_SCANNING; t.sens = 12; t.speed = 5; t.seq = 9;
+    t.confidence = 87;
 
     uint8_t p[TELEMETRY_LEN];
     pack(t, p);
@@ -51,6 +52,7 @@ static void test_protocol_roundtrip() {
     assert(r.id10 == t.id10 && r.fe == t.fe && r.depth_cm == t.depth_cm);
     assert(r.battery_mv == t.battery_mv && r.snr_x10 == t.snr_x10);
     assert(r.cls == t.cls && r.flags == t.flags && r.sens == t.sens);
+    assert(r.confidence == 87);
 
     /* Craft a payload containing delimiters and escapes to exercise SLIP. */
     uint8_t raw[40];
@@ -234,6 +236,63 @@ static void test_scan_map() {
     assert(m.samples() == 0 && m.maxAmplitude() == 0);
 }
 
+
+static void test_settings_reserved() {
+    Settings st{};
+    st.sens = 9; st.target_mask = 0x0F; st.ground = 5; st.speed = 6;
+    st.frequency_hz = 200; st.filters = F_NOTCH50; st.angle_source = 1; st.coil_cm = 24;
+    st.reserved[0] = SETTINGS_FLAG_MULTI_FREQ | SETTINGS_FLAG_FREEZE_GB | SETTINGS_FLAG_GOLD_VOICE;
+    st.reserved[1] = 12; st.reserved[2] = 7; st.reserved[3] = 4;
+    uint8_t sb[SETTINGS_LEN]; pack(st, sb);
+    Settings sr = unpack_settings(sb);
+    assert(sr.reserved[0] == st.reserved[0]);
+    assert(sr.reserved[1] == 12 && sr.reserved[2] == 7 && sr.reserved[3] == 4);
+}
+
+static void test_kalman() {
+    Kalman1D k;
+    float mn = 1e9f, mx = -1e9f;
+    for (int i = 0; i < 100; ++i) {
+        const float z = 1000.0f + (i % 2 ? 500.0f : -500.0f);
+        const float y = k.push(z);
+        mn = fminf(mn, y); mx = fmaxf(mx, y);
+    }
+    assert(mx - mn < 1200.0f);   /* far below the raw +/-500 jitter swing */
+}
+
+static void test_spike_kill() {
+    Config c;
+    c.filters = F_SPIKE_KILL | F_MEDIAN3;
+    c.sens = 10;
+    PulseDSP dsp; dsp.reset();
+    PulseFrame f{};
+    f.n[0] = f.n[1] = f.n[2] = f.n[3] = 10;
+    f.sum[0] = (uint16_t)(10 * 250);
+    f.sum[1] = (uint16_t)(10 * 150);
+    f.sum[2] = (uint16_t)(10 * 80);
+    f.sum[3] = (uint16_t)(10 * 40);
+    f.t_ms = 0;
+    const Detection first = dsp.process(f, c);
+    assert(first.cls == 0);    /* single-frame spike must not validate */
+    f.t_ms = 5;
+    const Detection second = dsp.process(f, c);
+    assert(second.strength >= 0 && second.threshold > 0);
+}
+
+static void test_ground_freeze() {
+    GroundBalance gb(0.05f);
+    for (int i = 0; i < 500; ++i) gb.update(2.0f * 50.0f + 5.0f, 50.0f);
+    const float w0 = gb.coefficient();
+    gb.set_frozen(true);
+    for (int i = 0; i < 200; ++i) gb.update(2.0f * 50.0f + 999.0f, 50.0f);
+    assert(gb.coefficient() == w0);                       /* no adaptation */
+    const float y = gb.update(120.0f, 40.0f);
+    assert(fabsf(y - (120.0f - w0 * 40.0f)) < 1e-4f);     /* still cancels */
+    gb.set_frozen(false);
+    for (int i = 0; i < 500; ++i) gb.update(2.0f * 50.0f + 5.0f, 50.0f);
+    assert(fabsf(gb.coefficient() - 2.0f) < 0.6f);
+}
+
 int main() {
     test_crc();
     test_protocol_roundtrip();
@@ -243,6 +302,10 @@ int main() {
     test_decay_fit();
     test_pipeline();
     test_scan_map();
+    test_settings_reserved();
+    test_kalman();
+    test_spike_kill();
+    test_ground_freeze();
     std::printf("v17 host tests: OK (protocol, DSP, scan)\n");
     return 0;
 }
