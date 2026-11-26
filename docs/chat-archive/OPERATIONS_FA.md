@@ -67,6 +67,10 @@
 
 **نتیجهٔ تست‌ها:** `make test-v17` — پروتکل/DSP/اسکن OK · JavaScript syntax OK · UI smoke OK ✅
 
+### ادامه — پرسش‌های ۷ و ۸ (کامیت `a281750`)
+
+| زمان (UTC) | اقدام | فایل/نتیجه |
+|---|---|---|
 | — | **پرسش ۷:** بازنویسی `drawGauge()` به میتر عقربه‌ای (مناطق رنگی، درجه‌ها، عقربهٔ فنری، OVERLOAD) + دکمهٔ «نمونه ۱ · میتر عقربه‌ای» | `app/index.html` |
 | — | **پرسش ۸ (پروتکل):** `MSG_KEY=0x08` + `KEY_LEN=4` + `pack_key/unpack_key` + سند `reserved[5]` + تست roundtrip | `common/fj_protocol.*`, `tests/test_v17.cpp` |
 | — | **پرسش ۸ (STM32):** `Config.lcd_menu` + نگاشت `reserved[5]` + فوروارد کلید با `MSG_KEY` (رفتار قبلی بدون LCD حفظ شد) | `common/fj_dsp.h`, `stm32_blackpill/*.ino` |
