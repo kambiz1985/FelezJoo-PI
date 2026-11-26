@@ -1,0 +1,162 @@
+{
+  "elf": "FelezJoo_v16.19P_Full.elf",
+  "kind": "opt",
+  "prog_words": 16384,
+  "flash_bytes": 32768,
+  "sram_bytes": 2048,
+  "register_space": 256,
+  "scratch": {
+    "frame": 1536,
+    "dsp": 1568,
+    "det": 1600,
+    "etbuf": 1632,
+    "stack": 2303,
+    "sentinel": 16368
+  },
+  "sizes": {
+    "frame_t": 14,
+    "dsp_t": 18,
+    "det_t": 17,
+    "settings_t": 131,
+    "model_t": 21,
+    "demo_rec_t": 16
+  },
+  "cfg_offsets": {
+    "version": 0,
+    "frequency": 1,
+    "pulse_width": 3,
+    "delay_us": 5,
+    "integral": 6,
+    "ground": 7,
+    "speed": 8,
+    "iron_reject": 9,
+    "soil_reject": 10,
+    "sens": 11,
+    "contrast": 12,
+    "backlight": 13,
+    "tone": 14,
+    "gold_mode": 15,
+    "audio_disc": 16,
+    "soil_type": 17,
+    "mf": 18,
+    "bat_alarm": 19,
+    "metal_sign": 20,
+    "gold": 21,
+    "soil": 84,
+    "ns_count": 105,
+    "ns_id": 106,
+    "ns_fe": 112,
+    "hot_soil": 118,
+    "depth_ref_cm": 119,
+    "depth_ref_amp": 120,
+    "depth_a2": 124,
+    "coil_cm": 128,
+    "auto_mode": 129,
+    "gold_next": 130,
+    "soil_valid": 104
+  },
+  "dsp_offsets": {
+    "base": 0,
+    "lp": 16,
+    "raw": 32,
+    "nf": 48,
+    "hist": 52,
+    "med": 76,
+    "pos": 84,
+    "fill": 85,
+    "gb_k": 86,
+    "nfa": null,
+    "nfc": null,
+    "bump": null,
+    "bp_prev": null,
+    "bp_noise": null,
+    "lp2": null
+  },
+  "globals": {
+    "s_ds": 791,
+    "cfg": 1045,
+    "s_pub": 384,
+    "s_seen_seq": 398,
+    "s_pub_seq": 399,
+    "s_et_pub": 414,
+    "s_et_seen": 494,
+    "s_et_seq": 495,
+    "s_et_skip": 413,
+    "s_et_peak": 754,
+    "s_et_id_raw": 258,
+    "s_et_visc16": 256,
+    "s_bat_pub": 400,
+    "s_bat_seen": 402,
+    "s_bat_seq": 403,
+    "s_learn": 717,
+    "s_frame_ms": 264,
+    "s_pinpoint": 725,
+    "s_pol": 758,
+    "s_active": 759,
+    "s_nf_hold": 659,
+    "s_nf_cont": 680,
+    "s_fe_init": 679,
+    "s_tid_init": 678,
+    "s_cls_stable": 703,
+    "s_cls_cand": 677,
+    "s_cand_cnt": 676,
+    "s_negc": 705,
+    "s_negst": 704,
+    "s_mt_ms": 682,
+    "s_act_ms": 684,
+    "s_raw_iron": 716,
+    "s_blk_st": 762,
+    "s_blk_n": 761,
+    "s_gt_frz": 766,
+    "s_gt_hc": 412,
+    "s_oob": 774,
+    "s_oob_ms": 772,
+    "s_noisy": 771,
+    "s_noisy_ms": 769,
+    "s_base_ref": 775,
+    "s_bump": 410,
+    "s_bp_prev": 408,
+    "s_bp_noise": 406,
+    "s_det_conf": 706,
+    "s_id_n": 667,
+    "s_id_hist": 661
+  },
+  "functions": {
+    "dsp_frame": {
+      "byte": 12056,
+      "pc": 6028
+    },
+    "detect_run": {
+      "byte": 6888,
+      "pc": 3444
+    },
+    "frame_get": {
+      "byte": 3902,
+      "pc": 1951
+    },
+    "et_get_ex": {
+      "byte": 1922,
+      "pc": 961
+    },
+    "battery_poll": {
+      "byte": 3700,
+      "pc": 1850
+    },
+    "settings_defaults": {
+      "byte": 15662,
+      "pc": 7831
+    },
+    "dsp_reset": {
+      "byte": 15506,
+      "pc": 7753
+    },
+    "detect_reset": {
+      "byte": 2588,
+      "pc": 1294
+    },
+    "main": {
+      "byte": 25428,
+      "pc": 12714
+    }
+  }
+}

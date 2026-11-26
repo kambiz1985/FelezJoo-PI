@@ -1,0 +1,403 @@
+{
+  "meta": {
+    "date": "2026-11-26",
+    "simulator": "avr8js 0.21.1 (vendored, instruction-level ATmega328P CPU)",
+    "compiler": "avr-g++ (GCC) 7.3.0, -Os -flto -ffunction-sections -Wl,--gc-sections",
+    "method": "Real HEX executed; static functions called via PC/register/stack injection; exact cpu.cycles measured.",
+    "clock_hz": 20000000,
+    "sizes_source": "size_summary.json (avr-size -B + Intel-HEX byte count)",
+    "scratch_note": "Scratch 0x0600..0x06AF is above .bss (<=0x0498) and below stack (0x08FF)."
+  },
+  "builds": [
+    {
+      "name": "baseline_v16.19",
+      "kind": "baseline",
+      "hex": "baseline_v16.19_Full.hex",
+      "hex_records": 2056,
+      "flash_bytes_used": 32864,
+      "boot": {
+        "instructions": 100000,
+        "cycles": 126016,
+        "unique_pcs": 130,
+        "wdr": 1
+      },
+      "functions": {
+        "settings_defaults": {
+          "cycles": 1984,
+          "instructions": 1535
+        },
+        "dsp_reset": {
+          "cycles": 470,
+          "instructions": 290
+        },
+        "detect_reset": {
+          "cycles": 46,
+          "instructions": 22
+        },
+        "dsp_frame": {
+          "cycles": 15378,
+          "instructions": 12735
+        },
+        "detect_run": {
+          "cycles": 1598,
+          "instructions": 1124
+        },
+        "frame_get": {
+          "cycles": 160,
+          "instructions": 111
+        },
+        "et_get_ex": {
+          "cycles": 1240,
+          "instructions": 865
+        },
+        "battery_poll": {
+          "cycles": 832,
+          "instructions": 702
+        }
+      },
+      "seqlock": {
+        "frame_get_valid": {
+          "ret": 1,
+          "cycles": 160
+        },
+        "frame_get_odd": {
+          "ret": 1,
+          "cycles": 160
+        },
+        "et_get_valid": {
+          "ret": 1,
+          "cycles": 1240
+        },
+        "et_get_odd": {
+          "ret": 1,
+          "cycles": 1240
+        },
+        "battery_valid": {
+          "ret": 1,
+          "cycles": 877
+        },
+        "battery_odd": {
+          "ret": 1,
+          "cycles": 877
+        }
+      },
+      "ground": {
+        "ground_only_strength_q2": 53,
+        "ground_plus_target_strength_q2": 80,
+        "target_to_ground_ratio": 0.509,
+        "learned_gb_k_q8": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "dsp_frame_cycles_last": 27221
+      },
+      "detect": {
+        "gold": {
+          "label": "gold_like",
+          "cls": 3,
+          "id10": 350,
+          "fe": 100,
+          "thr": 9,
+          "strength": 60,
+          "cycles_last": 2283
+        },
+        "iron": {
+          "label": "iron_like_viscous",
+          "cls": 3,
+          "id10": 350,
+          "fe": 200,
+          "thr": 9,
+          "strength": 60,
+          "cycles_last": 2283
+        },
+        "lowId": {
+          "label": "low_id_non_gold",
+          "cls": 3,
+          "id10": 180,
+          "fe": 100,
+          "thr": 9,
+          "strength": 60,
+          "cycles_last": 2283
+        },
+        "noise": {
+          "frames": 1000,
+          "cls_non_none": 0,
+          "strength_over_threshold": 0,
+          "false_alarm_rate": 0
+        },
+        "min_detectable_amplitude_q2": 10
+      },
+      "hex_flash_bytes": 32864,
+      "avr_size": {
+        "text": 32828,
+        "data": 36,
+        "bss": 897,
+        "flash": 32864,
+        "static_ram": 933,
+        "hex_flash_bytes": 32864
+      }
+    },
+    {
+      "name": "v16.19P_Full",
+      "kind": "opt",
+      "hex": "FelezJoo_v16.19P_Full.hex",
+      "hex_records": 2039,
+      "flash_bytes_used": 32598,
+      "boot": {
+        "instructions": 100000,
+        "cycles": 126006,
+        "unique_pcs": 130,
+        "wdr": 1
+      },
+      "functions": {
+        "settings_defaults": {
+          "cycles": 1984,
+          "instructions": 1535
+        },
+        "dsp_reset": {
+          "cycles": 497,
+          "instructions": 310
+        },
+        "detect_reset": {
+          "cycles": 64,
+          "instructions": 32
+        },
+        "dsp_frame": {
+          "cycles": 16245,
+          "instructions": 13390
+        },
+        "detect_run": {
+          "cycles": 2637,
+          "instructions": 1961
+        },
+        "frame_get": {
+          "cycles": 165,
+          "instructions": 115
+        },
+        "et_get_ex": {
+          "cycles": 1243,
+          "instructions": 868
+        },
+        "battery_poll": {
+          "cycles": 838,
+          "instructions": 707
+        }
+      },
+      "seqlock": {
+        "frame_get_valid": {
+          "ret": 1,
+          "cycles": 165
+        },
+        "frame_get_odd": {
+          "ret": 0,
+          "cycles": 715
+        },
+        "et_get_valid": {
+          "ret": 1,
+          "cycles": 1243
+        },
+        "et_get_odd": {
+          "ret": 0,
+          "cycles": 715
+        },
+        "battery_valid": {
+          "ret": 1,
+          "cycles": 883
+        },
+        "battery_odd": {
+          "ret": 0,
+          "cycles": 722
+        }
+      },
+      "ground": {
+        "ground_only_strength_q2": 12,
+        "ground_plus_target_strength_q2": 32,
+        "target_to_ground_ratio": 1.667,
+        "learned_gb_k_q8": [
+          200,
+          200,
+          200,
+          200
+        ],
+        "dsp_frame_cycles_last": 28562
+      },
+      "detect": {
+        "gold": {
+          "label": "gold_like",
+          "cls": 3,
+          "id10": 350,
+          "fe": 100,
+          "thr": 6,
+          "strength": 60,
+          "cycles_last": 3342
+        },
+        "iron": {
+          "label": "iron_like_viscous",
+          "cls": 1,
+          "id10": 350,
+          "fe": 258,
+          "thr": 6,
+          "strength": 60,
+          "cycles_last": 3299
+        },
+        "lowId": {
+          "label": "low_id_non_gold",
+          "cls": 2,
+          "id10": 180,
+          "fe": 100,
+          "thr": 6,
+          "strength": 60,
+          "cycles_last": 3332
+        },
+        "noise": {
+          "frames": 1000,
+          "cls_non_none": 0,
+          "strength_over_threshold": 0,
+          "false_alarm_rate": 0
+        },
+        "min_detectable_amplitude_q2": 7
+      },
+      "hex_flash_bytes": 32598,
+      "avr_size": {
+        "text": 32560,
+        "data": 38,
+        "bss": 882,
+        "flash": 32598,
+        "static_ram": 920,
+        "hex_flash_bytes": 32598
+      }
+    },
+    {
+      "name": "v16.19P_Demo100",
+      "kind": "opt",
+      "hex": "FelezJoo_v16.19P_Demo100.hex",
+      "hex_records": 1949,
+      "flash_bytes_used": 31156,
+      "boot": {
+        "instructions": 100000,
+        "cycles": 125947,
+        "unique_pcs": 130,
+        "wdr": 1
+      },
+      "functions": {
+        "settings_defaults": {
+          "cycles": 1984,
+          "instructions": 1535
+        },
+        "dsp_reset": {
+          "cycles": 497,
+          "instructions": 310
+        },
+        "detect_reset": {
+          "cycles": 64,
+          "instructions": 32
+        },
+        "dsp_frame": {
+          "cycles": 16245,
+          "instructions": 13390
+        },
+        "detect_run": {
+          "cycles": 2637,
+          "instructions": 1961
+        },
+        "frame_get": {
+          "cycles": 165,
+          "instructions": 115
+        },
+        "et_get_ex": {
+          "cycles": 1243,
+          "instructions": 868
+        },
+        "battery_poll": {
+          "cycles": 838,
+          "instructions": 707
+        }
+      },
+      "seqlock": {
+        "frame_get_valid": {
+          "ret": 1,
+          "cycles": 165
+        },
+        "frame_get_odd": {
+          "ret": 0,
+          "cycles": 715
+        },
+        "et_get_valid": {
+          "ret": 1,
+          "cycles": 1243
+        },
+        "et_get_odd": {
+          "ret": 0,
+          "cycles": 715
+        },
+        "battery_valid": {
+          "ret": 1,
+          "cycles": 883
+        },
+        "battery_odd": {
+          "ret": 0,
+          "cycles": 722
+        }
+      },
+      "ground": {
+        "ground_only_strength_q2": 12,
+        "ground_plus_target_strength_q2": 32,
+        "target_to_ground_ratio": 1.667,
+        "learned_gb_k_q8": [
+          200,
+          200,
+          200,
+          200
+        ],
+        "dsp_frame_cycles_last": 28562
+      },
+      "detect": {
+        "gold": {
+          "label": "gold_like",
+          "cls": 3,
+          "id10": 350,
+          "fe": 100,
+          "thr": 6,
+          "strength": 60,
+          "cycles_last": 3342
+        },
+        "iron": {
+          "label": "iron_like_viscous",
+          "cls": 1,
+          "id10": 350,
+          "fe": 258,
+          "thr": 6,
+          "strength": 60,
+          "cycles_last": 3299
+        },
+        "lowId": {
+          "label": "low_id_non_gold",
+          "cls": 2,
+          "id10": 180,
+          "fe": 100,
+          "thr": 6,
+          "strength": 60,
+          "cycles_last": 3332
+        },
+        "noise": {
+          "frames": 1000,
+          "cls_non_none": 0,
+          "strength_over_threshold": 0,
+          "false_alarm_rate": 0
+        },
+        "min_detectable_amplitude_q2": 7
+      },
+      "hex_flash_bytes": 31156,
+      "avr_size": {
+        "text": 31142,
+        "data": 14,
+        "bss": 889,
+        "flash": 31156,
+        "static_ram": 903,
+        "hex_flash_bytes": 31156
+      }
+    }
+  ]
+}
