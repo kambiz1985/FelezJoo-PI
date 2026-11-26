@@ -53,6 +53,11 @@ static uint32_t last_curve_ms = 0;
 static uint32_t last_draw_ms = 0;
 static uint8_t seq_tx = 0;
 static uint32_t point_seq = 0;
+static uint8_t dev_mode = 0;        /* 0=PI 1=3D Scan 2=GEO (chosen in the web app boot screen) */
+
+static const char *mode_name(uint8_t m) {
+    return m == 1 ? "3D" : m == 2 ? "GEO" : "PI";
+}
 
 struct StoredPoint {
     uint32_t seq;
@@ -216,6 +221,8 @@ static void handle_settings() {
     s.reserved[1] = (uint8_t)(server.hasArg("tone")  ? server.arg("tone").toInt()  : 0);
     s.reserved[2] = (uint8_t)(server.hasArg("vol")   ? server.arg("vol").toInt()   : 0);
     s.reserved[3] = (uint8_t)(server.hasArg("smode") ? server.arg("smode").toInt() : 0);
+    s.reserved[4] = (uint8_t)(server.hasArg("mode")  ? server.arg("mode").toInt()  : 0); /* v17.2: PI/3D/GEO */
+    dev_mode = s.reserved[4];
     uint8_t p[SETTINGS_LEN];
     pack(s, p);
     link_send(MSG_SETTINGS, p, SETTINGS_LEN);
@@ -286,6 +293,10 @@ static void draw_screen() {
     tft.setCursor(6, 196);
     tft.setTextColor(live ? TFT_GREEN : TFT_RED);
     tft.print(live ? "LINK OK" : "LINK LOST");
+    /* v17.2: حالت کار انتخاب‌شده در صفحهٔ بوت اپ */
+    tft.setCursor(104, 196);
+    tft.setTextColor(TFT_YELLOW);
+    tft.print(mode_name(dev_mode));
     tft.setTextColor(TFT_WHITE);
     tft.setCursor(6, 216);
     tft.print("SENS ");
@@ -341,6 +352,16 @@ void setup() {
     server.onNotFound(handle_not_found);
     server.begin();
 
+    /* صفحهٔ بوت LCD: پرسش حالت کار (ورودی از اپ — کلید اضافه روی برد نیست) */
+    tft.setTextSize(1);
+    tft.setTextColor(TFT_CYAN);
+    tft.setCursor(10, 84);
+    tft.print("SELECT MODE IN PHONE APP:");
+    tft.setTextColor(TFT_WHITE);
+    tft.setCursor(10, 100);
+    tft.print("PI MODE / 3D SCAN / GEO SCANNER");
+    tft.setCursor(10, 116);
+    tft.print("http://192.168.4.1");
     tft.setTextSize(2);
     tft.setTextColor(TFT_GREEN);
     tft.setCursor(10, 140);
