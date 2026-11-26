@@ -116,7 +116,10 @@ const chipSets = {
   '#smRow .chip': chips('', [{ s: '0' }, { s: '1' }, { s: '2' }, { s: '3' }, { s: '4' }]),
   '#targets .chip': chips('', [{ t: '1' }, { t: '2' }, { t: '4' }, { t: '8' }]),
   '#filters .chip': chips('', [{ f: '1' }, { f: '2' }, { f: '4' }, { f: '8' }, { f: '16' }, { f: '32' }, { f: '64' }, { f: '256' }]),
-  '#scanModeRow .chip': chips('', [{ sm: 'auto' }, { sm: 'manual' }])
+  '#scanModeRow .chip': chips('', [{ sm: 'auto' }, { sm: 'manual' }]),
+  /* v17.4 display + audio */
+  '#panelRow .chip': chips('', [{ p: '0' }, { p: '1' }, { p: '2' }, { p: '3' }, { p: '4' }]),
+  '#audRow .chip': chips('', [{ a: '0' }, { a: '2' }])
 };
 chipSets['#targets .chip'].forEach(c => c._cls.add('on'));
 chipSets['#filters .chip'].forEach((c, i) => { if (i !== 1 && i !== 3) c._cls.add('on'); });
@@ -265,6 +268,24 @@ try {
   /* ۱۰) همگام‌سازی بالانس خاک از نمای هدف */
   run('setTracking(true, {send:false})');
   check('بالانس خاک خودکار دوباره فعال شد', registry.tGround.textContent.indexOf('خودکار') === 0);
+
+  /* ۱۱) نمایشگر بیرونی و صدا (v17.4) */
+  run('applyPanel(1, {save:false})');
+  check('پنل ۱۲۸×۱۶۰ چیدمان فشرده می‌گیرد',
+        run('PANEL_INFO[S.panel].lay') === 'compact');
+  check('پنل بیرونی پنل داخلی را خاموش می‌کند', run('S.lcdOn') === false);
+  run('applyPanel(0, {save:false})');
+  check('بازگشت به پنل داخلی چیدمان کامل است',
+        run('PANEL_INFO[S.panel].lay') === 'full' && run('S.lcdOn') === true);
+  run('applyLcd(false, {save:false})');
+  check('خاموش‌کردن نمایشگر داخلی ثبت می‌شود', run('S.lcdOn') === false);
+  run('applyLcd(true, {save:false})');
+  run('applyAudio(2, {save:false})');
+  check('مسیر صدای خاموش انتخاب می‌شود', run('S.audio') === 2);
+  run('applyAudio(1, {save:false})');
+  check('انتخاب بلوتوث رد می‌شود (C6 بدون A2DP)', run('S.audio') === 0);
+  check('هیچ کیوی BLE در منو نمایش داده نمی‌شود',
+        !/data-a="1"/.test(html));
 
   console.log(failures === 0
     ? '\nUI smoke: OK — همهٔ ' + 'بررسی‌ها پاس شد ✅'

@@ -350,6 +350,33 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
       </div>
 
       <div class="pm-group">
+        <div class="pm-title"><span class="num">۵</span>Display — نمایشگر
+          <span class="spacer"></span>
+          <button class="mini-toggle" id="lcdOnTog">روشن</button></div>
+        <div class="pm-sub">اگر نمایشگر ۱.۸ اینچ SPI بیرونی را وصل کردید، پنل کوچک ماژول را خاموش کنید تا از پشت قاب نور ندهد. پروفایل پنل باید با <code style="direction:ltr">PANEL_ID</code> در فریمور یکی باشد؛ تغییر از اینجا فقط چیدمان را عوض می‌کند.</div>
+        <div class="radio-row" id="panelRow" style="margin-top:8px">
+          <span class="chip on" data-p="0">داخلی 172×320</span>
+          <span class="chip" data-p="1">ST7735 128×160</span>
+          <span class="chip" data-p="2">ST7789 128×160</span>
+          <span class="chip" data-p="3">240×240</span>
+          <span class="chip" data-p="4">ILI9341 240×320</span>
+        </div>
+        <div class="pm-sub" id="panelDesc">پنل داخلی ماژول توسعه: چیدمان کامل و عرضی ۳۲۰×۱۷۲. پنل‌های کوچک ۱۲۸×۱۶۰ به‌طور خودکار چیدمان فشرده می‌گیرند.</div>
+      </div>
+
+      <div class="pm-group">
+        <div class="pm-title"><span class="num">۶</span>Audio — صدای عملیات</div>
+        <div class="radio-row" id="audRow">
+          <span class="chip on" data-a="0">بیزر</span>
+          <span class="chip" data-a="2">خاموش</span>
+        </div>
+        <div class="pm-sub" id="audDesc">بیزر داخلی: بوق هدف/آهن/اورلود/باتری کم. صف صدا ضدتکرار است تا در خط بوق ممتد نشنوید.</div>
+        <div class="pm-sub" id="audBT" style="border-color:#3a2a12;background:#1a1206;color:#e8c07a;margin-top:8px">
+          <b>هدفون بلوتوث:</b> تراشهٔ ESP32-C6 فقط BLE دارد و پروفایل A2DP (همان چیزی که هدفون معمولی می‌فهمد) در آن وجود ندارد؛ پس این گزینه در فریمور غیرفعال است و به‌جای آن یک گزینهٔ دروغ نمایش نمی‌دهیم. راه‌های واقعی در <code style="direction:ltr">docs/audio_v17_4_FA.md</code> آمده است: (۱) هدفون سیمی روی خروجی آنالوگ برد، (۲) ماژول فرستندهٔ بلوتوث جدا با ورودی صدا، (۳) یک ESP32 کلاسیک به‌عنوان پل صوتی.
+        </div>
+      </div>
+
+      <div class="pm-group">
         <div class="pm-title"><span class="num">۲</span>Gold Voice
           <span class="spacer"></span>
           <button class="mini-toggle off" id="gvTog">خاموش</button></div>
@@ -682,6 +709,14 @@ S.goldVoice=loadLS('fj_gv','0')==='1';
 S.tracking=loadLS('fj_tr','1')!=='0';
 S.multiFreq=loadLS('fj_mf','0')==='1';
 S.smode=+loadLS('fj_sm',0);
+S.panel=+loadLS('fj_panel',0);
+/* A manual LCD choice is remembered separately: once the operator has
+ * toggled the onboard panel, picking a different panel must not silently
+ * override their decision.  The default is resolved in applyPanel(), after
+ * PANEL_INFO exists (const declarations are hoisted but not initialised). */
+S.lcdManual=+loadLS('fj_lcdmanual',0)===1;
+S.lcdOn=+loadLS('fj_lcdon',1)===1;
+S.audio=+loadLS('fj_audio',0);
 S.slots=loadJSON('fj_slots',[]);
 S.scans=loadJSON('fj_scans',[]);
 /* ---- نمای حجمی (مکعب) ---- */
@@ -718,7 +753,9 @@ function sendSettings(){
     sens:$('sens').value, mask:S.mask, ground:$('ground').value, speed:5,
     filters:S.filters, iron:$('iron').value, pulse:150, pps:200, integ:44, coil:24,
     flags:String(flags), tone:String(S.tone), vol:String(S.volume),
-    smode:String(S.smode), mode:String(modeN)
+    smode:String(S.smode), mode:String(modeN),
+    /* v17.4 display + audio */
+    panel:String(S.panel), lcd:(S.lcdOn?1:0), audio:String(S.audio)
   });
   if(S.demo){ log('demo: settings '+q.toString()); return; }
   api('/api/settings?'+q.toString()).catch(e=>{ if(S.online) log('خطای تنظیمات: '+e.message); });
@@ -727,6 +764,56 @@ function queueSettings(){ clearTimeout(S._setT); S._setT=setTimeout(sendSettings
 
 /* ================= v17.2 — صفحهٔ بوت، منوی حرفه‌ای، زمین‌شناسی ================= */
 const MODE_NAMES={pi:'PI Mode',scan3d:'3D Scan',geo:'Geo Scanner'};
+
+/* ================= v17.4 — display + audio ================= */
+const PANEL_INFO={
+  0:{w:172,h:320,lay:'full',  txt:'پنل داخلی ماژول توسعه: چیدمان کامل و عرضی ۳۲۰×۱۷۲. کوچک است؛ برای آفتاب یک پنل ۱.۸ اینچ بیرونی بهتر است.',ext:false},
+  1:{w:128,h:160,lay:'compact',txt:'ST7735 ۱.۸ اینچ (رایج‌ترین ارتقا): چیدمان فشرده، عدد بزرگ ۵۸ ٪ و ردیف هدف در همان صفحه. عرضی پشتیبانی نمی‌شود.',ext:true},
+  2:{w:128,h:160,lay:'compact',txt:'ST7789 ۱۲۸×۱۶۰: مثل ST7735 ولی بدون آفست ۲۴ سطری و با SPI سریع‌تر (۴۰ مگاهرتز).',ext:true},
+  3:{w:240,h:240,lay:'compact',txt:'مربع ۲۴۰×۲۴۰: چیدمان فشرده با فونت بزرگ‌تر (scale ۶). جهت عرضی ندارد چون مربع است.',ext:true},
+  4:{w:240,h:320,lay:'full',  txt:'ILI9341 ۲۴۰×۳۲۰: چیدمان کامل عمودی. برای صفحهٔ بزرگ داخل جعبه گزینهٔ خوبی است.',ext:true}
+};
+function applyPanel(p,{save=true}={}){
+  p=+p; if(!PANEL_INFO[p])p=0;
+  S.panel=p;
+  document.querySelectorAll('#panelRow .chip').forEach(c=>c.classList.toggle('on',+c.dataset.p===p));
+  const inf=PANEL_INFO[p];
+  $('panelDesc').textContent=inf.txt;
+  /* an external panel means the onboard one is dead weight in the housing */
+  /* the panel decides the default: an external panel means the onboard
+   * one is dead weight, unless the operator overrode it by hand */
+  if(!S.lcdManual) applyLcd(!inf.ext,{save:false});
+  if(save){ saveLS('fj_panel',p); queueSettings(); }
+  log('نمایشگر: '+(p===0?'داخلی 172×320':inf.w+'×'+inf.h));
+}
+function applyLcd(on,{save=true}={}){
+  S.lcdOn=!!on;
+  const b=$('lcdOnTog');
+  b.textContent=on?'روشن':'خاموش';
+  b.classList.toggle('off',!on);
+  if(save){ saveLS('fj_lcdon',on?1:0); queueSettings(); }
+}
+function applyAudio(a,{save=true}={}){
+  a=+a;
+  if(a===1){ log('BLE صوتی روی ESP32-C6 ممکن نیست (بدون A2DP) — بیزر یا خاموش.'); a=0; }
+  S.audio=a;
+  document.querySelectorAll('#audRow .chip').forEach(c=>c.classList.toggle('on',+c.dataset.a===a));
+  $('audDesc').textContent = a===2
+    ? 'صدا خاموش: هیچ بوقی پخش نمی‌شود (صفحه/ال‌ای‌دی همچنان کار می‌کند).'
+    : 'بیزر داخلی: بوق هدف/آهن/اورلود/باتری کم. صف صدا ضدتکرار است تا در خط بوق ممتد نشنوید.';
+  if(save){ saveLS('fj_audio',a); queueSettings(); }
+}
+$('panelRow').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return; applyPanel(+c.dataset.p);
+});
+$('audRow').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return; applyAudio(+c.dataset.a);
+});
+$('lcdOnTog').onclick=()=>{
+  S.lcdManual=true; saveLS('fj_lcdmanual',1);
+  applyLcd(!S.lcdOn);
+  log(S.lcdOn?'نمایشگر داخلی روشن':'نمایشگر داخلی خاموش — فقط پنل بیرونی');
+};
 function applyMode(m,{save=true,announce=true}={}){
   S.mode=m;
   document.body.dataset.mode=m||'pi';
@@ -2091,6 +2178,11 @@ setToggleBtn($('gvTog'),S.goldVoice);
 setToggleBtn($('mfTog'),S.multiFreq);
 setTracking(S.tracking,{send:false});
 applySmode(S.smode,{preset:true});
+/* v17.4 display + audio: restore the saved choice without re-sending it
+ * (applyPanel would queue a settings round-trip during boot) */
+applyPanel(S.panel,{save:false});
+applyLcd(S.lcdOn,{save:false});
+applyAudio(S.audio,{save:false});
 renderSlots(); renderScans();
 setBright(+loadLS('fj_bri',100));
 applyMode(S.mode,{save:false,announce:false});

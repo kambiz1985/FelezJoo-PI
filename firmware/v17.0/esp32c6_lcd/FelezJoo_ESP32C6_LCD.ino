@@ -12,10 +12,63 @@
  * (web_app.h, generated from app/index.html) and works offline / as a PWA.
  * No cloud, no account, no external libraries on the phone.
  * ===================================================================== */
+/* ---------------------------------------------------------------------
+ * v17.4 DISPLAY SELECTION  (compile time - TFT_eSPI bakes these in)
+ * ---------------------------------------------------------------------
+ * Set PANEL_ID to the module wired to the board.  The onboard 1.47"
+ * ST7789 is the default; use an external panel when the small screen is
+ * not readable outdoors.
+ *
+ *   0 = onboard ST7789 172x320   (Waveshare ESP32-C6-LCD-1.47)
+ *   1 = ST7735  1.8" 128x160     (the classic cheap upgrade)
+ *   2 = ST7789  1.8" 128x160
+ *   3 = ST7789  240x240
+ *   4 = ILI9341 240x320
+ *
+ * The pins below are the *shared* SPI bus of the onboard module
+ * (MOSI=6, SCLK=7, CS=14, DC=15, RST=21).  An external panel simply
+ * parallells those five lines plus 3V3 and GND; only its own CS must
+ * stay on GPIO14.  If you prefer separate pins, change them here.
+ * --------------------------------------------------------------------- */
+#define PANEL_ID 0
+
+/* 1.8" ST7735 modules come in three tabs with different RAM offsets.
+ * TFT_eSPI applies the right one from the init table, so pick the tab
+ * here rather than patching offsets by hand:                         */
+#if PANEL_ID == 1
+  /* #define ST7735_INITG_GREENTAB */   /* uncomment for a green tab   */
+  /* #define ST7735_INITR_18GREENTAB */  /* ...or an 18-pin green tab   */
+#endif
+
+#if PANEL_ID == 1
+  #define ST7735_DRIVER
+  #define TFT_WIDTH  128
+  #define TFT_HEIGHT 160
+  #define ST7735_INITB
+  #define SPI_FREQUENCY 27000000
+#elif PANEL_ID == 2
+  #define ST7789_DRIVER
+  #define TFT_WIDTH  128
+  #define TFT_HEIGHT 160
+  #define SPI_FREQUENCY 40000000
+#elif PANEL_ID == 3
+  #define ST7789_DRIVER
+  #define TFT_WIDTH  240
+  #define TFT_HEIGHT 240
+  #define SPI_FREQUENCY 40000000
+#elif PANEL_ID == 4
+  #define ILI9341_DRIVER
+  #define TFT_WIDTH  240
+  #define TFT_HEIGHT 320
+  #define SPI_FREQUENCY 40000000
+#else
+  #define ST7789_DRIVER
+  #define TFT_WIDTH  172
+  #define TFT_HEIGHT 320
+  #define SPI_FREQUENCY 27000000
+#endif
+
 #define USER_SETUP_LOADED 1
-#define ST7789_DRIVER
-#define TFT_WIDTH  172
-#define TFT_HEIGHT 320
 #define TFT_MOSI   6
 #define TFT_SCLK   7
 #define TFT_CS    14
@@ -24,7 +77,6 @@
 #define TFT_BL    22
 #define TFT_BACKLIGHT_ON HIGH
 #define LOAD_GLCD
-#define SPI_FREQUENCY 27000000
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -35,10 +87,14 @@
 #include "../common/fj_protocol.h"
 #include "../common/fj_hud.h"
 #include "../common/fj_hud_land.h"
+#include "../common/fj_hud_compact.h"
+#include "../common/fj_display.h"
+#include "../common/fj_audio.h"
 #include "web_app.h"
 
 using namespace fjproto;
 using namespace fjhud;
+using namespace fjdisp;
 
 static const char *AP_SSID = "FLEZJOO-17";
 static const char *AP_PASS = "12345678";
@@ -61,12 +117,20 @@ static UiSettings ui{};             /* theme / brightness / alerts (app)     */
  * (or send ?orient=1 in /api/settings) and the same firmware draws the
  * 320 x 172 landscape layout instead of the 172 x 320 portrait one. */
 static bool     landscape = true;      /* housing default: wide screen      */
+static PanelId  panel_id = (PanelId)PANEL_ID;
+static Panel    panel = profile(panel_id);
+static Layout   layout = LAYOUT_FULL;
+/* v17.4: the onboard panel can be physically disconnected when an external
+ * display is fitted; skipping its refresh saves SPI time and power. */
+static bool     onboard_off = false;
 static uint16_t band_buf[320 * HUD_BAND_H];   /* ~20 KB, largest band       */
 static int      scr_w = 320, scr_h = 172;     /* current logical size      */
+static fjaudio::Settings aud;                 /* buzzer / headphone route   */
 static bool     hud_ready = false;  /* first full HUD paint done              */
 static bool     scan_requested = false;       /* mirror of the latest cmd     */
 static void     apply_backlight();
 static void     apply_orientation();
+static void     set_onboard_off(bool off);
 static uint8_t seq_tx = 0;
 static uint32_t point_seq = 0;
 static uint8_t dev_mode = 0;        /* 0=PI 1=3D Scan 2=GEO (chosen in the web app boot screen) */
@@ -98,10 +162,37 @@ static void send_cmd(uint8_t cmd, uint8_t arg1 = 0, int16_t arg2 = 0) {
 }
 
 /* -------------------------------------------------------------------- */
+/* v17.4: detector events -> audio cues.  Everything is edge triggered so a
+ * steady signal does not machine-gun the buzzer; the queue throttles the
+ * rest.  This runs in the link task and only pushes, never blocks. */
+static bool prev_target = false;
+static bool prev_link = false;
+static void audio_events(const Telemetry &t) {
+    /* NB: qualify the enum - fjhud and fjproto both export CLS_* names. */
+    const bool hit = (t.strength >= t.threshold) && t.cls != fjproto::CLS_NONE;
+    if (hit && !prev_target) {
+        fjaudio::push(t.cls == fjproto::CLS_IRON ? fjaudio::CUE_IRON
+                                                 : fjaudio::CUE_TARGET);
+    }
+    if ((t.flags & FLAG_OVERLOAD) && !prev_target) fjaudio::push(fjaudio::CUE_OVERLOAD);
+    prev_target = hit;
+
+    const bool link = (millis() - last_tel_ms) < 2000;
+    if (link != prev_link) {
+        fjaudio::push(link ? fjaudio::CUE_LINK_OK : fjaudio::CUE_LINK_LOST);
+        prev_link = link;
+    }
+    static bool low = false;
+    const bool lowNow = (t.battery_mv > 3000 && t.battery_mv < 10500);
+    if (lowNow && !low) fjaudio::push(fjaudio::CUE_LOW_BATTERY);
+    low = lowNow;
+}
+
 static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, void *) {
     if (type == MSG_TELEMETRY && len == TELEMETRY_LEN) {
         tel = unpack_telemetry(data);
         last_tel_ms = millis();
+        audio_events(tel);
     } else if (type == MSG_SCANPOINT && len == POINT_LEN) {
         StoredPoint &slot = points[points_head];
         slot.seq = ++point_seq;
@@ -118,7 +209,7 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
 static String json_escape(const String &s) {
     String o;
     o.reserve(s.length() + 8);
-    for (int i = 0; i < s.length(); ++i) {
+    for (unsigned i = 0; i < s.length(); ++i) {
         const char c = s.charAt(i);
         if (c == '"' || c == '\\') { o += '\\'; o += c; }
         else o += c;
@@ -162,6 +253,17 @@ static void handle_state() {
     s += "},\"scan\":" + String(points_count);
     s += ",\"curveAge\":" + String(millis() - last_curve_ms);
     s += ",\"rssi\":" + String(WiFi.RSSI());
+    /* v17.4 display + audio description */
+    s += ",\"display\":{\"panel\":" + String((int)panel_id);
+    s += ",\"name\":\"" + String(panel.name) + "\"";
+    s += ",\"w\":" + String(scr_w) + ",\"h\":" + String(scr_h);
+    s += ",\"landscape\":" + String(landscape ? 1 : 0);
+    s += ",\"layout\":\"" + String(layout == LAYOUT_COMPACT ? "compact" : "full") + "\"";
+    s += ",\"onboard_off\":" + String(onboard_off ? 1 : 0) + "}";
+    s += ",\"audio\":{\"out\":\"" + String(fjaudio::outputName(aud.output)) + "\"";
+    s += ",\"vol\":" + String(aud.volume) + ",\"muted\":" + String(aud.muted ? 1 : 0);
+    s += ",\"pending\":" + String(fjaudio::pending());
+    s += ",\"ble\":" + String(fjaudio::platform_ble_ready() ? 1 : 0) + "}";
     s += "}";
     server.send(200, "application/json", s);
 }
@@ -247,12 +349,48 @@ static void handle_settings() {
         const bool want = server.arg("orient").toInt() != 0;
         if (want != landscape) { landscape = want; apply_orientation(); }
     }
+    if (server.hasArg("panel")) {
+        /* runtime panel hint: changes layout + logical size, not the
+         * controller (that is TFT_eSPI compile time - see PANEL_ID). */
+        const int pid = server.arg("panel").toInt();
+        if (pid >= 0 && pid < PANEL_COUNT && (PanelId)pid != panel_id) {
+            panel_id = (PanelId)pid;
+            apply_orientation();
+        }
+    }
+    if (server.hasArg("lcd")) {
+        /* 0 = keep the onboard 1.47" dark while an external panel runs */
+        set_onboard_off(server.arg("lcd").toInt() == 0);
+    } else if (server.hasArg("lcd_on")) {
+        set_onboard_off(server.arg("lcd_on").toInt() == 0);
+    }
+    if (server.hasArg("audio")) {
+        /* 0 = piezo, 1 = BLE (reserved), 2 = off */
+        const int a = server.arg("audio").toInt();
+        if (a >= 0 && a <= 2) aud.output = (fjaudio::Output)a;
+    }
+    if (server.hasArg("vol")) {
+        const int v = server.arg("vol").toInt();
+        aud.volume = (uint8_t)(v < 0 ? 0 : (v > 10 ? 10 : v));
+    }
+    if (server.hasArg("mute")) {
+        aud.muted = server.arg("mute").toInt() != 0;
+    }
+    fjaudio::configure(aud);
     ui.theme = ui.theme ? 1 : 0;
     if (ui.brightness < 30) ui.brightness = 30;
     if (ui.brightness > 100) ui.brightness = 100;
     s.reserved[5] = (uint8_t)(ui.theme & 1);
     s.reserved[6] = ui.brightness;
     s.reserved[7] = landscape ? 1 : 0;     /* v17.4: screen orientation */
+    /* v17.5: panel id + onboard panel state + audio route.
+     * SETTINGS_LEN is 24 and reserved[] runs to index 8, so these three
+     * live in the last byte as nibbles to stay backwards compatible:
+     *   high nibble = audio output (0 piezo / 1 BLE / 2 off)
+     *   low  nibble = panel id (0..4)
+     * The onboard-off flag is runtime only: it is a wiring fact, not a
+     * preference, and the sketch re-detects it on boot from PANEL_ID. */
+    s.reserved[8] = (uint8_t)(((aud.output & 0x0F) << 4) | ((int)panel_id & 0x0F));
 
     apply_backlight();
     dev_mode = s.reserved[4];
@@ -270,7 +408,11 @@ static void handle_not_found() {
 
 /* -------------------------------------------------------------------- */
 static void apply_backlight() {
-    /* PWM the backlight so the phone slider really dims the panel */
+    /* PWM the backlight so the phone slider really dims the panel.
+     * v17.4: when the onboard 1.47" is switched off (external display in
+     * use) the backlight must stay low - otherwise the LCD glows grey
+     * from behind the housing. */
+    if (onboard_off) { analogWrite(TFT_BL, 0); return; }
     const int duty = (int)ui.brightness * 255 / 100;
     analogWrite(TFT_BL, duty);
 }
@@ -288,13 +430,35 @@ static void push_band(int y0) {
     tft.pushImage(0, y0, scr_w, HUD_BAND_H, (uint16_t *)band_buf, false);
 }
 
-/* Rotation 3 = 320 x 172 landscape on the ST7789 (the panel is native
- * 172 x 320, so a quarter turn is what makes it wide). */
+/* Resolve the panel profile into a rotation + logical size, then pick the
+ * layout that actually fits (full instrument vs compact). */
 static void apply_orientation() {
-    tft.setRotation(landscape ? 3 : 1);
-    scr_w = landscape ? LAND_W : 172;
-    scr_h = landscape ? LAND_H : 320;
-    tft.fillScreen(TFT_BLACK);
+    panel = profile(panel_id);
+    if (!supportsLandscape(panel)) landscape = false;
+    tft.setRotation(rotationFor(panel, landscape));
+    scr_w = logicalW(panel, landscape);
+    scr_h = logicalH(panel, landscape);
+    layout = layoutFor(panel);
+    /* the onboard 1.47" only exists on PANEL_ID 0 */
+    if (panel_id != PANEL_ST7789_172x320) onboard_off = true;
+    if (!onboard_off) tft.fillScreen(TFT_BLACK);
+    /* keep the backlight honest: an external module has its own */
+    if (panel.bl_pin && !onboard_off) apply_backlight();
+}
+
+/* Turn the onboard 1.47" panel off without losing the HTTP/UART side:
+ * the display thread simply stops refreshing it and pulls BL low. */
+static void set_onboard_off(bool off) {
+    onboard_off = off;
+    if (panel_id == PANEL_ST7789_172x320) {
+        if (off) {
+            digitalWrite(TFT_BL, LOW);       /* backlight off               */
+            tft.fillScreen(TFT_BLACK);       /* then blank the pixels       */
+        } else {
+            apply_backlight();
+            tft.fillScreen(TFT_BLACK);
+        }
+    }
 }
 
 static Input hud_input() {
@@ -323,24 +487,31 @@ static Input hud_input() {
 }
 
 static void draw_hud() {
+    if (onboard_off) return;              /* external panel only / blanked  */
     const Input in = hud_input();
     for (int y = 0; y < scr_h; y += HUD_BAND_H) {
         Surface band(band_buf, scr_w, HUD_BAND_H, y);
-        if (landscape) renderHudLandBand(band, in, ui);
-        else           renderHudBand(band, in, ui);
+        if (layout == LAYOUT_COMPACT)  renderCompactBand(band, in, ui, scr_w, scr_h);
+        else if (landscape)            renderHudLandBand(band, in, ui);
+        else                           renderHudBand(band, in, ui);
         push_band(y);
     }
 }
 
 static void draw_boot() {
+    if (onboard_off) return;
     const uint32_t el = millis() - boot_ms;
     int pct = (int)(el * 100 / 2600);
     if (pct > 100) pct = 100;
     boot_stage = pct < 40 ? 0 : (pct < 90 ? 1 : 2);
     for (int y = 0; y < scr_h; y += HUD_BAND_H) {
         Surface band(band_buf, scr_w, HUD_BAND_H, y);
-        if (landscape) renderBootLandBand(band, boot_stage, pct, dev_mode, ui);
-        else           renderBoot(band, boot_stage, pct, dev_mode, ui.theme);
+        if (layout == LAYOUT_COMPACT)
+            renderBootCompactBand(band, boot_stage, pct, dev_mode, ui, scr_w, scr_h);
+        else if (landscape)
+            renderBootLandBand(band, boot_stage, pct, dev_mode, ui);
+        else
+            renderBoot(band, boot_stage, pct, dev_mode, ui.theme);
         push_band(y);
     }
 }
@@ -349,12 +520,26 @@ void setup() {
     Serial.begin(115200);
     Link.begin(921600, SERIAL_8N1, 17, 16);
 
-    tft.init();
-    tft.setInvertMode(true);          /* ST7789 needs INVON on this panel */
-    apply_orientation();
+    /* v17.4: the panel profile decides inversion and the RAM offsets.
+     * The onboard ST7789 needs INVON; the ILI9341 does not; the 1.8"
+     * ST7735 sits 24 rows down in controller RAM (red tab modules). */
     pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);        /* avoid a white flash while init runs */
+    panel = profile(panel_id);
+    tft.init();
+    /* inversion is panel specific: ST7789 needs INVON, ILI9341 does not.
+     * The controller RAM offsets (y_off = 34 on the onboard 1.47", 24 on
+     * a red-tab ST7735) are applied by TFT_eSPI from its init table. */
+    tft.setInvertMode(panel.invert);
+    apply_orientation();
     apply_backlight();
     boot_ms = millis();
+
+    /* v17.4 audio: defaults match the old behaviour (piezo, mid volume) */
+    aud.output = fjaudio::OUT_PIEZO;
+    aud.volume = 6;
+    aud.muted  = false;
+    fjaudio::init(aud);
 
     WiFi.mode(WIFI_AP);
     WiFi.softAP(AP_SSID, AP_PASS, 6, 0, 4);
@@ -379,6 +564,7 @@ void setup() {
 void loop() {
     dns.processNextRequest();
     server.handleClient();
+    fjaudio::service(millis());
     while (Link.available()) decoder.push((uint8_t)Link.read(), on_frame, nullptr);
     if (!hud_ready) {
         static uint32_t last_boot_ms = 0;

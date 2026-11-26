@@ -10,6 +10,7 @@
  * ===================================================================== */
 #include "../common/fj_hud.h"
 #include "../common/fj_hud_land.h"
+#include "../common/fj_hud_compact.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -187,6 +188,28 @@ int main(int argc, char **argv) {
         char path[512];
         snprintf(path, sizeof path, "%s/%s", dir, j.file);
         if (!write_png(path, lfb.data(), LW, LH, 3)) {
+            std::fprintf(stderr, "cannot write %s\n", path);
+            return 1;
+        }
+        std::printf("wrote %s\n", path);
+    }
+    /* ---- compact layout for small SPI panels (1.8" 128x160, 240x240) */
+    struct CJob { const char *file; int w, h; int theme; int variant; bool boot; };
+    const CJob cjobs[] = {
+        {"compact_128x160_gold.png", 128, 160, 0, 0, false},
+        {"compact_128x160_idle.png", 128, 160, 0, 2, false},
+        {"compact_240x240_gold.png", 240, 240, 0, 0, false},
+        {"compact_128x160_boot.png", 128, 160, 0, 0, true},
+    };
+    for (const CJob &j : cjobs) {
+        std::vector<uint16_t> cfb((size_t)j.w * j.h);
+        Input in = sample(j.variant);
+        Surface s(cfb.data(), j.w, j.h, 0);
+        if (j.boot) renderBootCompact(s, 2, 100, 0, j.theme, j.w, j.h);
+        else renderCompact(s, in, j.theme, j.w, j.h);
+        char path[512];
+        snprintf(path, sizeof path, "%s/%s", dir, j.file);
+        if (!write_png(path, cfb.data(), j.w, j.h, 4)) {
             std::fprintf(stderr, "cannot write %s\n", path);
             return 1;
         }

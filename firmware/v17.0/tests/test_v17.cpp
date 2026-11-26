@@ -6,6 +6,15 @@
 #include "fj_dsp.h"
 #include "fj_hud.h"
 #include "fj_hud_land.h"
+#include "fj_hud_compact.h"
+#include "fj_display.h"
+#include "fj_audio.h"
+
+/* provided by fj_audio.cpp when FJAUDIO_HOST_TEST is set (see Makefile) */
+extern int  fjaudio_test_tones();
+extern int  fjaudio_test_hz();
+extern int  fjaudio_test_vol();
+extern void fjaudio_test_reset();
 
 #include <cassert>
 #include <cmath>
@@ -467,6 +476,228 @@ static void test_land_boot_band() {
     }
 }
 
+
+/* ===================== v17.4 display profiles ===================== */
+static void test_display_profiles() {
+    /* the onboard panel is the reference: 172x320 native, 34-row offset */
+    const fjdisp::Panel onboard = fjdisp::profile(fjdisp::PANEL_ST7789_172x320);
+    assert(onboard.w == 172 && onboard.h == 320);
+    assert(onboard.y_off == 34);
+    assert(onboard.invert);              /* INVON required */
+    assert(onboard.bl_pin == 22);
+
+    /* landscape is supported on it, and swaps the logical size */
+    assert(fjdisp::supportsLandscape(onboard));
+    assert(fjdisp::logicalW(onboard, true) == 320);
+    assert(fjdisp::logicalH(onboard, true) == 172);
+    assert(fjdisp::logicalW(onboard, false) == 172);
+    assert(fjdisp::logicalH(onboard, false) == 320);
+
+    /* the 1.8" upgrade is small: compact layout, no landscape */
+    const fjdisp::Panel small = fjdisp::profile(fjdisp::PANEL_ST7735_128x160);
+    assert(small.w == 128 && small.h == 160);
+    assert(!fjdisp::supportsLandscape(small));
+    assert(fjdisp::layoutFor(small) == fjdisp::LAYOUT_COMPACT);
+
+    /* 240x240 is square -> compact, and long side 240 < 300 */
+    const fjdisp::Panel sq = fjdisp::profile(fjdisp::PANEL_ST7789_240x240);
+    assert(fjdisp::layoutFor(sq) == fjdisp::LAYOUT_COMPACT);
+    assert(!fjdisp::supportsLandscape(sq));
+
+    /* ILI9341 240x320 keeps the full layout, and does not want INVON */
+    const fjdisp::Panel ili = fjdisp::profile(fjdisp::PANEL_ILI9341_240x320);
+    assert(fjdisp::layoutFor(ili) == fjdisp::LAYOUT_FULL);
+    assert(!ili.invert);
+
+    /* every profile must fit the shared band buffer */
+    for (int i = 0; i < fjdisp::PANEL_COUNT; ++i) {
+        const fjdisp::Panel p = fjdisp::profile((fjdisp::PanelId)i);
+        const int w = fjdisp::logicalW(p, fjdisp::supportsLandscape(p));
+        assert(w > 0 && w <= 320);
+        assert(fjdisp::bandBytes(fjdisp::logicalW(p, false), fjhud::HUD_BAND_H)
+               <= (uint32_t)(320 * fjhud::HUD_BAND_H * 2));
+    }
+}
+
+/* ===================== v17.4 compact HUD ===================== */
+static uint16_t cbuf[128 * fjhud::HUD_BAND_H];
+static void test_compact_render() {
+    fjhud::Input in{};
+    in.linked = true; in.age_ms = 120;
+    in.strength = 58; in.threshold = 16; in.noise = 4;
+    in.cls = fjhud::CLS_GOLD; in.id10 = 430; in.fe = 62;
+    in.depth_cm = 24; in.confidence = 88;
+    in.battery_mv = 12600; in.snr_x10 = 68;
+
+    const fjhud::Theme &th = fjhud::theme(0);
+    int painted = 0;
+    for (int y = 0; y < 160; y += fjhud::HUD_BAND_H) {
+        fjhud::Surface band(cbuf, 128, fjhud::HUD_BAND_H, y);
+        fjhud::renderCompactBand(band, in, fjhud::UiSettings{}, 128, 160);
+        for (int i = 0; i < 128 * fjhud::HUD_BAND_H; ++i)
+            if (cbuf[i] != th.bg) ++painted;
+    }
+    /* a 128x160 screen must be at least a quarter ink, or it is unreadable */
+    assert(painted > 128 * 160 / 4);
+}
+
+/* ===================== v17.4 audio queue ===================== */
+/* the platform hooks live in fj_audio.cpp under FJAUDIO_HOST_TEST */
+static void test_audio_queue() {
+    fjaudio::Settings st;
+    st.output = fjaudio::OUT_PIEZO;
+    st.volume = 6;
+    st.muted = false;
+    st.repeat_ms = 90;
+    fjaudio::init(st);
+    fjaudio_test_reset();
+
+    /* nothing queued -> nothing happens, however often we service */
+    fjaudio::service(900);
+    fjaudio::service(950);
+    assert(fjaudio_test_tones() == 0);
+
+    /* a cue becomes exactly one tone, and de-dupes while it waits */
+    assert(fjaudio::push(fjaudio::CUE_TARGET));
+    assert(!fjaudio::push(fjaudio::CUE_TARGET));   /* still waiting */
+    assert(fjaudio::pending() == 1);
+    fjaudio::service(1000);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio_test_hz() == 880);              /* TARGET spec */
+    assert(fjaudio::pending() == 0);
+
+    /* a 60 ms cue is still sounding 30 ms in: no second beep yet */
+    assert(fjaudio::push(fjaudio::CUE_TARGET));
+    fjaudio::service(1030);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio::pending() == 1);
+
+    /* at 1060 the tone ends... */
+    fjaudio::service(1070);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio::pending() == 1);
+
+    /* ...and the repeat_ms window starts from then, so 1100 is too early */
+    fjaudio::service(1100);
+    assert(fjaudio_test_tones() == 1);
+    assert(fjaudio::pending() == 1);
+
+    /* 1070 + 90 = 1160, so by 1200 the cue finally sounds */
+    fjaudio::service(1200);
+    assert(fjaudio_test_tones() == 2);
+    assert(fjaudio::pending() == 0);
+
+    /* The target tone (60 ms from 1200) is still sounding at 1250, so a
+     * second cue has to wait for the hardware, not just the throttle. */
+    assert(fjaudio::push(fjaudio::CUE_LOW_BATTERY));
+    fjaudio::service(1250);
+    assert(fjaudio_test_tones() == 2);
+    assert(fjaudio::pending() == 1);
+
+    /* 1260 ends the tone; the gap then starts, so 1300 is still too early */
+    fjaudio::service(1300);
+    assert(fjaudio_test_tones() == 2);
+    assert(fjaudio::pending() == 1);
+
+    /* 1300 + 90 = 1390, so by 1400 the low-battery cue sounds */
+    fjaudio::service(1400);
+    assert(fjaudio_test_tones() == 3);
+    assert(fjaudio_test_hz() == 220);
+    /* ...and it is a long 300 ms cue that must not be interrupted */
+    fjaudio::service(1500);
+    assert(fjaudio_test_tones() == 3);
+
+    /* OUT_OFF silences everything and refuses new cues */
+    st.output = fjaudio::OUT_OFF;
+    fjaudio::init(st);
+    const int before = fjaudio_test_tones();
+    assert(!fjaudio::push(fjaudio::CUE_TARGET));
+    fjaudio::service(5000);
+    assert(fjaudio_test_tones() == before);
+    assert(fjaudio::pending() == 0);
+
+    /* muted behaves the same way */
+    st.output = fjaudio::OUT_PIEZO;
+    st.muted = true;
+    fjaudio::init(st);
+    assert(!fjaudio::push(fjaudio::CUE_TARGET));
+    fjaudio::service(9000);
+    assert(fjaudio_test_tones() == before);
+
+    /* volume is clamped to 0..10 before it reaches the platform */
+    st.muted = false;
+    st.volume = 200;
+    fjaudio::init(st);
+    assert(fjaudio_test_vol() == 10);
+    st.volume = 3;
+    fjaudio::init(st);
+    assert(fjaudio_test_vol() == 3);
+
+    /* the queue cannot overflow and never holds two copies of a cue */
+    fjaudio::init(st);
+    int accepted = 0;
+    for (int i = 0; i < 20; ++i) {
+        const fjaudio::Cue c = (fjaudio::Cue)(i % fjaudio::CUE_COUNT);
+        if (fjaudio::push(c)) ++accepted;
+    }
+    assert(accepted <= fjaudio::QUEUE_LEN);
+    assert(accepted == fjaudio::CUE_COUNT);
+    assert(fjaudio::pending() == accepted);
+
+    /* BLE is honestly reported unavailable on this silicon (C6 has no A2DP) */
+    assert(!fjaudio::platform_ble_ready());
+}
+
+/* The compact layout must stay inside the footer on EVERY panel size, and
+ * it must actually fill the middle of a tall screen.  This is the exact
+ * bug class that hit 128x160 (88% under the footer) and 240x240 (half the
+ * screen empty), so it is pinned down here rather than by eyeballing PNGs. */
+static void test_compact_fits_every_panel() {
+    struct { int w, h; } sizes[] = {{128, 160}, {240, 240}, {240, 320}, {135, 240}};
+    fjhud::Input in{};
+    in.linked = true; in.strength = 58; in.threshold = 16; in.noise = 4;
+    in.cls = fjhud::CLS_GOLD; in.id10 = 430; in.depth_cm = 24;
+    in.confidence = 88; in.battery_mv = 12600; in.snr_x10 = 68;
+
+    for (const auto &sz : sizes) {
+        const int W = sz.w, H = sz.h;
+        /* one big band buffer covering the tallest panel in this test */
+        static uint16_t buf[240 * 320];
+        for (int i = 0; i < W * H; ++i) buf[i] = 0;
+
+        int footerInk = 0, contentInk = 0, lowestInk = 0, lowestFooterInk = 0;
+        /* The real firmware pushes whole bands.  On a 128x160 panel that is
+         * exactly 5 bands; on 240x240 the last 16 rows are not sent, which
+         * is why the footer is anchored to H-14 inside the band that does
+         * cover it.  Reproduce the device loop exactly. */
+        for (int y = 0; y + fjhud::HUD_BAND_H <= H; y += fjhud::HUD_BAND_H) {
+            fjhud::Surface band(buf + y * W, W, fjhud::HUD_BAND_H, y);
+            fjhud::renderCompactBand(band, in, fjhud::UiSettings{}, W, H);
+        }
+        const fjhud::Theme &th = fjhud::theme(0);
+        /* the footer lives in the last 14 rows that actually get pushed */
+        const int footTop = (H - 14) / fjhud::HUD_BAND_H * fjhud::HUD_BAND_H;
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                if (buf[y * W + x] == th.bg) continue;
+                if (y >= footTop) { ++footerInk; continue; }
+                ++contentInk;
+                if (y > lowestInk) lowestInk = y;
+            }
+        }
+        (void)lowestFooterInk;
+        /* the footer band must exist ... */
+        assert(footerInk > 0);
+        /* ... and no content may be drawn under it */
+        assert(lowestInk < footTop);
+        /* the content block must actually fill a tall screen instead of
+         * clustering at the top: at least 55% of the usable height */
+        const int usable = footTop - 18;
+        assert(contentInk > 0);
+        assert(lowestInk > 18 + usable * 55 / 100);
+    }
+}
+
 int main() {
     test_crc();
     test_protocol_roundtrip();
@@ -490,6 +721,10 @@ int main() {
     test_land_constants();
     test_land_render_bands();
     test_land_boot_band();
-    std::printf("v17 host tests: OK (protocol, DSP, scan, HUD portrait+landscape)\n");
+    test_display_profiles();
+    test_compact_render();
+    test_audio_queue();
+    test_compact_fits_every_panel();
+    std::printf("v17 host tests: OK (protocol, DSP, scan, HUD portrait+landscape+compact, display profiles, audio)\n");
     return 0;
 }
