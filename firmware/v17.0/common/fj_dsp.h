@@ -70,6 +70,7 @@ struct Config {
     uint8_t  tone = 5;              /* 1..12 base audio pitch */
     uint8_t  volume = 10;           /* 0 = OFF, 1..10 */
     uint8_t  mode = 0;              /* v17.2: 0=PI 1=3D Scan 2=GEO scanner (Settings reserved[4]) */
+    uint8_t  lcd_menu = 0;          /* v17.2: 1 = LCD menu owns KEY → forward presses (reserved[5]) */
 };
 
 struct Detection {

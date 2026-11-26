@@ -569,7 +569,7 @@ small.note{display:block;color:var(--dim);font-size:10.5px;margin-top:8px;line-h
       <h2>نمای زنده هدف</h2>
       <div class="layout-row" id="layoutRow" role="group" aria-label="چیدمان صفحه اول هنگام سنس و تفکیک">
         <span class="lay-lab">چیدمان صفحهٔ اول:</span>
-        <button class="lay-btn on" data-lay="A" title="گیج نیم‌دایره‌ای در مرکز، زیر آن هیستوگرام و کارت‌ها">نمونه ۱ · گیج مرکزی</button>
+        <button class="lay-btn on" data-lay="A" title="میتر عقربه‌ای آنالوگ با مقیاس رنگی سبز/زرد/قرمز و حرکت فنری عقربه">نمونه ۱ · میتر عقربه‌ای</button>
         <button class="lay-btn" data-lay="B" title="کارت‌های درشت عددی بالا، نوار سیگنال تمام‌عرض، بدون گیج">نمونه ۲ · دیجیتال</button>
         <button class="lay-btn" data-lay="C" title="گیج در یک ستون، هیستوگرام و کارت‌ها در ستون کناری">نمونه ۳ · دوستونه</button>
       </div>
@@ -1579,59 +1579,93 @@ function drawGauge(){
   const pct=clamp(Math.round((t.strength||0)/fs*100),0,100);
   const overload=((t.flags||0)&1)===1||t.cls===5;
   const cls=t.cls||0;
-  const cx=w/2, cy=H*0.80, R=Math.min(w*0.30,H*0.62);
+  const cx=w/2, cy=H*0.80, R=Math.min(w*0.32,H*0.62);
   const lw=Math.max(11,R*0.155);
+  /* ---- عقربهٔ میتر با خنثی‌سازی زمانی (حرکت طبیعی میتر آنالوگ) ---- */
+  const now=performance.now();
+  const dt=Math.min(0.12,Math.max(0,(now-(S.needleT||now))/1000));
+  S.needleT=now;
+  if(S.needlePct===undefined) S.needlePct=0;
+  const tgt=overload?100:pct;
+  S.needlePct+=(tgt-S.needlePct)*(1-Math.exp(-dt*8));
+  const f=clamp(S.needlePct/100,0,1);
+  /* ---- نوار ناحیه‌های رنگی روی لبهٔ مقیاس: سبز/زرد/قرمز ---- */
+  const ZONES=[[0,0.55,'#1f9e5f'],[0.55,0.8,'#e0a92e'],[0.8,1,'#e05252']];
+  for(const z of ZONES){
+    c.strokeStyle=z[2]; c.lineWidth=lw*0.34; c.lineCap='butt';
+    c.beginPath(); c.arc(cx,cy,R+lw*0.55,Math.PI+z[0]*Math.PI,Math.PI+z[1]*Math.PI); c.stroke();
+  }
+  /* بدنهٔ تیرهٔ مقیاس */
   c.lineCap='round';
   c.lineWidth=lw; c.strokeStyle='rgba(37,63,81,.95)';
-  c.beginPath();c.arc(cx,cy,R,Math.PI,2*Math.PI);c.stroke();
-  const f=pct/100;
-  if(f>0.004){
-    const grad=c.createLinearGradient(cx-R,0,cx+R,0);
-    grad.addColorStop(0,'#29d3d3');grad.addColorStop(.42,'#2f8cff');
-    grad.addColorStop(.68,'#ffb03a');grad.addColorStop(1,'#ff6b2b');
-    c.save();
-    c.shadowColor=pct>60?'#ff8c1a':'#29d3d3'; c.shadowBlur=17;
-    c.strokeStyle=grad;
-    c.beginPath();c.arc(cx,cy,R,Math.PI,Math.PI+f*Math.PI);c.stroke();
-    c.restore();
-  }
-  /* درجه‌ها و اعداد داخل کمان */
-  for(let v=0;v<=100;v+=10){
+  c.beginPath(); c.arc(cx,cy,R,Math.PI,2*Math.PI); c.stroke();
+  /* درجه‌ها و اعداد مقیاس */
+  for(let v=0;v<=100;v+=5){
     const ang=Math.PI+v/100*Math.PI, cs=Math.cos(ang), sn=Math.sin(ang);
-    c.lineWidth=v%50===0?2:1;
-    c.strokeStyle=v%50===0?'#5a7c8d':'#2c4553';
+    const major=(v%25===0);
+    c.lineWidth=major?2:1;
+    c.strokeStyle=major?'#dfe9ee':'#3a5a6e';
     c.beginPath();
-    c.moveTo(cx+cs*(R-lw-2),cy+sn*(R-lw-2));
-    c.lineTo(cx+cs*(R+lw*0.45),cy+sn*(R+lw*0.45));c.stroke();
-    if(v%25===0){
-      c.font='10px system-ui'; c.fillStyle='#8aa9ba'; c.textAlign='center'; c.textBaseline='middle';
-      c.fillText(String(v),cx+cs*(R-lw-16),cy+sn*(R-lw-16));
+    c.moveTo(cx+cs*(R-lw*0.5-1),cy+sn*(R-lw*0.5-1));
+    c.lineTo(cx+cs*(R-lw*0.5-(major?13:7)),cy+sn*(R-lw*0.5-(major?13:7)));
+    c.stroke();
+    if(major){
+      c.font='10px system-ui'; c.fillStyle='#9db4c0';
+      c.textAlign='center'; c.textBaseline='middle';
+      c.fillText(String(v),cx+cs*(R-lw*0.5-23),cy+sn*(R-lw*0.5-23));
     }
   }
-  /* شمش طلا/فلز بالای عدد، مانند طرح دستگاه */
-  if(cls>=1&&cls<=4){
-    const iy=cy-R*0.66;
-    const body=cls===3?'#f2c14e':cls===2?'#37c8c8':cls===4?'#a586ff':'#93a5ae';
-    const top =cls===3?'#ffe89a':cls===2?'#8ff0f0':cls===4?'#cbb6ff':'#cdd8de';
-    c.save();c.translate(cx,iy);
-    c.shadowColor=body; c.shadowBlur=13;
-    c.fillStyle=body;
-    c.beginPath();c.moveTo(-15,7);c.lineTo(-9,-4);c.lineTo(9,-4);c.lineTo(15,7);c.closePath();c.fill();
-    c.fillStyle=top;
-    c.beginPath();c.moveTo(-9,-4);c.lineTo(-6,-10);c.lineTo(6,-10);c.lineTo(9,-4);c.closePath();c.fill();
-    c.restore();
-  }
-  c.textAlign='center'; c.textBaseline='alphabetic';
-  c.fillStyle=overload?'#ff6b6b':'#f2fbff';
-  c.font='800 '+Math.round(R*0.42)+'px system-ui';
+  /* عقربه: مثلث نوک‌تیز + دُم تعادلی */
+  const th=Math.PI+f*Math.PI;
+  const tipR=R-lw*0.55;
+  const nx=cx+Math.cos(th)*tipR, ny=cy+Math.sin(th)*tipR;
+  const bx=Math.cos(th+Math.PI/2), by=Math.sin(th+Math.PI/2);
   c.save();
-  c.shadowColor=overload?'#ff3b30':'rgba(41,211,211,.55)'; c.shadowBlur=18;
-  c.fillText(String(pct),cx,cy-2);
+  c.shadowColor=overload?'#ff3b30':'rgba(0,0,0,.55)'; c.shadowBlur=7;
+  c.beginPath();
+  c.moveTo(cx+bx*5,cy+by*5);
+  c.lineTo(cx-bx*5,cy-by*5);
+  c.lineTo(nx,ny);
+  c.closePath();
+  c.fillStyle='#ff4d4f'; c.fill();
+  c.strokeStyle='#5f0f11'; c.lineWidth=1.1; c.stroke();
+  c.strokeStyle='#ff4d4f'; c.lineWidth=4.5; c.lineCap='round';
+  c.beginPath(); c.moveTo(cx,cy);
+  c.lineTo(cx-Math.cos(th)*15,cy-Math.sin(th)*15); c.stroke();
   c.restore();
-  c.font='10px system-ui'; c.fillStyle='#8aa9ba';
-  c.fillText('T A R G E T',cx,cy+R*0.155);
+  /* توپی عقربه */
+  c.beginPath(); c.arc(cx,cy,8.5,0,6.283);
+  c.fillStyle='#0d1b26'; c.fill();
+  c.strokeStyle='#9db4c0'; c.lineWidth=2; c.stroke();
+  c.beginPath(); c.arc(cx,cy,3,0,6.283);
+  c.fillStyle=overload?'#ff6b6b':'#29d3d3'; c.fill();
+  /* پاورقی: شمش + نام کلاس (چپ) · درصد دیجیتال (راست) */
+  const IN={1:['#8a9aa3','#cdd8de'],2:['#1f9e9e','#5fe0e0'],3:['#d8a92e','#ffe89a'],4:['#7c5cf0','#cbb6ff']};
+  const cc=IN[cls]||['#39454e','#5a6a75'];
+  c.save();
+  c.translate(16,cy+6); c.scale(0.6,0.6); c.translate(-36,-19);
+  c.fillStyle=cc[0];
+  c.beginPath(); c.moveTo(13,30); c.lineTo(21,15); c.lineTo(51,15); c.lineTo(59,30); c.closePath(); c.fill();
+  c.fillStyle=cc[1];
+  c.beginPath(); c.moveTo(21,15); c.lineTo(51,15); c.lineTo(46,8); c.lineTo(26,8); c.closePath(); c.fill();
+  c.restore();
+  c.textAlign='left'; c.textBaseline='alphabetic';
   c.font='bold 13px system-ui'; c.fillStyle=CLSC[cls]||'#8aa9ba';
-  c.fillText(CLSW[cls]||'—',cx,cy+R*0.30);
+  c.fillText(CLSW[cls]||'—',48,cy+26);
+  c.textAlign='right';
+  c.font='800 '+Math.round(R*0.30)+'px system-ui';
+  c.fillStyle=overload?'#ff6b6b':'#f2fbff';
+  c.save();
+  c.shadowColor=overload?'#ff3b30':'rgba(41,211,211,.5)'; c.shadowBlur=10;
+  c.fillText(pct+'%',w-8,cy+30);
+  c.restore();
+  /* OVERLOAD چشمک‌زن */
+  if(overload){
+    c.globalAlpha=Math.floor(now/350)%2===0?1:0.35;
+    c.font='bold 12px system-ui'; c.fillStyle='#ff6b6b'; c.textAlign='right';
+    c.fillText('OVERLOAD!',w-8,14);
+    c.globalAlpha=1;
+  }
 }
 
 function drawHist(){
