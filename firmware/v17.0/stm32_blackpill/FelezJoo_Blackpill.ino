@@ -215,6 +215,7 @@ void loop() {
                   (battery_mv < 10500 ? FLAG_LOWBAT : 0);
         t.sens = (uint8_t)cfg.sens;
         t.speed = cfg.ground_level;
+        t.confidence = last_det.quality;
         uint8_t p[TELEMETRY_LEN];
         pack(t, p);
         send(MSG_TELEMETRY, p, TELEMETRY_LEN);

@@ -30,7 +30,7 @@ def telemetry():
         "depth": int(16 + 7 * math.sin(t)) if hit else -1,
         "battery": 12400, "snr": int(115 if hit else 15),
         "cls": 3 if hit else 0, "flags": 4 if state["scan"] else 0,
-        "sens": state["sens"], "speed": 5, "age": 0,
+        "sens": state["sens"], "speed": 5, "age": 0, "conf": 88 if hit else 14,
     }
 
 

@@ -136,6 +136,7 @@ static void handle_state() {
     s += ",\"flags\":" + String(tel.flags);
     s += ",\"sens\":" + String(tel.sens);
     s += ",\"speed\":" + String(tel.speed);
+    s += ",\"conf\":" + String(tel.confidence);
     s += ",\"age\":" + String(millis() - last_tel_ms);
     s += "},\"scan\":" + String(points_count);
     s += ",\"curveAge\":" + String(millis() - last_curve_ms);
@@ -284,9 +285,11 @@ static void draw_screen() {
     tft.setCursor(6, 216);
     tft.print("SENS ");
     tft.print(String(tel.sens));
-    tft.setCursor(90, 216);
+    tft.setCursor(60, 216);
     tft.print("NOISE ");
     tft.print(String(tel.noise));
+    tft.setCursor(112, 216);
+    tft.print(live ? String(tel.confidence) + "%" : "--");
 
     /* Mini decay curve */
     tft.drawLine(4, 270, 168, 270, TFT_DARKGREY);
