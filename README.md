@@ -6,8 +6,11 @@
 ## ساختار مخزن
 | مسیر | توضیح |
 |---|---|
-| `firmware/v17.0/` | **معماری جدید: BlackPill STM32F411 + ESP32-C6 LCD 1.47"** — نمونهبرداری ۱MHz، فیلترهای پیشرفته، اسکن ۳۶۰° سهبعدی و اپ وب اندروید؛ هسته مشترک `common/` روی PC تست میشود (`make test-v17`) |
-| `pcb/v17/` | **PCB جدید تمام THT (100×70mm)** همراه Gerber/Drill/KiCad مناسب ساخت خانگی با اتو داغ |
+| `firmware/v17.0/` | **معماری جدید v17.1: BlackPill STM32F411 + ESP32-C6 LCD 1.47"** — نمونهبرداری ۱MHz، فیلترهای پیشرفته (AutoNotch/AutoSens/Boxcar2/IAV)، اسکن ۳۶۰° سهبعدی و اپ وب اندروید؛ هسته مشترک `common/` روی PC تست میشود (`make test-v17` و `make -f firmware/v17.0/tests/Makefile.v17_1`) |
+| `docs/FelezJoo_v17_1_Bugfix_FA.md` | **گزارش v17.1**: ۱۶ باگ پنهان یافته‌شده (پنجره‌های هم‌پوشان، سرریز ۱۶بیتی، median فضایی، ترتیب گیت آهن/طلا، عمق فیکسی ۹۹۹cm، pps=0 و…) با فیکس و تست هر مورد |
+| `pcb/v17-lite/` | **PCB تک‌لایه v17-Lite برای چاپ خانگی با اتو (toner transfer)** — ترک ۰٫۸/۱٫۰mm، فاصله ۰٫۵mm، ویاها به سیم‌جامپر؛ راهنمای گام‌به‌گام فارسی در `README_FA.md` |
+| `pcb/v17-revB/` | PCB دو-لایه Rev.B تمام THT (۱۴۰×۱۰۰mm) با شماتیک رنگی، Gerber و شیت چاپ ۱:۱ |
+| `pcb/v17/` | PCB اولیه تمام THT (100×70mm) با Gerber/Drill/KiCad |
 | `docs/FelezJoo_v17_Upgrade_FA.md` | مقایسه و نقشه مهاجرت از AVR به معماری v17 |
 | `firmware/v16.19-Opt/` | **نسخهٔ بهینه v16.19P**: سورس `FelezJoo_v16.19_Opt.ino`، HEX فول، HEX دمو100، فایل `.eep` مجوز، ELFها و خروجی شبیهساز. گزارش کامل: `docs/FelezJoo_v16.19_Opt_Report_FA.md` |
 | `firmware/v16.19/` | **نسخهٔ اورجینال/مرجع v16.19**: اصلاح Auto Delay در اشباع فلایبک، شمارش مستقل هر تپ، نمایش/صدای طلا، اصلاح تایمر2 و ولوم. بیلد Full آن ۳۲۸۶۴ بایت است (۹۶ بایت بیشتر از فلش) و `make hex` قدیمی روی آن قرمز میشد |
@@ -34,6 +37,7 @@ make test-v17      # تستهای هسته و اپ وب v17 (جدای از make 
 make test-opt      # فقط تستهای v16.19P فول و دمو100
 make opt-artifacts # بازتولید HEX/ELF/.eep/نمادها/اندازهها در firmware/v16.19-Opt/
 make sim-opt       # شبیهسازی دستورالعملی avr8js + مقایسه کارایی با اورجینال
+make -f firmware/v17.0/tests/Makefile.v17_1   # تستهای باگفیکس/فیلترهای v17.1
 ```
 
 فایلهای آماده و دائمی (بدون نیاز به کامپایل مجدد) در `firmware/v16.19-Opt/` هستند:
@@ -95,15 +99,36 @@ avrdude -c usbasp -p m328p -e \
 
 ```bash
 make test-v17                      # تست پروتکل/DSP/اسکن روی PC
+make -f firmware/v17.0/tests/Makefile.v17_1   # تستهای باگفیکس v17.1
 python3 pcb/v17/generate_pcb.py    # ساخت Gerber + KiCad + نقشهها
+python3 pcb/v17-lite/generate_v17_lite_pcb.py # برد تک‌لایه چاپ خانگی
 pio run -e blackpill_f411          # firmware STM32
 pio run -e esp32c6_lcd             # firmware ESP32 + اپ وب
 python3 firmware/v17.0/tools/gen_webheader.py   # بعد از ویرایش اپ HTML
 ```
 
 - جزئیات نرمافزاری: `firmware/v17.0/README_FA.md`
+- **باگفیکسها و فیلترهای v17.1**: `docs/FelezJoo_v17_1_Bugfix_FA.md`
 - ارتقاء و مقایسه: `docs/FelezJoo_v17_Upgrade_FA.md`
 - ساخت PCB با اتو داغ: `pcb/v17/README_FA.md`
+- **PCB تک‌لایه خانگی v17-Lite**: `pcb/v17-lite/README_FA.md`
 - اپ اندروید: `firmware/v17.0/app/index.html` (با مرورگر باز کنید، دکمه شبیهسازی)
 - سیمکشی مستقیم بدون PCB: `firmware/v17.0/docs/wiring_v17_direct.png` و تصویر دقیق breadboard: `firmware/v17.0/docs/wiring_v17_breadboard.png`
 - برد رتروفیت روی نقشه قدیمی (ATmega328 → BlackPill + ESP32-C6-LCD-1.47): `firmware/v17.0/docs/wiring_v17_retrofit.png` — نقد نقشه و جزئیات: `firmware/v17.0/docs/wiring_v17_retrofit.md`
+
+## خلاصه v17.1 (بازبینی کد + فیلترها + PCB)
+
+بازبینی ریزبینانه کد v17.0 چهار باگ بحرانی عملکرد و ۱۲ باگ ثبات را آشکار کرد که همه در v17.1 رفع شدند — مهم‌ترین‌ها:
+
+| باگ | اثر | وضعیت |
+|---|---|---|
+| پنجره‌های نمونهبرداری هم‌پوشان (تا ۳× شمارش مضاعف) | Integration و ID/FE غلط | ✅ فیکس |
+| سرریز uint16 جمع تپ‌ها | خرابی فریم | ✅ فیکس |
+| median/EMA مشترک بین ۴ تپ (median فضایی!) | تخریب تفکیک ID/FE | ✅ فیلتر مستقل هر تپ |
+| زمان نمونه ADC 1.29µs > 1µs | از دست رفتن نمونه در 1MSPS | ✅ SMPR=3 |
+| پنجره طلا قبل از گیت آهن (iron_reject پایین) | آهن = طلا! | ✅ ترتیب اصلاح شد |
+| عمق ۹۹۹cm در سکوت | عمق فیکسی | ✅ عمق = -1 زیر آستانه |
+| pps=0 → قفل کامل دستگاه | قطع تلمتری | ✅ کلمپ |
+| مقیاس باتری +۲۱٪ | هشدار اشتباه | ✅ ضریب 4.58 |
+
+فیلترهای جدید (سازگار با پروتکل موجود، بیت‌های ۱۱ تا ۱۴): **F_AUTOSENS** (آستانه تطبیقی)، **F_BOXCAR2** (+۳dB عمق)، **F_AUTO_NOTCH** (ناچ خودکار ۵۰/۶۰Hz)، **F_IAV** (حذف تداخل EMI/RF).
