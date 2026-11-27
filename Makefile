@@ -49,7 +49,7 @@ OPT_DEMO_EEP := $(OPT_DIR)/FelezJoo_v16.19P_Demo100.eep
 BASE_ELF     := $(OPT_DIR)/baseline_v16.19_Full.elf
 BASE_HEX     := $(OPT_DIR)/baseline_v16.19_Full.hex
 
-.PHONY: all hex hex-12v demo diag all-hex test test-opt test-v17 pcb-v17 web-v17 \
+.PHONY: all hex hex-12v demo diag all-hex test test-opt test-v17 test-v17-fixes pcb-v17 web-v17 \
         opt-artifacts opt-full opt-demo opt-baseline sim-opt clean
 
 all: test test-v17
@@ -171,7 +171,7 @@ sim-opt: opt-artifacts
 V17_DIR := firmware/v17.0
 V17_COMMON := $(V17_DIR)/common
 
-test-v17: $(BUILD_DIR)
+test-v17: $(BUILD_DIR) test-v17-fixes
 	@echo "==> Building and running v17 protocol/DSP/scan/HUD/audio host tests"
 	$(HOST_CXX) -std=gnu++17 -O2 -Wall -Wextra -Werror -DFJAUDIO_HOST_TEST -I$(V17_COMMON) \
 		$(V17_DIR)/tests/test_v17.cpp $(V17_COMMON)/fj_protocol.cpp \
@@ -185,6 +185,13 @@ test-v17: $(BUILD_DIR)
 		node --check $(BUILD_DIR)/v17_app.js && echo "JavaScript syntax OK"; \
 		node $(V17_DIR)/tools/smoke_ui.js; \
 	else echo "node not found - skipped"; fi
+
+test-v17-fixes: $(BUILD_DIR)
+	@echo "==> Building and running v17.1 hidden-bug regression tests"
+	$(HOST_CXX) -std=gnu++17 -O2 -Wall -Wextra -Werror -I$(V17_COMMON) \
+		$(V17_DIR)/tests/test_v17_fixes.cpp $(V17_COMMON)/fj_dsp.cpp \
+		$(V17_COMMON)/fj_protocol.cpp -lm -o $(BUILD_DIR)/test_v17_fixes
+	./$(BUILD_DIR)/test_v17_fixes
 
 pcb-v17:
 	@echo "==> Regenerating v17 PCB (KiCad + Gerber + drill + drawings)"
