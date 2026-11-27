@@ -9,7 +9,7 @@ static float clampf(float v, float lo, float hi) {
     return (v < lo) ? lo : ((v > hi) ? hi : v);
 }
 
-/* ---------------- Biquad (direct form I) ---------------------------- */
+/* ---------------- Biquad -------------------------------------------- */
 Biquad Biquad::notch(float f0, float fs, float q) {
     Biquad b;
     const float w0 = 2.0f * 3.14159265f * f0 / fs;
@@ -123,11 +123,10 @@ int16_t fe_from_taps(const float lp[TAP_COUNT]) {
 float depth_from_amplitude(float amplitude, float threshold,
                            float coil_radius_cm, float ref_amp,
                            float ref_depth_cm) {
-    /* v17.1 fix: a signal at or below the threshold carries no depth
-     * information; v17.0 clamped the ratio and reported ~999 cm. */
-    if (!(amplitude > 0.25f * threshold)) return -1.0f;
     const float a2 = coil_radius_cm * coil_radius_cm;
     if (a2 <= 0) return -1;
+    /* v17.1 bug fix: do not invent a huge depth for sub-threshold noise. */
+    if (amplitude < threshold) return -1;
     float ref = ref_amp;
     if (ref <= 0) ref = fmaxf(threshold, 1.0f) * 64.0f;
     float zr = (ref_amp > 0) ? ref_depth_cm : 10.0f;
@@ -144,44 +143,35 @@ int16_t iron_gate_level(uint8_t iron_reject) {
 }
 
 uint8_t classify(int16_t id10, int16_t fe, const Config &cfg) {
-    /* v17.1 fix: the iron gate is applied BEFORE the gold window.
-     * v17.0 checked the gold window only after the gate, but with a low
-     * iron_reject setting the gate level rose to 350 and large ferrous
-     * targets inside the 150..600 ID window passed as gold. */
+    /* v17.1 bug fix: apply the iron gate BEFORE the gold window.  In v17.0
+     * large iron targets with a long time-constant landed inside the gold
+     * ID window when iron_reject was set low. */
     const int16_t gate = iron_gate_level(cfg.iron_reject);
-    const int16_t eff_gate = (gate > 200) ? gate : 200;   /* minimum gate */
-    if (cfg.iron_reject && fe >= 0 && fe > eff_gate) return 1;   /* CLS_IRON */
+    if (cfg.iron_reject && fe >= 0 && fe > gate) return 1;   /* CLS_IRON */
     if (id10 >= 150 && id10 <= 600) return 3;                /* gold window */
-    if (cfg.target_mask & 0x04) {
-        /* calibrated gold models are handled by the host app; here we use
-         * the tau window above as the default gold signature. */
-    }
     if (id10 < 0) return 6;                                  /* unknown */
     return 2;                                                /* non-ferrous */
 }
 
 /* ---------------- PulseDSP ------------------------------------------ */
 PulseDSP::PulseDSP()
-    : fast_{EMA(0.25f), EMA(0.25f), EMA(0.25f), EMA(0.25f)},
-      slow_{EMA(0.08f), EMA(0.08f), EMA(0.08f), EMA(0.08f)},
-      notch50_(Biquad::notch(50, 200, 6)),
-      notch60_(Biquad::notch(60, 200, 6)),
-      strength_filtered_(0), snr_filtered_(0), prev_late_(0.0f),
-      boxcar_prev_(0.0f), spike_run_(0), boxcar_init_(false),
+    : notch50_(Biquad::notch(50, 200, 6)),
+      notch60_(Biquad::notch(60, 200, 6)), kalman_(), gb_(0.05f), nf_(), bump_(),
+      asens_(), decay_(),
+      strength_filtered_(0), strength_prev_(0), snr_filtered_(0),
+      prev_late_(0.0f), spike_run_(0),
       id_smooth_(-1), fe_smooth_(-1),
       id_init_(0), fe_init_(0), pulse_index_(0), active_(false) {}
 
 void PulseDSP::reset() {
     for (int i = 0; i < TAP_COUNT; ++i) {
         med3_[i].reset(); med5_[i].reset();
-        fast_[i].reset(); slow_[i].reset();
+        fast_[i].reset(); slow_[i].reset(); hp_[i].reset();
     }
-    notch50_.reset(); notch60_.reset(); autonotch_.reset();
-    gb_.reset(); nf_.reset();
-    kalman_.reset(); bump_.reset(); decay_.reset();
-    strength_filtered_ = 0; snr_filtered_ = 0;
-    prev_late_ = 0.0f; boxcar_prev_ = 0.0f; boxcar_init_ = false;
-    spike_run_ = 0;
+    notch50_.reset(); notch60_.reset(); gb_.reset(); nf_.reset();
+    kalman_.reset(); bump_.reset(); asens_.reset(); decay_.reset();
+    strength_filtered_ = 0; strength_prev_ = 0; snr_filtered_ = 0;
+    prev_late_ = 0.0f; spike_run_ = 0;
     id_smooth_ = fe_smooth_ = -1; id_init_ = fe_init_ = 0;
     active_ = false;
 }
@@ -207,15 +197,16 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     prev_late_ = late_now;
     const bool dual = (c.filters & F_DUAL_SPEED) != 0;
 
-    /* v17.1: every tap has its OWN median + EMA chain.  v17.0 pushed all
-     * four windows through one shared filter, which mixed the early and
-     * late decay samples (spatial median, tap crosstalk) and corrupted the
-     * ID/FE slope ratios. */
+    /* v17.1 bug fix: v17.0 pushed ALL four taps through ONE shared
+     * Median/EMA chain, so the decay windows contaminated each other
+     * (crosstalk) and iron/gold separation collapsed.  Each tap now has
+     * its own independent filter bank. */
     float lp[TAP_COUNT];
     for (int i = 0; i < TAP_COUNT; ++i) {
         const float q4 = (float)f.sum[i] * 16.0f / (float)f.n[i];
         float v = (c.filters & F_MEDIAN5) ? med5_[i].push(q4)
                 : (c.filters & F_MEDIAN3) ? med3_[i].push(q4) : q4;
+        if (c.filters & F_IIR_HP) v = hp_[i].push(v);
         const float alpha = (c.ground_level >= 7) ? 0.08f : 0.25f;
         fast_[i].set(alpha);
         const float vf = fast_[i].push(v);
@@ -231,60 +222,36 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     for (int i = 0; i < taps; ++i) primary += lp[i];
     if (c.filters & F_ADAPT_GB) primary = gb_.update(primary, lp[TAP_COUNT - 1]);
 
-    if (c.filters & F_AUTO_NOTCH) {
-        primary = autonotch_.process(primary);
-    } else {
-        if (c.filters & F_NOTCH50) primary = notch50_.process(primary);
-        if (c.filters & F_NOTCH60) primary = notch60_.process(primary);
-    }
+    if (c.filters & F_NOTCH50) primary = notch50_.process(primary);
+    if (c.filters & F_NOTCH60) primary = notch60_.process(primary);
     if (c.filters & F_KALMAN)  primary = kalman_.push(primary);
-
-    /* v17.1 F_BOXCAR2: average with the previous frame (~+3 dB SNR for
-     * deep targets) — opt-in because it adds one frame of latency. */
-    if (c.filters & F_BOXCAR2) {
-        if (!boxcar_init_) { boxcar_prev_ = primary; boxcar_init_ = true; }
-        const float avg = 0.5f * (primary + boxcar_prev_);
-        boxcar_prev_ = primary;
-        primary = avg;
-    } else {
-        boxcar_init_ = false;
-    }
 
     const float guard = bump_.update(lp[2] + lp[3], 1000.0f / c.frame_rate_hz,
                                      (c.filters & F_BUMP_GUARD) != 0);
     if (guard > 0.5f) d.flags |= 0x08;
 
-    /* v17.1 F_IAV: reject frames whose late decay oscillates (EMI/RF).
-     * A clean exponential decay has monotonic |lp[3]-lp[2]| behaviour;
-     * strong sign flipping of the late-tap derivative indicates an
-     * external interferer rather than a target. */
-    bool interfered = false;
-    {
-        static thread_local float prev_d = 0.0f;
-        const float dl = lp[3] - lp[2];
-        if ((c.filters & F_IAV) && prev_d != 0.0f && dl != 0.0f &&
-            (dl > 0.0f) != (prev_d > 0.0f) &&
-            fabsf(dl - prev_d) > 40.0f) {
-            interfered = true;
-            d.flags |= 0x20;             /* FLAG_NOISE */
-        }
-        prev_d = dl;
+    float raw_strength = fabsf(primary);
+
+    /* v17.1 F_BOXCAR2: two-frame moving average.  Averaging the current
+     * frame with the previous one lowers white noise by ~3 dB without
+     * adding the lag of a longer IIR — targets stay crisp on fast sweeps. */
+    if (c.filters & F_BOXCAR2) {
+        raw_strength = 0.5f * (raw_strength + strength_prev_);
+        strength_prev_ = fabsf(primary);
+    } else {
+        strength_prev_ = raw_strength;
     }
 
-    const float raw_strength = (interfered && (c.filters & F_IAV)) ? 0.0f
-                               : fabsf(primary);
     float thr = nf_.threshold(c.sens) + guard;
-    /* v17.1 F_AUTOSENS: safety margin proportional to short-term noise
-     * instability — keeps false alarms down on unsettled ground. */
-    if (c.filters & F_AUTOSENS) {
-        const float inst = nf_.instability();
-        thr += inst * (c.sens > 10.0f ? 0.25f : 0.5f);
-    }
+    /* v17.1 F_AUTOSENS: soft AGC around the measured noise floor. */
+    if (c.filters & F_AUTOSENS) thr *= asens_.factor(nf_.value());
     d.threshold = thr;
     d.noise = nf_.value();
     d.baseline = lp[TAP_COUNT - 1];
 
-    /* Spike kill: a target must persist for 2 consecutive frames. */
+    /* Spike kill: a target must persist for 2 consecutive frames.
+     * v17.1 bug fix: the persistence rule now also gates `active_` when
+     * CFAR hold is disabled, so single-frame spikes cannot latch on. */
     if (raw_strength > thr) spike_run_ = (spike_run_ < 3) ? (uint8_t)(spike_run_ + 1) : 3;
     else spike_run_ = 0;
     const bool spike_ok = (c.filters & F_SPIKE_KILL) ? (spike_run_ >= 2) : true;
@@ -295,9 +262,11 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     } else {
         active_ = raw_strength > thr && spike_ok;
     }
-    /* v17.1 fix: learn the noise from the LATE tap (soil window), not the
-     * first tap which carries most of the target energy — and always cap
-     * the sample at 0.5x threshold, even with CFAR hold disabled. */
+
+    /* v17.1 bug fix: learn the noise floor from the LATE tap, not from the
+     * signal tap.  v17.0 fed |lp[0]| here, so a strong target sitting under
+     * the coil pumped the threshold up (target masking) whenever CFAR hold
+     * was disabled.  The late tap carries no target energy at depth. */
     nf_.learn(fabsf(lp[TAP_COUNT - 1]), thr, active_, guard > 0.5f,
               1000.0f / c.frame_rate_hz, (c.filters & F_CFAR_HOLD) != 0);
 
@@ -309,7 +278,7 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
 
     /* ID: equivalent-time decay fit; tap-ratio fallback when ET not ready. */
     float tau = 0;
-    if (c.filters & F_ET_ID) tau = decay_.fitTau(1.0f);   /* 1 us ET grid */
+    if (c.filters & F_ET_ID) tau = decay_.fitTau(1.6f);
     int16_t id = -1;
     if (tau > 0) id = id_from_tau(tau);
     if (id < 0) {
@@ -346,7 +315,6 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     float q = 40.0f + 6.0f * d.snr;
     if (d.id10 < 0) q -= 20.0f;
     if (guard > 0.5f) q -= 30.0f;
-    if (interfered) q -= 25.0f;
     d.quality = (uint8_t)clampf(q, 0.0f, 100.0f);
     return d;
 }
@@ -359,6 +327,7 @@ ScanMap::ScanMap() { clear(); }
 void ScanMap::clear() {
     memset(grid_, 0, sizeof(grid_));
     memset(cls_, 0, sizeof(cls_));
+    memset(wsum_, 0, sizeof(wsum_));
     max_ = 0; n_ = 0;
 }
 
@@ -377,9 +346,21 @@ bool ScanMap::add(const ScanSample &s) {
     const float w = (s.quality > 0) ? (float)s.quality / 100.0f : 0.1f;
     const float add = fabsf(s.amplitude) * w;
     grid_[idx] += add;
-    /* v17.1 fix: weighted class voting.  v17.0 let one strong sample
-     * overwrite the cell class with no evidence accumulation. */
-    if (add > grid_[idx] * 0.5f || cls_[idx] == 0) cls_[idx] = s.cls;
+    /* v17.1 bug fix: v17.0 overwrote the cell class whenever a new sample
+     * was strong (or the cell was empty); class flips were unchecked.
+     * A cell keeps the first class that carries real energy; only a NEW
+     * class with at least the same accumulated weight can take over. */
+    if (s.cls > 0) {
+        if (cls_[idx] == 0 || wsum_[idx] <= 0.0f) {
+            cls_[idx] = s.cls;
+            wsum_[idx] = w;
+        } else if (s.cls != cls_[idx] && w >= wsum_[idx]) {
+            cls_[idx] = s.cls;
+            wsum_[idx] += w;
+        } else {
+            wsum_[idx] += w;
+        }
+    }
     if (grid_[idx] > max_) max_ = grid_[idx];
     ++n_;
     return true;
