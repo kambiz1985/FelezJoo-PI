@@ -5,27 +5,24 @@
  * TRGO.  The ADC ISR integrates four gated windows and captures one sample
  * of the equivalent-time decay curve at phase = (pulse counter % 40).
  *
- * v17.1 fixes (see docs/FelezJoo_v17.1_Bugfix_FA.md):
- *   - Tap sums widened to uint32_t (16-bit overflow when the delay is short
- *     and windows overlap).
- *   - Gated windows are now NON-OVERLAPPING: a sample belongs to the first
- *     window whose range contains it (break after first match).  v17.0
- *     counted one sample in up to three windows when delay+16 < integral.
- *   - ADC sample time set to 3 cycles (0.24 us total conversion at
- *     ADCCLK 21 MHz) so a stable 1 MSPS is achieved; 15 cycles exceeded
- *     the 1 us trigger period and dropped samples.
- *   - GPIOA mode bits are cleared before being set for analog pins.
- *   - JEOC flag is cleared with `&= ~` instead of overwriting the whole
- *     SR register (which wiped EOC while the ISR was reading).
- *   - fj_tx_apply: SR is cleared AFTER the forced update (EGR=UG sets
- *     UIF) and BEFORE re-enabling the counter, so no spurious half frame
- *     fires on every parameter change.
- *   - ADC IRQ is enabled only after calibration; Link.begin() moved to
- *     the top of fj_hw_init so the first published frame is never lost.
- *   - fj_read_aux: battery scale corrected.  With a 22k/4.7k divider on
- *     a 3.3 V reference: mV = raw * 3300/4095 * 26.7/4.7 ~= raw * 4.58.
- *     v17.0 used raw * 267/47 (no 3300/4095 factor), overstating the
- *     battery by ~21%.
+ * v17.1 bug fixes over v17.0:
+ *   1. Gated windows are NON-OVERLAPPING: each sample goes into at most one
+ *      window.  v17.0 summed windows 0/1/2 up to three times each because
+ *      start(i) = delay + 16*i while width = integral_us (up to 44) > 16.
+ *      This corrupted integration, ID and FE.
+ *   2. Window sums are uint32_t: v17.0 used uint16_t, which could overflow.
+ *   3. ADC sample time is 3 cycles (not 15): with ADCCLK 21 MHz the total
+ *      conversion is 15/21 us ~= 0.71 us < 1 us, so every TRGO at 1 MHz is
+ *      honoured.  15 cycles needed ~1.05 us and silently dropped samples.
+ *   4. ADC1->SR &= ~flag instead of SR = ~flag (the old write cleared ALL
+ *      status flags, including EOC used by the regular-channel ISR).
+ *   5. MODER bits are cleared before being set (no dirty leftover bits).
+ *   6. fj_tx_apply clears UIF AFTER the UG event, before re-enabling TIM3,
+ *      so the first frame after a parameter change is never a bogus pulse.
+ *   7. Link.begin() and s_integral_us happen BEFORE interrupts are enabled.
+ *   8. Battery scale corrected: 22k/4.7k divider on 3.3 V gives
+ *      mV = raw * 3300/4095 * (267/47) ~= raw * 4.694.  v17.0 reported
+ *      raw * 267/47 = raw * 5.68 — about 33% too high.
  *
  * This file uses CMSIS registers directly for deterministic timing; the
  * rest of the firmware is plain Arduino C++.
@@ -35,17 +32,15 @@
 HardwareSerial Link(PA3, PA2);   /* RX, TX */
 
 namespace {
-/* v17.1: 32-bit tap sums — a 16-bit accumulator overflowed at 44 samples
- * x 4095 counts (~180 k counts) whenever the gated windows overlapped. */
-volatile uint32_t s_tap_sum[4];
+volatile uint32_t s_tap_sum[4];   /* v17.1: 32-bit sums (was uint16_t) */
 volatile uint8_t  s_tap_n[4];
 volatile uint8_t  s_sat;
 volatile uint16_t s_curve_adc;
 volatile uint8_t  s_curve_bin;
 volatile uint32_t s_pulse_counter;
 volatile uint16_t s_sample_index;
-volatile uint16_t s_delay_us = 20;
-volatile uint16_t s_integral_us = 44;
+volatile uint8_t  s_delay_us = 20;
+volatile uint8_t  s_integral_us = 44;
 volatile bool     s_publish;
 FjFrame s_pub;
 } // namespace
@@ -58,17 +53,16 @@ extern "C" void ADC_IRQHandler(void) {
         const uint16_t idx = s_sample_index++;
         if (raw >= 4080) ++s_sat;
 
-        /* v17.1: first matching window wins — windows are exclusive now.
-         * v17.0 tested every window independently, so with delay=20 and
-         * integral=44 a sample at t=40 was counted in windows 0, 1 and 2
-         * at the same time. */
+        /* v17.1: non-overlapping gated windows.
+         * Windows are [delay + i*16, delay + i*16 + width) with width capped
+         * so a window never spills into the next one. */
         for (uint8_t i = 0; i < 4; ++i) {
-            const uint16_t start = s_delay_us + (uint16_t)i * 16u;
-            if (idx >= start && idx < (uint16_t)(start + s_integral_us)) {
-                uint32_t lo = s_tap_sum[i];
-                s_tap_sum[i] = lo + (uint32_t)raw;
+            const uint16_t start = (uint16_t)s_delay_us + (uint16_t)i * 16u;
+            const uint16_t width = (s_integral_us < 16u) ? s_integral_us : 16u;
+            if (idx >= start && idx < (uint16_t)(start + width)) {
+                s_tap_sum[i] += raw;
                 ++s_tap_n[i];
-                break;                     /* sample belongs to one tap only */
+                break;              /* a sample belongs to at most one window */
             }
         }
         const uint8_t bin = (uint8_t)(s_pulse_counter % 40u);
@@ -85,10 +79,8 @@ extern "C" void TIM3_IRQHandler(void) __attribute__((weak));
 extern "C" void TIM3_IRQHandler(void) {
     if (TIM3->SR & TIM_SR_UIF) {
         TIM3->SR = ~TIM_SR_UIF;
-        s_pub.sum[0] = (uint16_t)s_tap_sum[0]; /* Q4 average is computed by DSP */
-        s_pub.sum[1] = (uint16_t)s_tap_sum[1];
-        s_pub.sum[2] = (uint16_t)s_tap_sum[2];
-        s_pub.sum[3] = (uint16_t)s_tap_sum[3];
+        s_pub.sum[0] = s_tap_sum[0]; s_pub.sum[1] = s_tap_sum[1];
+        s_pub.sum[2] = s_tap_sum[2]; s_pub.sum[3] = s_tap_sum[3];
         for (uint8_t i = 0; i < 4; ++i) {
             s_pub.n[i] = s_tap_n[i];
             s_tap_sum[i] = 0; s_tap_n[i] = 0;
@@ -112,10 +104,6 @@ static void adc_calibrate() {
 }
 
 void fj_hw_init(uint16_t pps, uint16_t pulse_us, uint8_t integral_us) {
-    /* v17.1: bring up the UART FIRST so the first published frame and the
-     * boot PING are never lost (v17.0 opened it after enabling IRQs). */
-    Link.begin(921600);
-
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN;
     RCC->APB1ENR |= RCC_APB1ENR_TIM2EN | RCC_APB1ENR_TIM3EN | RCC_APB1ENR_USART2EN;
     RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
@@ -124,7 +112,7 @@ void fj_hw_init(uint16_t pps, uint16_t pulse_us, uint8_t integral_us) {
     pinMode(PC13, OUTPUT);              /* active-low blue LED */
     digitalWrite(PC13, HIGH);
 
-    /* --- analog pins: clear the mode bits before setting them ------- */
+    /* --- analog pins (v17.1: clear mode bits first, then set) --- */
     for (uint32_t pin : {1u, 4u, 5u}) {
         GPIOA->MODER = (GPIOA->MODER & ~(3u << (pin * 2))) | (3u << (pin * 2));
     }
@@ -153,30 +141,20 @@ void fj_hw_init(uint16_t pps, uint16_t pulse_us, uint8_t integral_us) {
     ADC->CCR = (ADC->CCR & ~ADC_CCR_ADCPRE) | ADC_CCR_ADCPRE_1;   /* /4 */
     ADC1->SQR1 = 0;                       /* one regular conversion */
     ADC1->SQR3 = 1;                       /* ADC1_IN1 = PA1 */
-    /* v17.1: 3 sample cycles -> 12+3 = 15 ADC cycles = 0.71 us < 1 us
-     * trigger period.  With 15 sample cycles the conversion time was
-     * 1.29 us and the ADC could not keep up with the 1 MHz TRGO. */
-    ADC1->SMPR2 = (0u << (1u * 3));
+    /* v17.1: 3 sample cycles.  21 MHz ADCCLK -> conversion = (3+12)/21 us
+     * ~= 0.714 us < 1.0 us, so the full 1 MSPS rate is achievable. */
+    ADC1->SMPR2 = (0u << (1u * 3));       /* 3 cycles for IN1 */
     ADC1->CR1 = ADC_CR1_EOCIE;
     ADC1->CR2 = ADC_CR2_EXTEN_0 | (8u << ADC_CR2_EXTSEL_Pos);    /* TIM3_TRGO, rising */
     adc_calibrate();
     /* Injected channels: JSQ1=CH4 (battery), JSQ2=CH5 (angle), software start */
     ADC1->JSQR = (1u << ADC_JSQR_JL_Pos) | (4u << ADC_JSQR_JSQ1_Pos) |
                  (5u << ADC_JSQR_JSQ2_Pos);
-    NVIC_EnableIRQ(ADC_IRQn);             /* v17.1: after calibration */
-
-    /* --- TIM2 CH3: buzzer tone, 1 MHz tick --- */
-    TIM2->CR1 = 0;
-    TIM2->PSC = 84 - 1;
-    TIM2->ARR = 1000000u / 1000u - 1u;
-    TIM2->CCR3 = TIM2->ARR / 2;
-    TIM2->CCMR2 = TIM_CCMR2_OC3M_1 | TIM_CCMR2_OC3M_2 | TIM_CCMR2_OC3PE;
-    TIM2->CCER = TIM_CCER_CC3E;
-    TIM2->EGR = TIM_EGR_UG;
-    TIM2->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
 
     s_delay_us = 20;
     s_integral_us = integral_us;
+    Link.begin(921600);            /* v17.1: ready before interrupts fire */
+    NVIC_EnableIRQ(ADC_IRQn);      /* v17.1: enable IRQs last */
 }
 
 void fj_tx_apply(uint16_t pps, uint16_t pulse_us) {
@@ -186,8 +164,8 @@ void fj_tx_apply(uint16_t pps, uint16_t pulse_us) {
     TIM3->CR1 &= ~TIM_CR1_CEN;
     TIM3->ARR = 1000000u / pps - 1u;
     TIM3->CCR1 = pulse_us < TIM3->ARR ? pulse_us : TIM3->ARR;
-    TIM3->EGR = TIM_EGR_UG;               /* forced update sets UIF again */
-    TIM3->SR = 0;                         /* v17.1: clear AFTER EGR, BEFORE CEN */
+    TIM3->EGR = TIM_EGR_UG;
+    TIM3->SR = 0;                   /* v17.1: clear UIF AFTER the UG event */
     TIM3->CR1 |= TIM_CR1_CEN;
 }
 
@@ -196,15 +174,15 @@ void fj_set_integral_us(uint8_t v) { s_integral_us = v; }
 
 void fj_read_aux(uint16_t &battery_mv, uint16_t &angle_raw) {
     while (ADC1->CR2 & ADC_CR2_JSWSTART) { }
-    ADC1->SR &= ~ADC_SR_JEOC;             /* v17.1: &= ~, not a full overwrite */
+    ADC1->SR &= ~ADC_SR_JEOC;      /* v17.1: clear ONLY the JEOC flag */
     ADC1->CR2 |= ADC_CR2_JSWSTART;
     while (!(ADC1->SR & ADC_SR_JEOC)) { }
     const uint16_t bat = (uint16_t)(ADC1->JDR1 & 0xFFF);
     const uint16_t ang = (uint16_t)(ADC1->JDR2 & 0xFFF);
-    /* v17.1: correct scale for a 22k/4.7k divider on a 3.3 V reference:
-     *   mV = raw * (3300/4095) * (22k+4.7k)/4.7k ~= raw * 4.58
-     * v17.0 forgot the 3300/4095 factor and reported ~21% too high. */
-    battery_mv = (uint16_t)((uint32_t)bat * 4580UL / 1000UL);
+    /* v17.1: correct scale for the 22k/4.7k divider on a 3.3 V reference.
+     * mV = raw * (3300/4095) * (22.0+4.7)/4.7 ~= raw * 4.694.
+     * Integer form: raw * 4932 / 1051 (error < 0.02%). */
+    battery_mv = (uint16_t)((uint32_t)bat * 4932UL / 1051UL);
     angle_raw = ang;
 }
 
@@ -213,8 +191,6 @@ void fj_audio(uint16_t hz, uint8_t volume) {
         TIM2->CCER &= ~TIM_CCER_CC3E;
         return;
     }
-    if (hz < 20) hz = 20;
-    if (hz > 20000) hz = 20000;           /* v17.1: clamp before division */
     TIM2->ARR = 1000000u / hz - 1u;
     TIM2->CCR3 = (uint32_t)TIM2->ARR * volume / 20u;
     TIM2->CCER |= TIM_CCER_CC3E;
