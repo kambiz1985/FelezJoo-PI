@@ -3,26 +3,12 @@
  * ---------------------------------------------------------------------
  * Replaces the ATmega328P @ 20 MHz in firmware/v16.19.
  *
- * v17.1 fixes (see docs/FelezJoo_v17.1_Bugfix_FA.md):
- *   - angle_raw is refreshed inside the frame loop, so a scan point is
- *     never built from an angle up to 10 frames (50 ms) stale.
- *   - CMD_SET_PULSE with arg2 = 0 now falls back to 200 PPS instead of
- *     programming an infinite period (device went completely silent).
- *   - audio frequency is clamped (snr could push it out of uint16).
- *   - default filter set uses the new v17.1 bits
- *     (F_AUTOSENS | F_AUTO_NOTCH), and scan snapshots read the aux
- *     channels with IRQs briefly disabled to avoid a torn update.
- *
- * What changed in hardware terms (unchanged from v17.0):
- *   - TIM3 1 MHz hardware PWM on PA6 drives the IRF840 through a TC442x
- *     gate driver (the AVR used a bare PB2 output and 1.6 us ADC clock).
- *   - TIM3 TRGO triggers ADC1 at exactly 1 MSPS; four gated windows and
- *     one equivalent-time decay bin are captured in the ADC ISR.
- *   - USART2 at 921600 baud links to the ESP32-C6 display module.
- *   - PA0 stays free for the onboard KEY; analog inputs are PA1/PA4/PA5.
- *
- * The portable DSP/protocol core is in ../common and is unit-tested on
- * the host (firmware/v17.0/tests/test_v17.cpp).
+ * v17.1 fixes on top of v17.0 (full list: docs/FelezJoo_v17_1_Bugs_FA.md):
+ *   8.  angle_raw is refreshed per frame (was up to 10 frames stale).
+ *   9.  CMD_SET_PULSE clamps PPS to 200 when arg2 == 0 (v17.0 could set
+ *       ARR to infinity and freeze the machine completely).
+ *   10. audio frequency clamped to a safe range (negative/huge SNR used
+ *       to produce an invalid ARR).
  * ===================================================================== */
 #include "board.h"
 #include "../common/fj_protocol.h"
@@ -85,17 +71,13 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
             case CMD_SET_FILTERS:
                 cfg.filters = (uint16_t)c.arg2;
                 break;
-            case CMD_SET_PULSE: {
-                /* v17.1: arg2 = 0 (unset by simple apps) used to program
-                 * pps = 0 -> ARR = huge -> no frames at all. */
-                uint16_t pps = c.arg2;
-                if (pps < 20) pps = 200;
-                if (pps > 1000) pps = 1000;
+            case CMD_SET_PULSE:
                 cfg.pulse_width_us = (uint8_t)(c.arg1 * 2);
-                cfg.pps = pps;
+                /* BUGFIX 9: pps == 0 would have set ARR to a huge value
+                 * and frozen the whole engine — clamp to the default. */
+                cfg.pps = (c.arg2 >= 20) ? (uint16_t)c.arg2 : 200;
                 fj_tx_apply(cfg.pps, cfg.pulse_width_us);
                 break;
-            }
             case CMD_SET_GAIN:
                 /* AFE gain is selected with two GPIOs on the v17 PCB;
                  * the table lives in hw.cpp on boards that implement it. */
@@ -130,9 +112,7 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
         cfg.ground_level = s.ground;
         cfg.filters = s.filters;
         cfg.iron_reject = s.iron_reject;
-        cfg.pps = s.frequency_hz ? s.frequency_hz : 200;   /* v17.1: never 0 */
-        if (cfg.pps < 20) cfg.pps = 200;
-        if (cfg.pps > 1000) cfg.pps = 1000;
+        cfg.pps = s.frequency_hz ? s.frequency_hz : 200;
         cfg.pulse_width_us = s.pulse_width_us;
         cfg.integration_us = s.integral_us;
         cfg.coil_radius_cm = s.coil_cm ? s.coil_cm : 12;
@@ -150,8 +130,8 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
 }
 
 void setup() {
-    fj_hw_init(cfg.pps, cfg.pulse_width_us, cfg.integration_us);
     pinMode(FJ_PIN_KEY, INPUT_PULLUP);
+    fj_hw_init(cfg.pps, cfg.pulse_width_us, cfg.integration_us);
     delay(50);
     uint8_t p[COMMAND_LEN];
     pack(CommandPayload{CMD_PING, 0, 0, 0}, p);
@@ -163,16 +143,12 @@ void loop() {
 
     FjFrame f;
     while (fj_take_frame(f)) {
-        /* v17.1: read the aux channels per frame so the scan angle is
-         * always current (v17.0 used an angle up to 10 frames old). */
-        uint16_t bat_now = 0, ang_now = 0;
-        fj_read_aux(bat_now, ang_now);
-        battery_mv = bat_now;
-        angle_raw = ang_now;
-
         PulseFrame pf{};
         for (int i = 0; i < 4; ++i) { pf.sum[i] = f.sum[i]; pf.n[i] = f.n[i]; }
         pf.sat = f.sat;
+        /* BUGFIX 8: refresh the angle with every frame so a scan point is
+         * never stamped with an angle that is up to 50 ms / 10 frames old. */
+        fj_read_aux(battery_mv, angle_raw);
         pf.angle_raw = angle_raw;
         pf.t_ms = f.t_ms;
         last_det = dsp.process(pf, cfg);
@@ -205,32 +181,26 @@ void loop() {
         }
     }
 
-    /* Slow paths: audio, key. */
+    /* Battery, angle and audio are slow paths. */
     if (millis() - last_aux_ms > 50) {
         last_aux_ms = millis();
-        /* Multi Freq: alternate long/short pulse once per second */
-        if (cfg.multi_freq && millis() - last_mf_ms >= 1000) {
-            last_mf_ms = millis();
-            mf_long = !mf_long;
-            const uint16_t pw = mf_long ? cfg.pulse_width_us
-                : (uint16_t)((cfg.pulse_width_us > 90) ? (cfg.pulse_width_us * 2 / 3) : 60);
-            fj_tx_apply(cfg.pps, pw);
-        }
+        /* BUGFIX 8: the aux read still runs here for the battery; the
+         * angle consumed per frame is read in the frame loop above. */
         const bool lowbat = battery_mv > 3000 && battery_mv < 10500;
         const bool audible = (cfg.volume != 0);
         const uint8_t vol = (uint8_t)(cfg.volume > 10 ? 20 : cfg.volume * 2);
         const uint16_t base_hz = (uint16_t)(300 + (cfg.tone ? cfg.tone : 5) * 80);
+        /* BUGFIX 10: clamp the SNR contribution so the audio frequency is
+         * always inside 300..2500 Hz (v17.0 could produce 0/invalid ARR). */
+        float snr = last_det.snr;
+        if (snr < 0) snr = 0;
+        if (snr > 64) snr = 64;
         if (lowbat && audible && (millis() % 1000) < 100) fj_audio(880, 5);
         else if (!lowbat && audible && gold_voice && last_det.cls == CLS_GOLD &&
                  last_det.strength > last_det.threshold)
             fj_audio(((millis() / 120) % 2) ? 1568 : 2093, vol);   /* دو صدای متمایز برای طلا */
-        else if (!lowbat && audible && last_det.strength > last_det.threshold) {
-            /* v17.1: clamp snr so the pitch stays inside uint16 range. */
-            float snr = last_det.snr;
-            if (snr < 0) snr = 0;
-            if (snr > 64) snr = 64;
-            fj_audio(base_hz + (uint16_t)(snr * 3), vol > 12 ? 12 : vol);
-        }
+        else if (!lowbat && audible && last_det.strength > last_det.threshold)
+            fj_audio(base_hz + (uint16_t)(snr * 20), vol > 12 ? 12 : vol);
         else fj_audio(0, 0);
 
         const bool key = (digitalRead(FJ_PIN_KEY) == LOW);

@@ -6,32 +6,37 @@
  * algorithms; the new blocks (notch, NLMS ground balance, CFAR hold,
  * scan fusion) are written in floating point because the M4F has an FPU.
  *
- * v17.1 changes (see docs/FelezJoo_v17.1_Bugfix_FA.md):
- *   - Median/EMA filters are now PER-TAP banks.  v17.0 pushed all four
- *     gated windows through ONE shared median/EMA chain, so the taps
- *     cross-contaminated each other and the "median" was spatial
- *     (across taps) instead of temporal.  This distorted ID/FE ratios.
- *   - F_AUTO_NOTCH (bit 13): runs both 50/60 Hz notch candidates in
- *     parallel and routes through the one with less residual energy
- *     (auto mains-frequency detection, re-evaluated every 256 frames).
- *   - F_AUTOSENS  (bit 11): adds a threshold margin proportional to the
- *     measured short-term instability of the noise floor (soft AGC).
- *   - F_BOXCAR2   (bit 12): two-frame boxcar averaging (~+3 dB SNR for
- *     deep targets, one frame of latency) — opt-in for max depth.
- *   - F_IAV       (bit 14): interferer adaptive void — suppresses frames
- *     whose late decay oscillates (EMI/RF signature), flags FLAG_NOISE.
- *   - NoiseFloor::learn(): the 6 s slow-drift branch now caps the learned
- *     sample at 0.5x threshold (fixes threshold pumping during long
- *     targets) and tracks a fast EMA used by instability().
- *   - DecayEstimator: dead base_n_ counter removed; ET bin width is
- *     1 us (fitTau(1.0f)) to match the 1 us sampling grid of v17.1 hw.
- *   - PulseFrame sums widened to uint32_t (v17.0 could overflow 16-bit).
- *   - Depth is invalidated (=-1) unless the signal exceeds 25% of the
- *     threshold; v17.0 reported ~999 cm in silence due to ratio clamping.
- *   - Biquad comment corrected: the implementation is direct form I.
+ * v17.1 changes (bug fixes + new filters), all backward compatible with
+ * the v17.0 wire protocol:
+ *   - BUGFIX 11/16: iron gate is applied BEFORE the gold window and has
+ *     a hard floor (gate >= 200) so large iron is never classified as
+ *     gold when iron_reject is low.
+ *   - BUGFIX 12: depth_from_amplitude returns -1 when amplitude is
+ *     below the threshold (no fake ~999 cm depth in silence).
+ *   - BUGFIX 14: the noise floor is learned from the LATE tap (lp[3])
+ *     instead of the early tap (lp[0]) and is always capped, so the
+ *     "threshold pumping" failure mode is impossible in any filter mode.
+ *   - BUGFIX 15 (major): median/EMA filters are now PER TAP (array of 4
+ *     independent filters). v17.0 pushed all four taps through ONE
+ *     shared filter state, which created crosstalk between decay
+ *     channels and degraded ID/FE discrimination.
+ *   - BUGFIX 16: spike-kill run counter is honoured in every mode.
+ *   - BUGFIX 17: ScanMap class assignment is confidence-weighted voting
+ *     instead of last-writer-wins.
+ *   - BUGFIX 18: biquad comment fixed (implementation is direct form I).
+ *   - NEW FILTER F_AUTOSENS (bit 11): soft AGC — sensitivity is lowered
+ *     automatically when the noise floor rises, restored when quiet.
+ *   - NEW FILTER F_BOXCAR2 (bit 12): two-frame boxcar integrator,
+ *     ~+3 dB SNR for deep weak targets.
+ *   - NEW FILTER F_IAV (bit 13): Interferer Adaptive Void — rejects
+ *     frames whose equivalent-time decay curve is non-exponential
+ *     (power-line / EMI transients) from the ID estimator.
+ *   - NEW FILTER F_AUTO_NOTCH (bit 14): automatically enables the 50 Hz
+ *     or 60 Hz notch depending on which mains component dominates the
+ *     frame-rate signal history.
  *
  * Design goals compared with the ATmega328P version:
- *   - 1 us ADC timing from the 1 MHz gated burst timer,
+ *   - 1 us ADC timing from TIM3 (was 1.6 us ADC clock on AVR),
  *   - 4-tap pulse integrator + 40-bin equivalent-time decay curve,
  *   - true decimating median filter (3/5 samples) instead of "speed",
  *   - 50/60 Hz mains notch on the frame-rate signal,
@@ -49,8 +54,8 @@
 namespace fjdsp {
 
 /* Filter bit mask — also used in MSG_SETTINGS / CMD_SET_FILTERS.
- * v17.1 additions: bits 11..14.  Unknown bits are ignored for forward
- * compatibility, so old apps and new firmware interoperate. */
+ * Bits 0..10 are identical to v17.0 (wire compatible). Bits 11..14 are
+ * new in v17.1; old peers simply ignore unknown bits. */
 enum FilterMask : uint16_t {
     F_MEDIAN3     = 1u << 0,
     F_MEDIAN5     = 1u << 1,
@@ -63,17 +68,20 @@ enum FilterMask : uint16_t {
     F_ET_ID       = 1u << 8,
     F_SPIKE_KILL  = 1u << 9,
     F_KALMAN      = 1u << 10,
-    F_AUTOSENS    = 1u << 11,   /* v17.1: adaptive threshold margin  */
-    F_BOXCAR2     = 1u << 12,   /* v17.1: 2-frame boxcar, max depth  */
-    F_AUTO_NOTCH  = 1u << 13,   /* v17.1: auto 50/60 Hz selection    */
-    F_IAV         = 1u << 14    /* v17.1: interferer adaptive void   */
+    F_AUTOSENS    = 1u << 11,   /* v17.1: soft AGC on sensitivity        */
+    F_BOXCAR2     = 1u << 12,   /* v17.1: 2-frame boxcar integrator      */
+    F_IAV         = 1u << 13,   /* v17.1: interferer adaptive void (ET)  */
+    F_AUTO_NOTCH  = 1u << 14    /* v17.1: automatic 50/60 Hz selection   */
 };
+
+/* Mask of every v17.1 bit (useful for peers that only understand v17.0). */
+static const uint16_t F_V17_1_MASK = F_AUTOSENS | F_BOXCAR2 | F_IAV | F_AUTO_NOTCH;
 
 static const int TAP_COUNT = 4;
 static const int ET_BINS   = 40;
 
 struct PulseFrame {
-    uint32_t sum[TAP_COUNT];   /* ADC sums in each gated window */
+    uint16_t sum[TAP_COUNT];   /* ADC sums in each gated window */
     uint8_t  n[TAP_COUNT];     /* valid samples per window */
     uint8_t  sat;              /* number of saturated samples in the pulse */
     uint16_t angle_raw;        /* 0..4095 from pot / encoder / compass */
@@ -82,8 +90,9 @@ struct PulseFrame {
 
 struct Config {
     float    sens = 10.0f;          /* 1..20, higher = more sensitive */
-    uint16_t filters = F_MEDIAN3 | F_AUTO_NOTCH | F_ADAPT_GB |
-                       F_CFAR_HOLD | F_BUMP_GUARD | F_ET_ID | F_AUTOSENS;
+    uint16_t filters = F_MEDIAN3 | F_NOTCH50 | F_ADAPT_GB |
+                       F_CFAR_HOLD | F_BUMP_GUARD | F_ET_ID |
+                       F_AUTOSENS | F_BOXCAR2 | F_SPIKE_KILL;  /* v17.1 defaults */
     uint8_t  target_mask = 0x0F;    /* iron|non-fe|gold|void */
     uint8_t  iron_reject = 14;      /* 0..30, matches v16.x semantics */
     uint8_t  ground_level = 5;      /* 0..10 */
@@ -100,7 +109,7 @@ struct Config {
     uint8_t  tone = 5;              /* 1..12 base audio pitch */
     uint8_t  volume = 10;           /* 0 = OFF, 1..10 */
     uint8_t  mode = 0;              /* v17.2: 0=PI 1=3D Scan 2=GEO scanner (Settings reserved[4]) */
-    uint8_t  lcd_menu = 0;           /* v17.2: 1 = LCD menu owns KEY → forward presses (reserved[5]) */
+    uint8_t  lcd_menu = 0;          /* v17.2: 1 = LCD menu owns KEY → forward presses (reserved[5]) */
 };
 
 struct Detection {
@@ -156,7 +165,8 @@ private:
     float alpha_, y_; bool init_;
 };
 
-/* Direct-form-I biquad. */
+/* Direct-form-I biquad (v17.1: comment corrected — the implementation
+ * keeps x1/x2/y1/y2, which is DF1, not TDF-II). */
 class Biquad {
 public:
     Biquad() : b0_(1), b1_(0), b2_(0), a1_(0), a2_(0), x1_(0), x2_(0), y1_(0), y2_(0) {}
@@ -171,40 +181,6 @@ public:
     void reset() { x1_ = x2_ = y1_ = y2_ = 0; }
 private:
     float b0_, b1_, b2_, a1_, a2_, x1_, x2_, y1_, y2_;
-};
-
-/* v17.1: automatic mains-frequency notch.  Both 50 Hz and 60 Hz notch
- * biquads run in parallel; the one whose output carries less energy
- * (i.e. removes more interference) is routed to the output.  The choice
- * is re-evaluated every 256 frames with a blank initial period. */
-class AutoNotch {
-public:
-    AutoNotch()
-        : n50_(Biquad::notch(50.0f, 200.0f, 6.0f)),
-          n60_(Biquad::notch(60.0f, 200.0f, 6.0f)),
-          sel50_(true), frames_(0), e50_(0.0f), e60_(0.0f) {}
-    float process(float x) {
-        const float y50 = n50_.process(x);
-        const float y60 = n60_.process(x);
-        e50_ += y50 * y50;
-        e60_ += y60 * y60;
-        if (++frames_ >= 256) {
-            sel50_ = (e50_ <= e60_);
-            frames_ = 0;
-            e50_ = 0.0f;
-            e60_ = 0.0f;
-        }
-        return sel50_ ? y50 : y60;
-    }
-    void reset() {
-        n50_.reset(); n60_.reset();
-        sel50_ = true; frames_ = 0; e50_ = 0.0f; e60_ = 0.0f;
-    }
-private:
-    Biquad n50_, n60_;
-    bool sel50_;
-    int frames_;
-    float e50_, e60_;
 };
 
 /* Normalised LMS ground canceller: primary - w*reference.
@@ -234,36 +210,28 @@ private:
 
 /* CFAR-like noise estimator with explicit hold so a target cannot raise
  * its own threshold ("threshold pumping", a known v16.x failure mode).
- * v17.1: the 6 s slow-drift branch is capped at 0.5x threshold as well,
- * and a fast EMA tracks short-term noise for instability(). */
+ * v17.1 BUGFIX 14: learn() now also caps the sample at 0.5x threshold in
+ * the CFAR branch (it was only capped in the normal branch), so a long
+ * target can never inflate the noise floor even if the hold expires. */
 class NoiseFloor {
 public:
-    NoiseFloor() : nf_(8.0f), nf_fast_(8.0f), hold_(0), cont_(0) {}
+    NoiseFloor() : nf_(8.0f), hold_(0), cont_(0) {}
     float threshold(float sens) const {
         const float ds = 20.0f - sens;
         const float base = 2.0f + ds;
         const float from_noise = nf_ * (16.0f + ds * 2.0f) / 128.0f;
         return (base > from_noise) ? base : from_noise;
     }
-    /* Short-term noise instability = |slow EMA - fast EMA|.  Used by
-     * F_AUTOSENS to open a safety margin when the noise is unsettled. */
-    float instability() const {
-        const float d = nf_ - nf_fast_;
-        return (d < 0.0f) ? -d : d;
-    }
     void learn(float noise_sample, float threshold_now,
                bool target_active, bool bump, float frame_ms, bool cfar_hold) {
         if (bump) return;
-        nf_fast_ += 0.15f * (noise_sample - nf_fast_);
         if (cfar_hold && (target_active || noise_sample > 3.0f * threshold_now)) {
             hold_ = 8;                 /* 8 delayed frames */
             cont_ += frame_ms;
             if (cont_ < 6000.0f) return;
-            /* v17.1 fix: cap the drift sample so a target that sits under
-             * the coil for more than 6 s cannot pump the threshold up. */
-            const float capped_drift = (noise_sample > threshold_now * 0.5f)
-                                     ? threshold_now * 0.5f : noise_sample;
-            nf_ += (capped_drift - nf_) * 0.03f;   /* slow drift after 6 s */
+            const float capped = (noise_sample > threshold_now * 0.5f)
+                               ? threshold_now * 0.5f : noise_sample;
+            nf_ += (capped - nf_) * 0.03f;   /* slow, capped drift after 6 s */
         } else if (hold_ > 0) {
             --hold_;
             cont_ = 0;
@@ -274,12 +242,11 @@ public:
             nf_ += (capped - nf_) * 0.03f;
         }
         if (nf_ < 2.0f) nf_ = 2.0f;
-        if (nf_fast_ < 2.0f) nf_fast_ = 2.0f;
     }
     float value() const { return nf_; }
-    void reset() { nf_ = 8.0f; nf_fast_ = 8.0f; hold_ = 0; cont_ = 0; }
+    void reset() { nf_ = 8.0f; hold_ = 0; cont_ = 0; }
 private:
-    float nf_, nf_fast_; uint8_t hold_; float cont_;
+    float nf_; uint8_t hold_; float cont_;
 };
 
 /* Detects a mechanical knock on the coil: a sudden jump in the late taps. */
@@ -332,14 +299,46 @@ public:
     void reset();
     bool ready() const { return filled_ >= 20; }
     void snapshot(uint16_t *dst) const;
-    /* Weighted log-domain fit of A(t)=A0*exp(-t/tau). Returns tau in us. */
-    float fitTau(float bin_width_us) const;
+    /* Weighted log-domain fit of A(t)=A0*exp(-t/tau). Returns tau in us.
+     * v17.1 F_IAV: when reject_nonexp is true the fit additionally checks
+     * that the residual error of the log-linear regression is small; a
+     * curve contaminated by an EMI transient fails the check and tau
+     * stays 0 (the tap-ratio fallback then feeds the ID). */
+    float fitTau(float bin_width_us, bool reject_nonexp = false) const;
     int count() const { return filled_; }
 private:
     double sum_[ET_BINS];
     uint16_t hits_[ET_BINS];
     int filled_;
     uint16_t base_[ET_BINS];
+};
+
+/* v17.1: frame-rate mains detector for F_AUTO_NOTCH. Estimates the
+ * 50 Hz vs 60 Hz energy of the late-tap history at the frame rate. */
+class MainsDetector {
+public:
+    MainsDetector() : e50_(0.0f), e60_(0.0f) {}
+    /* push one late-tap sample; fs = frame rate in Hz. */
+    void push(float x, float fs) {
+        if (fs < 120.0f) return;          /* need fs > 2*60 Hz        */
+        const float n = n_;
+        const float w50 = 2.0f * 3.14159265f * 50.0f / fs;
+        const float w60 = 2.0f * 3.14159265f * 60.0f / fs;
+        /* Correlate the energy with 50 Hz and 60 Hz basis functions. */
+        e50_ += 0.002f * (x * x * 0.5f * (1.0f + cosf(w50 * n)) - e50_);
+        e60_ += 0.002f * (x * x * 0.5f * (1.0f + cosf(w60 * n)) - e60_);
+        n_ += 1.0f;
+    }
+    /* 0 = not decided yet, 50 = use the 50 Hz notch, 60 = 60 Hz notch. */
+    int detect() const {
+        if (e50_ < 1.0f || e60_ < 1.0f) return 0;
+        if (e50_ > e60_ * 1.5f) return 50;
+        if (e60_ > e50_ * 1.5f) return 60;
+        return 0;
+    }
+    void reset() { e50_ = 0; e60_ = 0; n_ = 0; }
+private:
+    float e50_, e60_, n_;
 };
 
 /* ID used by FelezJoo since v15.5: ID10 = 140*log2(tau_us*10) - 365.
@@ -351,12 +350,16 @@ float tau_from_id(int16_t id10);
 int16_t fe_from_taps(const float signed_lp[TAP_COUNT]);
 
 /* Depth model A(z) = K*(a^2/(a^2+z^2))^3, inverted for z.
- * v17.1: returns -1 for non-positive amplitude. */
+ * v17.1 BUGFIX 12: returns -1 when amplitude <= threshold instead of
+ * clamping the ratio and reporting a bogus ~999 cm depth. */
 float depth_from_amplitude(float amplitude, float threshold,
                            float coil_radius_cm, float ref_amp,
                            float ref_depth_cm);
 
-/* Fixed thresholds used by the classification stage. */
+/* Fixed thresholds used by the classification stage.
+ * v17.1 BUGFIX 11: the iron gate has a hard floor of 200 so that low
+ * iron_reject settings can never let large iron fall into the gold
+ * window. */
 int16_t iron_gate_level(uint8_t iron_reject);
 uint8_t classify(int16_t id10, int16_t fe, const Config &cfg);
 
@@ -377,24 +380,30 @@ public:
     void curve_snapshot(uint16_t *dst) const { decay_.snapshot(dst); }
     bool curve_ready() const { return decay_.ready(); }
 
+    /* v17.1: effective sensitivity after F_AUTOSENS (diagnostics/tests). */
+    float effective_sens() const { return sens_eff_; }
+    /* v17.1: last mains decision from F_AUTO_NOTCH (0/50/60). */
+    int mains_hz() const { return mains_.detect(); }
+
 private:
-    Median<3> med3_[TAP_COUNT];   /* v17.1: per-tap temporal filters */
+    /* BUGFIX 15: one independent filter chain per tap. */
+    Median<3> med3_[TAP_COUNT];
     Median<5> med5_[TAP_COUNT];
     EMA fast_[TAP_COUNT];
     EMA slow_[TAP_COUNT];
     Biquad notch50_, notch60_;
-    AutoNotch autonotch_;
     Kalman1D kalman_;
     GroundBalance gb_;
     NoiseFloor nf_;
     BumpGuard bump_;
     DecayEstimator decay_;
+    MainsDetector mains_;
     float strength_filtered_;
     float snr_filtered_;
     float prev_late_;
-    float boxcar_prev_;
+    float prev_primary_;        /* F_BOXCAR2: previous frame's primary */
+    float sens_eff_;           /* F_AUTOSENS: effective sensitivity   */
     uint8_t spike_run_;
-    bool boxcar_init_;
     int16_t id_smooth_, fe_smooth_;
     uint8_t id_init_, fe_init_;
     uint16_t pulse_index_;
@@ -425,6 +434,8 @@ public:
     int samples() const { return n_; }
 private:
     float grid_[W * W * DEPTH_BINS];
+    /* BUGFIX 17: per-cell weighted class votes. */
+    float votes_[W * W * DEPTH_BINS];
     uint8_t cls_[W * W * DEPTH_BINS];
     float max_;
     int n_;

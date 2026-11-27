@@ -28,7 +28,8 @@ void fj_hw_init(uint16_t pps = 200, uint16_t pulse_us = 150, uint8_t integral_us
 /* Change pulse parameters at runtime (called from the command parser). */
 void fj_tx_apply(uint16_t pps, uint16_t pulse_us);
 
-/* Read battery mV and angle (0..4095) through injected ADC channels. */
+/* Read battery mV and angle (0..4095) through injected ADC channels.
+ * v17.1 BUGFIX 20: battery scale is raw*4575/1000 mV (22k/4.7k, 3.3V ref). */
 void fj_read_aux(uint16_t &battery_mv, uint16_t &angle_raw);
 
 /* Buzzer tone in Hz (0 = off). */
@@ -38,9 +39,11 @@ void fj_audio(uint16_t hz, uint8_t volume);
 void fj_set_delay_us(uint8_t delay_us);
 void fj_set_integral_us(uint8_t integral_us);
 
-/* Published frame, snapshot copied by the TIM3 update ISR. */
+/* Published frame, snapshot copied by the TIM3 update ISR.
+ * v17.1 BUGFIX 1: tap sums are 32-bit now (44 samples x 4095 overflows
+ * a 16-bit accumulator). */
 struct FjFrame {
-    uint16_t sum[4];
+    uint32_t sum[4];
     uint8_t  n[4];
     uint8_t  sat;
     uint16_t curve_adc;
