@@ -1,0 +1,15 @@
+FelezJoo PI v17 Rev.B — design check
+============================================================
+components: 68  pads: 191  nets: 35
+board: 140 x 100 mm, 2 layers, all THT
+single-pad nets (off-board / intentionally open): none
+routing: 362 track segments, 148 vias (1.8/0.9 mm)
+GND: 441 hatched B.Cu pour segments (0.90 mm, 0.40 mm clearance)
+unrouted nets: none
+pad-to-pad clearance violations (<0.40 mm): 0
+single-pad nets (intentional off-board): none
+refs missing from schematic: none
+nets missing from schematic: none
+silkscreen: reference + value for 100% of components (F.Silkscreen.gbr)
+rules: min track 0.60 mm / power 0.90 mm, clearance 0.40 mm, min drill 0.80 mm
+NOTE: open the .kicad_pcb in KiCad and run DRC before fabrication.
