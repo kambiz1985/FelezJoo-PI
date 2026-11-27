@@ -3,14 +3,24 @@
 میکرو: **ATmega328P** با کریستال خارجی **20MHz** (بدون بوتلودر، استفاده از تمام 32KB فلش) — فیوزها: `Low=0xF7  High=0xD9  Ext=0xFC`.  
 توضیح فیوز Low: برای **ATmega328P/ATmega328 (non-PB)** و کریستال خارجی، مقدار درست `0xF7` است (CKSEL=0111، مطابق MiniCore `avr/boards.txt`). مقدار `0xFF` مخصوص واریانت **ATmega328PB** است و در `firmware/v16.19/README_FA.txt` قدیمی به اشتباه برای این برد ذکر شده بود. برای **Demo100** علاوه بر فیوزها، قفل `Lock=0xFC` (LB2/LB1=0) هم ببندید. طبق همان README قدیمی، `EFUSE=0xFD` هم برای BOD 2.7V قابل استفاده است.
 
+## v17.1 (جدید) — رفع ۱۸ باگ پنهان + فیلترهای عملکردی
+
+بازبینی خط‌به‌خط v17.0 انجام شد؛ نتیجه در **`docs/FelezJoo_v17.1_Fixes_FA.md`**:
+- **باگ‌های مرگبار عملکرد:** هم‌پوشانی پنجره‌های جمع ADC (تخریب مستقیم تفکیک)، فیلتر مشترک بین تپ‌ها (crosstalk)، زمان نمونه‌برداری ADC بیش از حد برای ۱ MSPS (حذف بی‌صدای نمونه‌ها)، مقیاس باتری +۲۱٪.
+- **فیلترهای جدید (بت‌های ۱۱–۱۴، سازگار با پروتکل):** `F_AUTOSENS` (AGC نرم برای عمق)، `F_BOXCAR2` (‎+۳dB SNR)، `F_IIR_HP` (حذف رانش خاک/کویل)، `F_AUTO_NOTCH` (ناچ خودکار ۵۰/۶۰Hz).
+- **تست رگرسیون:** `make test-v17-fixes` — ۱۲ گروه تست برای هر فیکس (`firmware/v17.0/tests/test_v17_fixes.cpp`).
+- **راهنمای چاپ خانگی PCB با اتو:** `pcb/v17-revB/README_PRINT_FA.md`.
+- پروتکل UART و سخت‌افزار Rev.B **بدون تغییر** باقی می‌مانند؛ ESP32/اپ وب بدون تغییر کار می‌کنند.
+
 ## ساختار مخزن
 | مسیر | توضیح |
 |---|---|
-| `firmware/v17.0/` | **معماری جدید v17.1: BlackPill STM32F411 + ESP32-C6 LCD 1.47"** — نمونهبرداری ۱MHz، فیلترهای پیشرفته (AutoNotch/AutoSens/Boxcar2/IAV)، اسکن ۳۶۰° سهبعدی و اپ وب اندروید؛ هسته مشترک `common/` روی PC تست میشود (`make test-v17` و `make -f firmware/v17.0/tests/Makefile.v17_1`) |
-| `docs/FelezJoo_v17_1_Bugfix_FA.md` | **گزارش v17.1**: ۱۶ باگ پنهان یافته‌شده (پنجره‌های هم‌پوشان، سرریز ۱۶بیتی، median فضایی، ترتیب گیت آهن/طلا، عمق فیکسی ۹۹۹cm، pps=0 و…) با فیکس و تست هر مورد |
-| `pcb/v17-lite/` | **PCB تک‌لایه v17-Lite برای چاپ خانگی با اتو (toner transfer)** — ترک ۰٫۸/۱٫۰mm، فاصله ۰٫۵mm، ویاها به سیم‌جامپر؛ راهنمای گام‌به‌گام فارسی در `README_FA.md` |
-| `pcb/v17-revB/` | PCB دو-لایه Rev.B تمام THT (۱۴۰×۱۰۰mm) با شماتیک رنگی، Gerber و شیت چاپ ۱:۱ |
-| `pcb/v17/` | PCB اولیه تمام THT (100×70mm) با Gerber/Drill/KiCad |
+| `firmware/v17.0/` | **معماری جدید: BlackPill STM32F411 + ESP32-C6 LCD 1.47"** — نمونهبرداری ۱MHz، فیلترهای پیشرفته، اسکن ۳۶۰° سهبعدی و اپ وب اندروید؛ هسته مشترک `common/` روی PC تست میشود (`make test-v17`) |
+| `firmware/v17.0/tests/test_v17_fixes.cpp` | **v17.1: تست‌های رگرسیون ۱۸ فیکس و ۴ فیلتر جدید** (`make test-v17-fixes`) |
+| `docs/FelezJoo_v17.1_Fixes_FA.md` | **v17.1: گزارش کامل باگ‌های پنهان و فیلترهای جدید** |
+| `pcb/v17-revB/README_PRINT_FA.md` | **v17.1: راهنمای گام‌به‌گام چاپ خانگی با اتو (تونر-انتقال)** |
+| `pcb/v17/` | **PCB جدید تمام THT (100×70mm)** همراه Gerber/Drill/KiCad مناسب ساخت خانگی با اتو داغ |
+| `pcb/v17-revB/` | **PCB Rev.B 140×100mm تمام THT** با Gerber/KiCad/شماتیک رنگی |
 | `docs/FelezJoo_v17_Upgrade_FA.md` | مقایسه و نقشه مهاجرت از AVR به معماری v17 |
 | `firmware/v16.19-Opt/` | **نسخهٔ بهینه v16.19P**: سورس `FelezJoo_v16.19_Opt.ino`، HEX فول، HEX دمو100، فایل `.eep` مجوز، ELFها و خروجی شبیهساز. گزارش کامل: `docs/FelezJoo_v16.19_Opt_Report_FA.md` |
 | `firmware/v16.19/` | **نسخهٔ اورجینال/مرجع v16.19**: اصلاح Auto Delay در اشباع فلایبک، شمارش مستقل هر تپ، نمایش/صدای طلا، اصلاح تایمر2 و ولوم. بیلد Full آن ۳۲۸۶۴ بایت است (۹۶ بایت بیشتر از فلش) و `make hex` قدیمی روی آن قرمز میشد |
@@ -33,11 +43,11 @@ make demo          # build/FelezJoo_v16.19P_Demo100.hex   دمو 100 روشن/10
 make diag          # build/FelezJoo_v16.19P_Diag.hex      عیبیابی سختافزار
 make all-hex       # هر چهار نسخه + بررسی خودکار سقف 32,768 بایت فلش
 make test          # تستهای اورجینال + v16.19P فول/دمو + Pico
-make test-v17      # تستهای هسته و اپ وب v17 (جدای از make test)
+make test-v17      # تستهای هسته و اپ وب v17 + بهطور خودکار تستهای v17.1
+make test-v17-fixes  # فقط تستهای رگرسیون ۱۸ فیکس v17.1
 make test-opt      # فقط تستهای v16.19P فول و دمو100
 make opt-artifacts # بازتولید HEX/ELF/.eep/نمادها/اندازهها در firmware/v16.19-Opt/
 make sim-opt       # شبیهسازی دستورالعملی avr8js + مقایسه کارایی با اورجینال
-make -f firmware/v17.0/tests/Makefile.v17_1   # تستهای باگفیکس/فیلترهای v17.1
 ```
 
 فایلهای آماده و دائمی (بدون نیاز به کامپایل مجدد) در `firmware/v16.19-Opt/` هستند:
@@ -98,37 +108,18 @@ avrdude -c usbasp -p m328p -e \
 ## مسیر v17 (BlackPill + ESP32-C6)
 
 ```bash
-make test-v17                      # تست پروتکل/DSP/اسکن روی PC
-make -f firmware/v17.0/tests/Makefile.v17_1   # تستهای باگفیکس v17.1
+make test-v17                      # تست پروتکل/DSP/اسکن روی PC + تستهای v17.1
+make test-v17-fixes                # فقط تستهای رگرسیون ۱۸ فیکس v17.1
 python3 pcb/v17/generate_pcb.py    # ساخت Gerber + KiCad + نقشهها
-python3 pcb/v17-lite/generate_v17_lite_pcb.py # برد تک‌لایه چاپ خانگی
 pio run -e blackpill_f411          # firmware STM32
 pio run -e esp32c6_lcd             # firmware ESP32 + اپ وب
 python3 firmware/v17.0/tools/gen_webheader.py   # بعد از ویرایش اپ HTML
 ```
 
 - جزئیات نرمافزاری: `firmware/v17.0/README_FA.md`
-- **باگفیکسها و فیلترهای v17.1**: `docs/FelezJoo_v17_1_Bugfix_FA.md`
+- **باگ‌ها و فیلترهای v17.1: `docs/FelezJoo_v17.1_Fixes_FA.md`**
 - ارتقاء و مقایسه: `docs/FelezJoo_v17_Upgrade_FA.md`
-- ساخت PCB با اتو داغ: `pcb/v17/README_FA.md`
-- **PCB تک‌لایه خانگی v17-Lite**: `pcb/v17-lite/README_FA.md`
+- ساخت PCB با اتو داغ: `pcb/v17/README_FA.md` و **`pcb/v17-revB/README_PRINT_FA.md` (چاپ خانگی تونر)**
 - اپ اندروید: `firmware/v17.0/app/index.html` (با مرورگر باز کنید، دکمه شبیهسازی)
 - سیمکشی مستقیم بدون PCB: `firmware/v17.0/docs/wiring_v17_direct.png` و تصویر دقیق breadboard: `firmware/v17.0/docs/wiring_v17_breadboard.png`
 - برد رتروفیت روی نقشه قدیمی (ATmega328 → BlackPill + ESP32-C6-LCD-1.47): `firmware/v17.0/docs/wiring_v17_retrofit.png` — نقد نقشه و جزئیات: `firmware/v17.0/docs/wiring_v17_retrofit.md`
-
-## خلاصه v17.1 (بازبینی کد + فیلترها + PCB)
-
-بازبینی ریزبینانه کد v17.0 چهار باگ بحرانی عملکرد و ۱۲ باگ ثبات را آشکار کرد که همه در v17.1 رفع شدند — مهم‌ترین‌ها:
-
-| باگ | اثر | وضعیت |
-|---|---|---|
-| پنجره‌های نمونهبرداری هم‌پوشان (تا ۳× شمارش مضاعف) | Integration و ID/FE غلط | ✅ فیکس |
-| سرریز uint16 جمع تپ‌ها | خرابی فریم | ✅ فیکس |
-| median/EMA مشترک بین ۴ تپ (median فضایی!) | تخریب تفکیک ID/FE | ✅ فیلتر مستقل هر تپ |
-| زمان نمونه ADC 1.29µs > 1µs | از دست رفتن نمونه در 1MSPS | ✅ SMPR=3 |
-| پنجره طلا قبل از گیت آهن (iron_reject پایین) | آهن = طلا! | ✅ ترتیب اصلاح شد |
-| عمق ۹۹۹cm در سکوت | عمق فیکسی | ✅ عمق = -1 زیر آستانه |
-| pps=0 → قفل کامل دستگاه | قطع تلمتری | ✅ کلمپ |
-| مقیاس باتری +۲۱٪ | هشدار اشتباه | ✅ ضریب 4.58 |
-
-فیلترهای جدید (سازگار با پروتکل موجود، بیت‌های ۱۱ تا ۱۴): **F_AUTOSENS** (آستانه تطبیقی)، **F_BOXCAR2** (+۳dB عمق)، **F_AUTO_NOTCH** (ناچ خودکار ۵۰/۶۰Hz)، **F_IAV** (حذف تداخل EMI/RF).
