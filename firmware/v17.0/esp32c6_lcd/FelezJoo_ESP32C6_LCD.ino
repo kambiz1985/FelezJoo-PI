@@ -464,24 +464,28 @@ static void handle_cmd() {
     server.send(200, "application/json", "{\"ok\":true}");
 }
 
+static inline long clamp_i(long v, long lo, long hi) {
+    return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
 static void handle_settings() {
-    /* آپدیت جزئی روی `cur`؛ فیلدهای غایب دست‌نخورده می‌مانند */
-    if (server.hasArg("sens"))   cur.sens = (uint8_t)server.arg("sens").toInt();
-    if (server.hasArg("mask"))   cur.target_mask = (uint8_t)server.arg("mask").toInt();
-    if (server.hasArg("ground")) cur.ground = (uint8_t)server.arg("ground").toInt();
-    if (server.hasArg("speed"))  cur.speed = (uint8_t)server.arg("speed").toInt();
-    if (server.hasArg("filters"))cur.filters = (uint16_t)server.arg("filters").toInt();
-    if (server.hasArg("iron"))   cur.iron_reject = (uint8_t)server.arg("iron").toInt();
-    if (server.hasArg("pulse"))  cur.pulse_width_us = (uint8_t)server.arg("pulse").toInt();
-    if (server.hasArg("pps"))    cur.frequency_hz = (uint16_t)server.arg("pps").toInt();
-    if (server.hasArg("integ"))  cur.integral_us = (uint8_t)server.arg("integ").toInt();
-    if (server.hasArg("coil"))   cur.coil_cm = (uint8_t)server.arg("coil").toInt();
+    /* آپدیت جزئی روی `cur`؛ فیلدهای غایب دست‌نخورده می‌مانند (P1-04 clamp) */
+    if (server.hasArg("sens"))   cur.sens = (uint8_t)clamp_i(server.arg("sens").toInt(), 1, 20);
+    if (server.hasArg("mask"))   cur.target_mask = (uint8_t)(server.arg("mask").toInt() & 0x0F);
+    if (server.hasArg("ground")) cur.ground = (uint8_t)clamp_i(server.arg("ground").toInt(), 0, 10);
+    if (server.hasArg("speed"))  cur.speed = (uint8_t)clamp_i(server.arg("speed").toInt(), 0, 10);
+    if (server.hasArg("filters"))cur.filters = (uint16_t)clamp_i(server.arg("filters").toInt(), 0, 0x7FFF);
+    if (server.hasArg("iron"))   cur.iron_reject = (uint8_t)clamp_i(server.arg("iron").toInt(), 0, 30);
+    if (server.hasArg("pulse"))  cur.pulse_width_us = (uint8_t)clamp_i(server.arg("pulse").toInt(), 30, 250);
+    if (server.hasArg("pps"))    cur.frequency_hz = (uint16_t)clamp_i(server.arg("pps").toInt(), 20, 1000);
+    if (server.hasArg("integ"))  cur.integral_us = (uint8_t)clamp_i(server.arg("integ").toInt(), 8, 64);
+    if (server.hasArg("coil"))   cur.coil_cm = (uint8_t)clamp_i(server.arg("coil").toInt(), 5, 100);
     /* v17.1/v17.2 بایت‌های توسعه (اختیاری؛ اپ قدیمی هیچ‌کدام را نمی‌فرستد) */
-    if (server.hasArg("flags")) cur.reserved[0] = (uint8_t)server.arg("flags").toInt();
-    if (server.hasArg("tone"))  cur.reserved[1] = (uint8_t)server.arg("tone").toInt();
-    if (server.hasArg("vol"))   cur.reserved[2] = (uint8_t)server.arg("vol").toInt();
-    if (server.hasArg("smode")) cur.reserved[3] = (uint8_t)server.arg("smode").toInt();
-    if (server.hasArg("mode"))  cur.reserved[4] = (uint8_t)server.arg("mode").toInt();
+    if (server.hasArg("flags")) cur.reserved[0] = (uint8_t)(server.arg("flags").toInt() & 0xFF);
+    if (server.hasArg("tone"))  cur.reserved[1] = (uint8_t)clamp_i(server.arg("tone").toInt(), 1, 12);
+    if (server.hasArg("vol"))   cur.reserved[2] = (uint8_t)clamp_i(server.arg("vol").toInt(), 0, 10);
+    if (server.hasArg("smode")) cur.reserved[3] = (uint8_t)clamp_i(server.arg("smode").toInt(), 0, 4);
+    if (server.hasArg("mode"))  cur.reserved[4] = (uint8_t)clamp_i(server.arg("mode").toInt(), 0, 2);
     cur.reserved[5] |= 0x01;                   /* LCD menu owns KEY وقتی ما زنده‌ایم */
 
     /* ---- v17.4 display + audio (اختیاری؛ اپ قدیمی نمی‌فرستد) ---- */
@@ -931,13 +935,23 @@ void setup() {
     tft.setCursor(10, 140);
     tft.print("READY");
     delay(500);
+    xTaskCreate(link_task, "fj_link", 4096, nullptr, 3, nullptr);
+}
+
+static void link_task(void *arg) {
+    (void)arg;
+    for (;;) {
+        while (Link.available()) {
+            decoder.push((uint8_t)Link.read(), on_frame, nullptr);
+        }
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
 }
 
 void loop() {
     dns.processNextRequest();
     server.handleClient();
     fjaudio::service(millis());         /* v17.4: at most one cue per pass */
-    while (Link.available()) decoder.push((uint8_t)Link.read(), on_frame, nullptr);
     poll_boot_button();
     if (millis() - last_draw_ms > 250) {
         last_draw_ms = millis();

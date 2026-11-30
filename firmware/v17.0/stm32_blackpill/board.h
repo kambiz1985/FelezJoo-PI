@@ -38,6 +38,7 @@ void fj_audio(uint16_t hz, uint8_t volume);
 /* Interrupt-side pulse timing configuration. */
 void fj_set_delay_us(uint8_t delay_us);
 void fj_set_integral_us(uint8_t integral_us);
+void fj_iwdg_kick(void);
 
 /* Published frame, snapshot copied by the TIM3 update ISR.
  * v17.1 BUGFIX 1: tap sums are 32-bit now (44 samples x 4095 overflows

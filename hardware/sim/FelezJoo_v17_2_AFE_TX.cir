@@ -1,0 +1,60 @@
+* FelezJoo PI v17.2 — LTspice Simulation Netlist (TX Gate Driver + AFE 11x)
+* Phase 4 verification: TC4420 + IRF840 (R1=10R, D7=1N5819, R20=10K) + MCP6002 (Gain=11x)
+
+.param VBAT_V=12.6
+.param V3V3_V=3.3
+
+* Power supplies
+V_BAT VBAT 0 {VBAT_V}
+V_3V3 V3V3A 0 {V3V3_V}
+
+* TX Gate Pulse from STM32 PA6 (200 Hz, 150 us pulse)
+V_PA6 TX_GATE_IN 0 PULSE(0 3.3 10u 20n 20n 150u 5000u)
+
+* Simplified TC4420 behavioral driver (0..12.6V, ~1.5A capability, ~40ns edge)
+B_TC4420 DRV_OUT 0 V=IF(V(TX_GATE_IN)>1.5, {VBAT_V}, 0) Rser=2.5
+R1 DRV_OUT TX_GATE_Q 10
+D7 TX_GATE_Q DRV_OUT D1N5819
+R20 TX_GATE_Q 0 10k
+
+* IRF840 MOSFET + Search Coil (380uH, 1.8R) + Damping + Snubber
+M1 SW TX_GATE_Q 0 0 IRF840
+L_COIL VBAT SW 380u Rser=1.8
+R11 SW 0 390
+C1 SW VBAT 4.7n
+D1 0 SW P6KE18A
+
+* AFE Input Attenuator & Clamp
+R10 SW SW_SENSE 100
+C13 SW_SENSE AFE_RAW 100n
+R_ATT AFE_RAW AFE_IN 10k
+D3 0 AFE_IN BAT85
+D4 AFE_IN V3V3A BAT85
+C14 AFE_IN 0 1n
+
+* VREF = 1.65V mid-rail bias
+R7 V3V3A VREF 10k
+R8 VREF 0 10k
+C15 VREF 0 100n
+R14 AFE_IN VREF 1Meg
+
+* MCP6002 First Stage (Non-inverting Gain = 1 + 100k/10k = 11x, BW ~91kHz)
+E_OPAMP AMP_OUT 0 VALUE={LIMIT(100000*(V(AFE_IN)-V(FB)), 0, {V3V3_V})}
+R5 FB VREF 10k
+R6 FB AMP_OUT 100k
+
+* Output RC + ADC Clamp
+R13 AMP_OUT SIG 1k
+C16 SIG 0 1n
+D5 0 SIG BAT85
+D6 SIG V3V3A BAT85
+
+* Models
+.model D1N5819 D(Is=3.5u Rs=0.05 N=1.05 BV=40)
+.model BAT85 D(Is=0.1u Rs=1.2 N=1.02 BV=30)
+.model P6KE18A D(Is=1p Rs=0.1 BV=18.0 IBV=1m)
+.model IRF840 NMOS(Vto=3.5 Kp=6.5 Rd=0.35 Rs=0.05 Cgs=1.2n Cgd=0.3n)
+
+.tran 0 600u 0 0.2u
+.backanno
+.end

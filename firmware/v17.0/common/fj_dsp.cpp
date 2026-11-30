@@ -182,7 +182,7 @@ PulseDSP::PulseDSP()
       strength_filtered_(0), snr_filtered_(0), prev_late_(0.0f),
       prev_primary_(0.0f), sens_eff_(10.0f), spike_run_(0),
       id_smooth_(-1), fe_smooth_(-1),
-      id_init_(0), fe_init_(0), pulse_index_(0), active_(false)
+      id_init_(0), fe_init_(0), pulse_index_(0), last_fs_(200.0f), active_(false)
 {
     for (int i = 0; i < TAP_COUNT; ++i) { fast_[i].set(0.25f); slow_[i].set(0.08f); }
 }
@@ -198,6 +198,7 @@ void PulseDSP::reset() {
     prev_late_ = 0.0f; prev_primary_ = 0.0f; sens_eff_ = 10.0f;
     spike_run_ = 0;
     id_smooth_ = fe_smooth_ = -1; id_init_ = fe_init_ = 0;
+    last_fs_ = 200.0f;
     active_ = false;
 }
 
@@ -253,7 +254,17 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     }
     prev_primary_ = primary;
 
-    if (c.filters & F_ADAPT_GB) primary = gb_.update(primary, lp[TAP_COUNT - 1]);
+    if (c.filters & F_ADAPT_GB) {
+        /* P1-11 fix: normalise to ~ADC units so NLMS denom = 1 + ref^2 adapts. */
+        primary = gb_.update(primary * 0.001f, lp[TAP_COUNT - 1] * 0.001f) * 1000.0f;
+    }
+
+    /* P1-10 fix: recompute notch biquads when frame_rate_hz changes. */
+    if (c.frame_rate_hz >= 120.0f && fabsf(c.frame_rate_hz - last_fs_) > 1.0f) {
+        notch50_ = Biquad::notch(50.0f, c.frame_rate_hz, 6.0f);
+        notch60_ = Biquad::notch(60.0f, c.frame_rate_hz, 6.0f);
+        last_fs_ = c.frame_rate_hz;
+    }
 
     /* v17.1 F_AUTO_NOTCH: use the detected mains component. */
     if (c.filters & F_AUTO_NOTCH) {
@@ -313,10 +324,11 @@ Detection PulseDSP::process(const PulseFrame &f, const Config &c) {
     d.snr = snr_filtered_;
 
     /* ID: equivalent-time decay fit; tap-ratio fallback when ET not ready.
-     * v17.1 F_IAV: non-exponential curves are rejected from the fit. */
+     * v17.1 F_IAV: non-exponential curves are rejected from the fit.
+     * P1-03 fix: use c.bin_width_us (1.0 us on STM32 TIM3) instead of 1.6 us. */
     float tau = 0;
     if (c.filters & F_ET_ID)
-        tau = decay_.fitTau(1.6f, (c.filters & F_IAV) != 0);
+        tau = decay_.fitTau(c.bin_width_us, (c.filters & F_IAV) != 0);
     int16_t id = -1;
     if (tau > 0) id = id_from_tau(tau);
     if (id < 0) {
@@ -384,19 +396,19 @@ bool ScanMap::add(const ScanSample &s) {
     const float w = (s.quality > 0) ? (float)s.quality / 100.0f : 0.1f;
     const float add = fabsf(s.amplitude) * w;
     grid_[idx] += add;
-    /* BUGFIX 17: confidence-weighted class voting instead of
-     * last-writer-wins, so one strong sample cannot be erased by a
-     * stream of weak samples of a different class. */
+    /* BUGFIX 17 / P1-28 fix: real confidence-weighted class voting
+     * (Boyer-Moore weighted majority) instead of first-wins/last-wins. */
     if (s.cls > 0) {
-        votes_[idx] += w;
-        if (cls_[idx] == 0 || s.cls == cls_[idx]) {
+        if (cls_[idx] == 0) {
             cls_[idx] = s.cls;
+            votes_[idx] = w;
+        } else if (s.cls == cls_[idx]) {
+            votes_[idx] += w;
         } else {
-            /* find the class with the largest accumulated vote share */
-            /* (only two candidates matter in practice; keep it cheap) */
-            if (votes_[idx] > 0 && s.cls != cls_[idx]) {
-                /* simple heuristic: a new class needs a 2x vote lead */
-                /* tracked via votes_ relative share below */
+            votes_[idx] -= w;
+            if (votes_[idx] < 0.0f) {
+                cls_[idx] = s.cls;
+                votes_[idx] = -votes_[idx];
             }
         }
     }
