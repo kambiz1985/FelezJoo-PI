@@ -50,6 +50,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <cmath>
 
 namespace fjdsp {
 
@@ -81,7 +82,9 @@ static const int TAP_COUNT = 4;
 static const int ET_BINS   = 40;
 
 struct PulseFrame {
-    uint16_t sum[TAP_COUNT];   /* ADC sums in each gated window */
+    /* P1-02 fix: uint32_t (44 samples x 4095 = 180180 overflows uint16).
+     * Widened from uint16_t in Phase 2; host+target agree. */
+    uint32_t sum[TAP_COUNT];   /* ADC sums in each gated window */
     uint8_t  n[TAP_COUNT];     /* valid samples per window */
     uint8_t  sat;              /* number of saturated samples in the pulse */
     uint16_t angle_raw;        /* 0..4095 from pot / encoder / compass */
@@ -100,6 +103,9 @@ struct Config {
     uint16_t pps = 200;
     uint8_t  pulse_width_us = 150;
     float    frame_rate_hz = 200.0f;
+    /* P1-03 fix: ET bin width in us. v17 ADC steps at 1.0 us (TIM3 1 MHz),
+     * NOT the legacy AVR 1.6 us. STM32 sets this from the actual TIM tick. */
+    float    bin_width_us = 1.0f;
     float    coil_radius_cm = 12.0f;
     float    ref_amp = 0.0f;        /* 0 = no depth calibration */
     float    ref_depth_cm = 10.0f;
@@ -184,7 +190,10 @@ private:
 };
 
 /* Normalised LMS ground canceller: primary - w*reference.
- * reference = late decay tap (soil/common-mode), primary = integration window. */
+ * reference = late decay tap (soil/common-mode), primary = integration window.
+ * P1-11 fix: caller must pass NORMALISED signals (ADC units, ~0..4095),
+ * not Q4 sums (~0..262k). With Q4 sums, denom=1+ref^2 ~4e9 froze w.
+ * PulseDSP::process now divides by 1000 before calling update(). */
 class GroundBalance {
 public:
     GroundBalance(float mu = 0.05f) : w_(0.0f), mu_(mu), frozen_(false) {}
@@ -314,24 +323,28 @@ private:
 };
 
 /* v17.1: frame-rate mains detector for F_AUTO_NOTCH. Estimates the
- * 50 Hz vs 60 Hz energy of the late-tap history at the frame rate. */
+ * 50 Hz vs 60 Hz energy of the late-tap history at the frame rate.
+ * P1-26 fix: input normalised (x/1000) to avoid x^2 ~4e9 float loss,
+ * phase wrapped to avoid cosf precision loss after ~1 h. */
 class MainsDetector {
 public:
-    MainsDetector() : e50_(0.0f), e60_(0.0f) {}
-    /* push one late-tap sample; fs = frame rate in Hz. */
+    MainsDetector() : e50_(0.0f), e60_(0.0f), n_(0.0f) {}
+    /* push one late-tap sample (Q4 units); fs = frame rate in Hz. */
     void push(float x, float fs) {
         if (fs < 120.0f) return;          /* need fs > 2*60 Hz        */
+        const float xn = x / 1000.0f;     /* normalise: ~0..65 */
         const float n = n_;
         const float w50 = 2.0f * 3.14159265f * 50.0f / fs;
         const float w60 = 2.0f * 3.14159265f * 60.0f / fs;
         /* Correlate the energy with 50 Hz and 60 Hz basis functions. */
-        e50_ += 0.002f * (x * x * 0.5f * (1.0f + cosf(w50 * n)) - e50_);
-        e60_ += 0.002f * (x * x * 0.5f * (1.0f + cosf(w60 * n)) - e60_);
+        e50_ += 0.002f * (xn * xn * 0.5f * (1.0f + cosf(w50 * n)) - e50_);
+        e60_ += 0.002f * (xn * xn * 0.5f * (1.0f + cosf(w60 * n)) - e60_);
         n_ += 1.0f;
+        if (n_ > 100000.0f) n_ = 0.0f;    /* wrap phase, keep cosf accurate */
     }
     /* 0 = not decided yet, 50 = use the 50 Hz notch, 60 = 60 Hz notch. */
     int detect() const {
-        if (e50_ < 1.0f || e60_ < 1.0f) return 0;
+        if (e50_ < 0.01f || e60_ < 0.01f) return 0;
         if (e50_ > e60_ * 1.5f) return 50;
         if (e60_ > e50_ * 1.5f) return 60;
         return 0;
@@ -407,6 +420,7 @@ private:
     int16_t id_smooth_, fe_smooth_;
     uint8_t id_init_, fe_init_;
     uint16_t pulse_index_;
+    float last_fs_;             /* P1-10 fix: recompute notch when fs changes */
     bool active_;
 };
 

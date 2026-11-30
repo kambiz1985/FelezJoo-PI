@@ -107,14 +107,17 @@ static void on_frame(uint8_t type, uint8_t, const uint8_t *data, uint8_t len, vo
         send_ack(c.cmd, ok);
     } else if (type == MSG_SETTINGS && len == SETTINGS_LEN) {
         const Settings s = unpack_settings(data);
-        cfg.sens = s.sens;
+        /* P1-04 fix: clamp all incoming settings to safe hardware bounds */
+        cfg.sens = (s.sens < 1) ? 1 : ((s.sens > 20) ? 20 : s.sens);
         cfg.target_mask = s.target_mask;
-        cfg.ground_level = s.ground;
+        cfg.ground_level = (s.ground > 10) ? 10 : s.ground;
         cfg.filters = s.filters;
-        cfg.iron_reject = s.iron_reject;
-        cfg.pps = s.frequency_hz ? s.frequency_hz : 200;
-        cfg.pulse_width_us = s.pulse_width_us;
-        cfg.integration_us = s.integral_us;
+        cfg.iron_reject = (s.iron_reject > 30) ? 30 : s.iron_reject;
+        uint16_t pps = s.frequency_hz ? s.frequency_hz : 200;
+        cfg.pps = (pps < 20) ? 20 : ((pps > 1000) ? 1000 : pps);
+        cfg.frame_rate_hz = (float)cfg.pps;
+        cfg.pulse_width_us = (s.pulse_width_us < 30) ? 30 : ((s.pulse_width_us > 250) ? 250 : s.pulse_width_us);
+        cfg.integration_us = (s.integral_us < 8) ? 8 : ((s.integral_us > 64) ? 64 : s.integral_us);
         cfg.coil_radius_cm = s.coil_cm ? s.coil_cm : 12;
         cfg.multi_freq  = (s.reserved[0] & SETTINGS_FLAG_MULTI_FREQ) ? 1 : 0;
         cfg.tracking    = (s.reserved[0] & SETTINGS_FLAG_FREEZE_GB) ? 0 : 1;
@@ -139,6 +142,7 @@ void setup() {
 }
 
 void loop() {
+    fj_iwdg_kick();
     while (Link.available()) decoder.push((uint8_t)Link.read(), on_frame, nullptr);
 
     FjFrame f;

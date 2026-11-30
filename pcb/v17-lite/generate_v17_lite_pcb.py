@@ -118,6 +118,8 @@ def build_components() -> list[Comp]:
         2.54, 52, 32, 90, span=2.54 * 3)
     add("R9", "10K", ["TX_GATE_IN", "GND"], 10.0, 66, 18)
     add("R1", "10R", ["DRV_OUT", "TX_GATE_Q"], 10.0, 66, 30)
+    add("D7", "1N5819", ["TX_GATE_Q", "DRV_OUT"], 7.62, 66, 42)
+    add("R20", "10K", ["TX_GATE_Q", "GND"], 10.0, 66, 52)
     add("Q1", "IRF840 TO220", ["TX_GATE_Q", "SW", "GND"], 2.54, 52, 52, 90)
     add("D1", "P6KE18A", ["GND", "SW"], 10.16, 40, 52)
     add("C1", "4n7/1kV", ["SW", "VBAT"], 10.16, 40, 40)
@@ -136,7 +138,7 @@ def build_components() -> list[Comp]:
     add("U2", "MCP6002 DIP8",
         ["AMP_OUT", "FB", "AFE_IN", "GND", "AMP_OUT", "SIG0", "SIG0", "+3V3_A"],
         2.54, 100, 74, 90, span=2.54 * 3)
-    add("R5", "1K", ["FB", "VREF"], 10.0, 100, 62)
+    add("R5", "10K", ["FB", "VREF"], 10.0, 100, 62)
     add("R6", "100K", ["FB", "AMP_OUT"], 10.0, 112, 62)
     add("R7", "10K", ["+3V3_A", "VREF"], 10.0, 100, 50)
     add("R8", "10K", ["VREF", "GND"], 10.0, 112, 50)

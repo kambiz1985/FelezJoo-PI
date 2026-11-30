@@ -1,0 +1,11 @@
+FelezJoo PI v17 Lite — design check (home toner transfer)
+============================================================
+components: 70
+nets: 35
+routes: 501
+wire jumpers planned: 86
+nets fully routed in copper: 35
+rules: track 0.80/1.00 mm, clearance 0.50 mm, pads 2.0 mm, drill 0.9 mm
+NOTE: single layer — every jumper hole is drilled 0.9 mm and a
+      bare wire is soldered across on the component side.
+NOTE: open the .kicad_pcb in KiCad and run DRC before etching.
