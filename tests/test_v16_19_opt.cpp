@@ -121,6 +121,7 @@ static void dsp_baseline_state(uint8_t ground) {
     s_id_n = 0;
     s_oob = 0; s_oob_ms = 0;
     s_noisy = 0; s_noisy_ms = 0;
+    s_lift_hold = 0; s_lift_fr = 0; s_lift_mv = 0; s_gb_fr = 255;     /* v16.20: steady state */
     for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] = (int32_t)512L << 12;
 }
 
@@ -527,6 +528,59 @@ static void test_demo_lock_stops_tx_and_audio(void) {
 }
 #endif /* POWER_LIMIT */
 
+
+/* v16.20: بالا بردن یکنواخت کویل نباید هدف تلقی شود و پس از آن هدف واقعی شناسایی شود */
+static void test_lift_window_uniform_step_is_not_target(void) {
+    dsp_baseline_state(4);
+    frame_t f;
+    dsp_t d;
+    det_t r;
+    int16_t rest[4] = { 0, 0, 0, 0 };
+    int16_t up[4]   = { 40, 40, 40, 40 };   /* حرکت یکنواخت: هر چهار تپ هم‌اندازه */
+    for (uint16_t t = 0; t < 60; t++) {      /* نشست اولیه */
+        make_frame(&f, rest); dsp_frame(&f, &d); detect_run(&d, &r);
+    }
+    CHECK(!s_active, "baseline: no target without a target");
+
+    uint8_t lift_seen = 0;
+    int act_frames = 0;
+    for (uint16_t t = 0; t < 30; t++) {
+        make_frame(&f, up); dsp_frame(&f, &d);
+        if (d.lift) lift_seen = 1;
+        detect_run(&d, &r);
+        if (s_active) act_frames++;
+    }
+    CHECK(lift_seen, "uniform coil lift must be recognised as a balance gesture");
+    CHECK(act_frames == 0, "uniform coil lift must NEVER raise a target alarm");
+
+    /* کویل به زمین برمی‌گردد: چند صد میلی‌ثانیه پنجره باز می‌ماند، بعد باید تمیز شود */
+    for (uint16_t t = 0; t < 20; t++) { make_frame(&f, rest); dsp_frame(&f, &d); detect_run(&d, &r); }
+    CHECK(!s_active, "returning the coil to the ground must not leave a latched target");
+
+    /* هدف واقعی بعد از حرکت کویل: پروفایل نزولی تپ‌ها. تا ۵ فریم صبر می‌کنیم تا
+       خط مبنای سریعِ پنجره بنشیند و آستانه از حالت حرکت پاک شود (طراحی v16.20). */
+    int16_t tgt[4] = { 34, 28, 20, 12 };
+    uint8_t hit = 0;
+    for (uint16_t t = 0; t < 40 && !hit; t++) {
+        make_frame(&f, tgt); dsp_frame(&f, &d); detect_run(&d, &r);
+        if (t >= 4 && s_active) hit = 1;
+    }
+    CHECK(hit, "a real target after a coil lift must still be detected");
+
+    /* هدف بزرگ و کند (مثل نقره/شمش طلا با tau=100us): افت >= 35% بین تپ اول و آخر دارد،
+       پس نباید به اشتباه به‌عنوان حرکت یکنواخت کویل حذف شود. */
+    for (uint16_t t = 0; t < 40; t++) { make_frame(&f, rest); dsp_frame(&f, &d); detect_run(&d, &r); }
+    int16_t slow_bar[4] = { 90, 77, 65, 56 };
+    uint8_t slow_hit = 0, slow_lift = 0;
+    for (uint16_t t = 0; t < 25; t++) {
+        make_frame(&f, slow_bar); dsp_frame(&f, &d); detect_run(&d, &r);
+        if (d.lift) slow_lift = 1;
+        if (s_active && r.cls == CLS_NONFE) slow_hit = 1;
+    }
+    CHECK(!slow_lift, "large slow-decaying metal bar (tau=100us) must NOT trigger coil lift");
+    CHECK(slow_hit, "large slow-decaying metal bar (tau=100us) must be detected as NONFE");
+}
+
 int main(void) {
     test_adc_init();
     test_timer2_isr_wraparound();
@@ -538,6 +592,9 @@ int main(void) {
     test_gold_audio_and_volume();
     test_lcd_bounds();
     test_resets_and_math();
+#if !POWER_LIMIT
+    test_lift_window_uniform_step_is_not_target();
+#endif
 #if POWER_LIMIT
     test_demo_fresh_install_and_100_boots();
     test_demo_100_hours();

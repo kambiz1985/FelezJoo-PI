@@ -1,5 +1,29 @@
 # Changelog
 
+## [v16.20] - 2026-12-04
+### Added
+- **پنجرهٔ بالانس کویل (Coil-Lift Window)** در `firmware/v16.19-Opt/`: حرکت یکنواخت کویل
+  (هر سه تپ اول هم‌علامت و هم‌اندازه، `LIFT_UNIF_Q8=24`) از امضای هدف (تپ اول ≥ ۲/۳ جمع)
+  تفکیک می‌شود؛ در طول حرکت `detect_run` هدف اعلام نمی‌کند و پس از بازگشت کویل، پنجره فقط با
+  نشستن سیگنال بسته می‌شود (سقف 2s، `LIFT_SETTLE_MS=700`).
+- **قفل سریع LMS** (`GB_TRACK_MS=400`, گام ۸ برابر) و خط مبنای سریع (`gs=3`) داخل پنجره.
+- **تست هاست `test_lift_window_uniform_step_is_not_target`**: بلند کردن یکنواخت هرگز آلارم
+  هدف نمی‌دهد، پنجره بسته می‌شود و هدف واقعی پس از آن شناسایی می‌شود (فول 46 تست).
+
+### Fixed
+- **سنس کاذب پس از بلند کردن کویل** (v16.19P): پلهٔ DC مشترک روی همهٔ تپ‌ها وارد `nf_learn`
+  می‌شد، آستانه باد می‌کرد و `s_active=1` با کلاس NON-FE/ID نامعتبر تا چند ثانیه باقی می‌ماند.
+- **`MainsDetector`** (v17 core): انرژی با کسینوس 50Hz همبسته می‌شد؛ `detect()` همیشه 0
+  برمی‌گرداند و Auto Notch هرگز فعال نمی‌شد. حالا I/Q همبستگی نشت‌دار (Goertzel) است.
+- **`classify()`** (v17 core): با `iron_reject = 0` فیلتر آهن کاملاً خاموش است
+  (هم‌رفتار با v16.19P) و کف ۲۰۰ فقط مانع فروپاشی دروازه در تنظیمات فعال است.
+- **`test_v17_1_fixes.cpp`**: آینهٔ گیت سخت‌افزار (`HwGatingMirror`) با منطق واقعی `hw.cpp`
+  (زیرپنجره‌های `integral/4`) هم‌تراز شد؛ کل `make test test-v17` که از قبل روی main
+  شکست می‌خورد اکنون پاس می‌شود (علت شکست CI: Host Unit Tests).
+
+### Changed
+- `FW_VERSION_STR` → `"v16.20"`، `EEPROM_VERSION` → 34 (سازگار با 31..33، تنظیمات حفظ می‌شود).
+
 ## [v17.2] - 2026-11-30
 ### Added
 - **STM32F411CEU6 DMA2 Circular Capture**: Replaced 1 MHz `ADC_IRQn` with `DMA2_Stream0` Channel 0 circular buffer (`hw.cpp`), lock-free double-buffered `FjFrame`, and `IWDG` 1 s hardware watchdog.

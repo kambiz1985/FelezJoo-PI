@@ -160,16 +160,26 @@ float depth_from_amplitude(float amplitude, float threshold,
 }
 
 int16_t iron_gate_level(uint8_t iron_reject) {
-    /* BUGFIX 11: hard floor of 200 — even iron_reject = 0 keeps a guard. */
+    /* v16.19P-compatible gate: 350 - 10*n, floored at 200 so that a noisy FE
+     * estimate can never drag the gate all the way to zero.  The floor is NOT
+     * an "always-on iron filter": iron_reject == 0 must still mean OFF, see
+     * classify() below (that is how the real v16.19P firmware behaves). */
     const int16_t g = (int16_t)(350 - 10 * (int)iron_reject);
     return (g < 200) ? 200 : g;
 }
 
 uint8_t classify(int16_t id10, int16_t fe, const Config &cfg) {
-    const int16_t gate = iron_gate_level(cfg.iron_reject);
-    /* BUGFIX 11: iron test first, ALWAYS, even when iron_reject == 0 the
-     * floor gate from iron_gate_level() still catches large iron. */
-    if (fe >= 0 && fe > gate) return 1;                        /* CLS_IRON */
+    /* BUGFIX 11: when the iron filter is enabled the iron test must run BEFORE
+     * the gold window, otherwise large iron lands in "gold" just because its
+     * ID number happens to fall in 150..600.  With iron_reject == 0 the user
+     * asked for "no iron rejection", so the gate is skipped entirely (same
+     * semantics as v16.19P: `if (cfg.iron_reject && fe >= 0 && fe > iron_gate())`).
+     * Before this fix the floor of 200 made iron_reject == 0 behave like
+     * iron_reject == 15, i.e. the OFF setting could never be selected. */
+    if (cfg.iron_reject != 0) {
+        const int16_t gate = iron_gate_level(cfg.iron_reject);
+        if (fe >= 0 && fe > gate) return 1;                     /* CLS_IRON */
+    }
     if (id10 >= 150 && id10 <= 600) return 3;                   /* gold window */
     if (id10 < 0) return 6;                                    /* unknown */
     return 2;                                                  /* non-ferrous */

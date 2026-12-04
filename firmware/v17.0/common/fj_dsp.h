@@ -328,30 +328,41 @@ private:
  * phase wrapped to avoid cosf precision loss after ~1 h. */
 class MainsDetector {
 public:
-    MainsDetector() : e50_(0.0f), e60_(0.0f), n_(0.0f) {}
-    /* push one late-tap sample (Q4 units); fs = frame rate in Hz. */
+    MainsDetector() : i50_(0.0f), q50_(0.0f), i60_(0.0f), q60_(0.0f), n_(0.0f) {}
+    /* push one late-tap sample; fs = frame rate in Hz.
+     * v17.1 BUGFIX 13: the previous version correlated the *energy* (x*x) with a
+     * 50/60 Hz cosine.  x*x of a 50 Hz tone oscillates at 100 Hz, i.e. it carries
+     * no 50 Hz component, so both accumulators saw the same DC term and the
+     * detector always returned 0 (auto-notch could never work).  A Goertzel-style
+     * I/Q correlation of the signal itself is the correct discriminator. */
     void push(float x, float fs) {
         if (fs < 120.0f) return;          /* need fs > 2*60 Hz        */
         const float xn = x / 1000.0f;     /* normalise: ~0..65 */
         const float n = n_;
         const float w50 = 2.0f * 3.14159265f * 50.0f / fs;
         const float w60 = 2.0f * 3.14159265f * 60.0f / fs;
-        /* Correlate the energy with 50 Hz and 60 Hz basis functions. */
-        e50_ += 0.002f * (xn * xn * 0.5f * (1.0f + cosf(w50 * n)) - e50_);
-        e60_ += 0.002f * (xn * xn * 0.5f * (1.0f + cosf(w60 * n)) - e60_);
+        const float c50 = cosf(w50 * n), s50 = sinf(w50 * n);
+        const float c60 = cosf(w60 * n), s60 = sinf(w60 * n);
+        /* leaky (IIR) correlation: matched tone keeps the phase, others average out */
+        i50_ += 0.05f * (xn * c50 - i50_);
+        q50_ += 0.05f * (xn * s50 - q50_);
+        i60_ += 0.05f * (xn * c60 - i60_);
+        q60_ += 0.05f * (xn * s60 - q60_);
         n_ += 1.0f;
         if (n_ > 100000.0f) n_ = 0.0f;    /* wrap phase, keep cosf accurate */
     }
     /* 0 = not decided yet, 50 = use the 50 Hz notch, 60 = 60 Hz notch. */
     int detect() const {
-        if (e50_ < 0.01f || e60_ < 0.01f) return 0;
-        if (e50_ > e60_ * 1.5f) return 50;
-        if (e60_ > e50_ * 1.5f) return 60;
+        const float p50 = i50_ * i50_ + q50_ * q50_;
+        const float p60 = i60_ * i60_ + q60_ * q60_;
+        if (p50 < 1e-6f && p60 < 1e-6f) return 0;
+        if (p50 > p60 * 1.5f) return 50;
+        if (p60 > p50 * 1.5f) return 60;
         return 0;
     }
-    void reset() { e50_ = 0; e60_ = 0; n_ = 0; }
+    void reset() { i50_ = q50_ = i60_ = q60_ = 0; n_ = 0; }
 private:
-    float e50_, e60_, n_;
+    float i50_, q50_, i60_, q60_, n_;
 };
 
 /* ID used by FelezJoo since v15.5: ID10 = 140*log2(tau_us*10) - 365.
