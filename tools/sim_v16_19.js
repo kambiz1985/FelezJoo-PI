@@ -85,8 +85,30 @@ const BSS_END = 0x4A5;   // .bss ends here in the v16.19 build (verified with av
 class SimError extends Error {}
 
 /* ------------------------------ Intel HEX ------------------------------- */
+/* NOTE: the ORIGINAL v16.19 image is 32864 B and overflows the ATmega328P's
+ * 32768 B flash by 96 B. Its tail holds the runtime-library routines
+ * (memcpy/memmove/memset/_exit at 0x7FF6+) AND the .data load image
+ * (__do_copy_data reads it from 0x803C). Truncating the image at 16384 words
+ * therefore (a) zeroes every initialized global and (b) turns any call to
+ * memset/memcpy/memmove into a pc wrap-around onto the vector table, whose
+ * unused slots `rjmp __bad_interrupt` -> `rjmp 0x0` -> full firmware restart.
+ * So: size progMem to the FULL image and warn about the real-hardware
+ * overflow instead of silently dropping bytes. */
+/* The ATmega328P's 32768 B flash holds .text + .data load image. The built
+ * v16.19 image is 32864 B — it OVERFLOWS flash by 96 B. avr8js loads the whole
+ * image into progMem, so the flash-tail routines (memcpy/memmove/memset at
+ * 0x7ff6/0x8008/0x802a) are reachable here even though real hardware cannot
+ * run this firmware. We still seed .data into SRAM (the harness bypasses
+ * __do_copy_data). The seed location MUST come from the ELF (.data LMA varies
+ * per build: 0x803c for v16.19, 0x7efe for v16.20) — gen_symbols.py records it
+ * as "data_section". The old hardcoded 0x3c silently seeded vector-table bytes
+ * instead of initialized globals; it is now only a last-resort fallback. */
+const DATA_SRC_FALLBACK = 0x3c;   // legacy guess; only used when symbols lack data_section
+const DATA_DST_FALLBACK = 0x100;  // .data VMA (data-space address)
+const DATA_LEN_FALLBACK = 0x24;   // .data size (36 B)
+
 function loadHex(file, progWords) {
-  const mem = new Uint16Array(progWords);
+  const recs = [];
   let ext = 0, records = 0, maxAddr = -1;
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (!line.startsWith(':')) continue;
@@ -99,20 +121,24 @@ function loadHex(file, progWords) {
     records++;
     if (type === 0x00) {
       const byteAddr = (ext << 16) + addr;
-      for (let i = 0; i < len; i++) {
-        const a = byteAddr + i;
-        if (a > maxAddr) maxAddr = a;
-        if (a >= progWords * 2) continue;
-        const w = a >> 1, sh = (a & 1) * 8;
-        mem[w] = (mem[w] & ~(0xff << sh)) | (data[i] << sh);
-      }
+      recs.push([byteAddr, data]);
+      if (byteAddr + len - 1 > maxAddr) maxAddr = byteAddr + len - 1;
     } else if (type === 0x04) {
       ext = (data[0] << 8) | data[1];
     } else if (type === 0x01) {
       break;
     }
   }
-  return { mem, records, maxByteAddr: maxAddr };
+  const words = Math.max(progWords, (maxAddr + 2) >> 1);   // ceil((maxAddr+1)/2)
+  const mem = new Uint16Array(words);
+  for (const [byteAddr, data] of recs) {
+    for (let i = 0; i < data.length; i++) {
+      const a = byteAddr + i;
+      const w = a >> 1, sh = (a & 1) * 8;
+      mem[w] = (mem[w] & ~(0xff << sh)) | (data[i] << sh);
+    }
+  }
+  return { mem, records, maxByteAddr: maxAddr, progWords: words };
 }
 
 /* --------------------------- The simulator ------------------------------ */
@@ -121,13 +147,41 @@ class FelezSim {
     this.map = JSON.parse(fs.readFileSync(opts.symbols, 'utf8'));
     const hex = loadHex(opts.hex, this.map.prog_words);
     this.hex = hex;
+    this.flashOverflowB = Math.max(0, hex.maxByteAddr + 1 - this.map.prog_words * 2);
+    if (this.flashOverflowB > 0) {
+      console.warn(`[sim] NOTE: firmware image is ${hex.maxByteAddr + 1} B — ${this.flashOverflowB} B beyond the ATmega328P's 32768 B flash.` +
+        ` progMem sized to the full image so the flash tail (memset/memcpy/memmove + .data load image) stays reachable.` +
+        ` On real hardware this firmware does NOT fit; see the bug report.`);
+    }
     const cpu = new CPU(hex.mem, this.map.sram_bytes);
     this.cpu = cpu;
+
+    /* ---- Seed .data (the harness bypasses __do_copy_data, so globals with
+     * initializers like s_isr_delay_us/s_frame_ms/s_integ_taps would stay 0
+     * and the sampling ISR would spin in its busy-wait forever). Location comes
+     * from the ELF via symbols "data_section" (gen_symbols.py). ---- */
+    const ds = this.map.data_section;
+    if (!ds || !ds.lma || !ds.size) {
+      console.warn('[sim] WARNING: symbols lack data_section — falling back to legacy .data guess (0x3c). Regenerate with gen_symbols.py for correct seeding.');
+    }
+    const DATA_SRC = ds && ds.lma ? ds.lma : DATA_SRC_FALLBACK;
+    const DATA_DST = ds && ds.vma ? ds.vma : DATA_DST_FALLBACK;
+    const DATA_LEN = ds && ds.size ? ds.size : DATA_LEN_FALLBACK;
+    this.dataSeed = { src: DATA_SRC, dst: DATA_DST, len: DATA_LEN, fromElf: !!(ds && ds.lma) };
+    if (DATA_DST + DATA_LEN > cpu.data.length) {
+      throw new SimError(`.data seed [${DATA_DST}, ${DATA_DST + DATA_LEN}) exceeds SRAM (${cpu.data.length} B)`);
+    }
+    for (let i = 0; i < DATA_LEN; i++) {
+      const byteAddr = DATA_SRC + i;
+      const w = byteAddr >> 1;
+      cpu.data[DATA_DST + i] = (hex.mem[w] >> ((byteAddr & 1) * 8)) & 0xff;
+    }
 
     /* ---- monitors ---- */
     this.wdtTimeouts = 0;      // watchdog system resets (must stay 0)
     this.wdrPets = 0;          // WDR instructions (health signal)
     this.breakHits = 0;
+    this.restartHits = 0;      // mid-run jumps to word 0 (firmware restarts — never legitimate)
     this.spMin = 0xffff;
     this.lcdOverflows = 0;     // >16 chars written on one LCD line (bug class l[17])
     this.audioEdges = 0;       // OC2A (PB3) transitions
@@ -239,6 +293,14 @@ class FelezSim {
     /* ---- EEPROM (write/erase timing shortened: firmware polls EEPE, timing is not under test) ---- */
     this.eepromBackend = new EEPROMMemoryBackend(1024);
     if (opts.eeprom) this.eepromBackend.memory.set(opts.eeprom);
+    /* Vendored avr8js 0.21.1 EEPROMMemoryBackend.writeMemory() does `mem &= value`
+     * (flash-style NOR write). Real ATmega EEPROM byte writes OVERWRITE the byte;
+     * AND-semantics corrupt stored settings whenever a bit must transition 0->1
+     * (e.g. volume/contrast changes, CRC rewrites). Patch the backend instance. */
+    {
+      const eb = this.eepromBackend;
+      eb.writeMemory = (addr, value) => { eb.memory[addr] = value & 0xff; };
+    }
     this.eeprom = new AVREEPROM(cpu, this.eepromBackend,
       Object.assign({}, eepromConfig, { writeCycles: 400, eraseCycles: 400 }));
   }
@@ -372,6 +434,15 @@ class FelezSim {
       if (cpu.progMem[cpu.pc] === BREAK) {
         this.breakHits++;
         if (this.breakHits > 3) throw new SimError(`BREAK opcode executed at pc=${cpu.pc}`);
+      }
+      /* Word 0 is only legitimate as the very first fetch (reset vector). A
+       * later arrival means the firmware restarted mid-run — via an unused
+       * interrupt vector (`__bad_interrupt` -> `rjmp 0`) or a pc wrap-around
+       * off the end of flash. Both are hard harness/firmware failures. */
+      if (this.instrCount > 8 && cpu.pc === 0) {
+        this.restartHits++;
+        throw new SimError(`firmware restarted mid-run (pc=0 at instr ${this.instrCount}, cycle ${cpu.cycles}` +
+          ` — unused interrupt vector hit or flash truncation)`);
       }
       avrInstruction(cpu);
       cpu.tick();
@@ -701,6 +772,7 @@ function main() {
       scenario: name, passed: checks.length - nFail, failed: nFail,
       wall_s: +(dt), instr_M: +(sim.instrCount / 1e6).toFixed(1),
       wdt_timeouts: sim.wdtTimeouts, wdr_pets: sim.wdrPets, break_hits: sim.breakHits,
+      restart_hits: sim.restartHits, flash_overflow_b: sim.flashOverflowB,
       sp_min: '0x' + sim.spMin.toString(16), lcd_overflows: sim.lcdOverflows,
       checks,
     });

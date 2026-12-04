@@ -1,8 +1,8 @@
 {
   "meta": {
-    "date": "2026-11-26",
+    "date": "2026-12-04",
     "simulator": "avr8js 0.21.1 (vendored, instruction-level ATmega328P CPU)",
-    "compiler": "avr-g++ (GCC) 7.3.0, -Os -flto -ffunction-sections -Wl,--gc-sections",
+    "compiler": "avr-g++ (GCC) 14.3.0, -Os -flto -mcall-prologues -mrelax -ffunction-sections -Wl,--gc-sections",
     "method": "Real HEX executed; static functions called via PC/register/stack injection; exact cpu.cycles measured.",
     "clock_hz": 20000000,
     "sizes_source": "size_summary.json (avr-size -B + Intel-HEX byte count)",
@@ -13,18 +13,18 @@
       "name": "baseline_v16.19",
       "kind": "baseline",
       "hex": "baseline_v16.19_Full.hex",
-      "hex_records": 2056,
-      "flash_bytes_used": 32864,
+      "hex_records": 2037,
+      "flash_bytes_used": 32558,
       "boot": {
         "instructions": 100000,
-        "cycles": 126016,
-        "unique_pcs": 130,
+        "cycles": 126000,
+        "unique_pcs": 107,
         "wdr": 1
       },
       "functions": {
         "settings_defaults": {
-          "cycles": 1984,
-          "instructions": 1535
+          "cycles": 1974,
+          "instructions": 1532
         },
         "dsp_reset": {
           "cycles": 470,
@@ -35,24 +35,24 @@
           "instructions": 22
         },
         "dsp_frame": {
-          "cycles": 15378,
-          "instructions": 12735
+          "cycles": 15256,
+          "instructions": 12713
         },
         "detect_run": {
-          "cycles": 1598,
-          "instructions": 1124
+          "cycles": 1612,
+          "instructions": 1131
         },
         "frame_get": {
           "cycles": 160,
-          "instructions": 111
+          "instructions": 107
         },
         "et_get_ex": {
-          "cycles": 1240,
-          "instructions": 865
+          "cycles": 1201,
+          "instructions": 826
         },
         "battery_poll": {
-          "cycles": 832,
-          "instructions": 702
+          "cycles": 813,
+          "instructions": 692
         }
       },
       "seqlock": {
@@ -66,19 +66,19 @@
         },
         "et_get_valid": {
           "ret": 1,
-          "cycles": 1240
+          "cycles": 1201
         },
         "et_get_odd": {
           "ret": 1,
-          "cycles": 1240
+          "cycles": 1201
         },
         "battery_valid": {
           "ret": 1,
-          "cycles": 877
+          "cycles": 858
         },
         "battery_odd": {
           "ret": 1,
-          "cycles": 877
+          "cycles": 858
         }
       },
       "ground": {
@@ -91,7 +91,7 @@
           0,
           0
         ],
-        "dsp_frame_cycles_last": 27221
+        "dsp_frame_cycles_last": 26893
       },
       "detect": {
         "gold": {
@@ -101,7 +101,7 @@
           "fe": 100,
           "thr": 9,
           "strength": 60,
-          "cycles_last": 2283
+          "cycles_last": 2298
         },
         "iron": {
           "label": "iron_like_viscous",
@@ -110,7 +110,7 @@
           "fe": 200,
           "thr": 9,
           "strength": 60,
-          "cycles_last": 2283
+          "cycles_last": 2298
         },
         "lowId": {
           "label": "low_id_non_gold",
@@ -119,7 +119,7 @@
           "fe": 100,
           "thr": 9,
           "strength": 60,
-          "cycles_last": 2283
+          "cycles_last": 2298
         },
         "noise": {
           "frames": 1000,
@@ -129,60 +129,60 @@
         },
         "min_detectable_amplitude_q2": 10
       },
-      "hex_flash_bytes": 32864,
+      "hex_flash_bytes": 32558,
       "avr_size": {
-        "text": 32828,
+        "text": 32522,
         "data": 36,
         "bss": 897,
-        "flash": 32864,
+        "flash": 32558,
         "static_ram": 933,
-        "hex_flash_bytes": 32864
+        "hex_flash_bytes": 32558
       }
     },
     {
       "name": "v16.19P_Full",
       "kind": "opt",
       "hex": "FelezJoo_v16.19P_Full.hex",
-      "hex_records": 2039,
-      "flash_bytes_used": 32598,
+      "hex_records": 2048,
+      "flash_bytes_used": 32732,
       "boot": {
         "instructions": 100000,
-        "cycles": 126006,
-        "unique_pcs": 130,
+        "cycles": 125994,
+        "unique_pcs": 107,
         "wdr": 1
       },
       "functions": {
         "settings_defaults": {
-          "cycles": 1984,
-          "instructions": 1535
+          "cycles": 1974,
+          "instructions": 1532
         },
         "dsp_reset": {
-          "cycles": 497,
-          "instructions": 310
+          "cycles": 506,
+          "instructions": 315
         },
         "detect_reset": {
           "cycles": 64,
           "instructions": 32
         },
         "dsp_frame": {
-          "cycles": 16245,
-          "instructions": 13390
+          "cycles": 15979,
+          "instructions": 13251
         },
         "detect_run": {
-          "cycles": 2637,
-          "instructions": 1961
+          "cycles": 2776,
+          "instructions": 2057
         },
         "frame_get": {
           "cycles": 165,
-          "instructions": 115
+          "instructions": 111
         },
         "et_get_ex": {
-          "cycles": 1243,
-          "instructions": 868
+          "cycles": 1244,
+          "instructions": 869
         },
         "battery_poll": {
-          "cycles": 838,
-          "instructions": 707
+          "cycles": 818,
+          "instructions": 696
         }
       },
       "seqlock": {
@@ -196,15 +196,15 @@
         },
         "et_get_valid": {
           "ret": 1,
-          "cycles": 1243
+          "cycles": 1244
         },
         "et_get_odd": {
           "ret": 0,
-          "cycles": 715
+          "cycles": 716
         },
         "battery_valid": {
           "ret": 1,
-          "cycles": 883
+          "cycles": 863
         },
         "battery_odd": {
           "ret": 0,
@@ -212,16 +212,16 @@
         }
       },
       "ground": {
-        "ground_only_strength_q2": 12,
-        "ground_plus_target_strength_q2": 32,
-        "target_to_ground_ratio": 1.667,
+        "ground_only_strength_q2": 2,
+        "ground_plus_target_strength_q2": 20,
+        "target_to_ground_ratio": 9,
         "learned_gb_k_q8": [
-          200,
-          200,
-          200,
-          200
+          249,
+          249,
+          249,
+          249
         ],
-        "dsp_frame_cycles_last": 28562
+        "dsp_frame_cycles_last": 15980
       },
       "detect": {
         "gold": {
@@ -231,7 +231,7 @@
           "fe": 100,
           "thr": 6,
           "strength": 60,
-          "cycles_last": 3342
+          "cycles_last": 3474
         },
         "iron": {
           "label": "iron_like_viscous",
@@ -240,7 +240,7 @@
           "fe": 258,
           "thr": 6,
           "strength": 60,
-          "cycles_last": 3299
+          "cycles_last": 3429
         },
         "lowId": {
           "label": "low_id_non_gold",
@@ -249,24 +249,24 @@
           "fe": 100,
           "thr": 6,
           "strength": 60,
-          "cycles_last": 3332
+          "cycles_last": 3464
         },
         "noise": {
           "frames": 1000,
-          "cls_non_none": 0,
-          "strength_over_threshold": 0,
-          "false_alarm_rate": 0
+          "cls_non_none": 34,
+          "strength_over_threshold": 125,
+          "false_alarm_rate": 0.034
         },
-        "min_detectable_amplitude_q2": 7
+        "min_detectable_amplitude_q2": 6
       },
-      "hex_flash_bytes": 32598,
+      "hex_flash_bytes": 32732,
       "avr_size": {
-        "text": 32560,
+        "text": 32694,
         "data": 38,
-        "bss": 882,
-        "flash": 32598,
-        "static_ram": 920,
-        "hex_flash_bytes": 32598
+        "bss": 886,
+        "flash": 32732,
+        "static_ram": 924,
+        "hex_flash_bytes": 32732
       }
     },
     {
@@ -274,45 +274,45 @@
       "kind": "opt",
       "hex": "FelezJoo_v16.19P_Demo100.hex",
       "hex_records": 1949,
-      "flash_bytes_used": 31156,
+      "flash_bytes_used": 31154,
       "boot": {
         "instructions": 100000,
-        "cycles": 125947,
-        "unique_pcs": 130,
+        "cycles": 125935,
+        "unique_pcs": 107,
         "wdr": 1
       },
       "functions": {
         "settings_defaults": {
-          "cycles": 1984,
-          "instructions": 1535
+          "cycles": 1974,
+          "instructions": 1532
         },
         "dsp_reset": {
-          "cycles": 497,
-          "instructions": 310
+          "cycles": 506,
+          "instructions": 315
         },
         "detect_reset": {
           "cycles": 64,
           "instructions": 32
         },
         "dsp_frame": {
-          "cycles": 16245,
-          "instructions": 13390
+          "cycles": 15979,
+          "instructions": 13251
         },
         "detect_run": {
-          "cycles": 2637,
-          "instructions": 1961
+          "cycles": 2776,
+          "instructions": 2057
         },
         "frame_get": {
           "cycles": 165,
-          "instructions": 115
+          "instructions": 111
         },
         "et_get_ex": {
-          "cycles": 1243,
-          "instructions": 868
+          "cycles": 1244,
+          "instructions": 869
         },
         "battery_poll": {
-          "cycles": 838,
-          "instructions": 707
+          "cycles": 818,
+          "instructions": 696
         }
       },
       "seqlock": {
@@ -326,15 +326,15 @@
         },
         "et_get_valid": {
           "ret": 1,
-          "cycles": 1243
+          "cycles": 1244
         },
         "et_get_odd": {
           "ret": 0,
-          "cycles": 715
+          "cycles": 716
         },
         "battery_valid": {
           "ret": 1,
-          "cycles": 883
+          "cycles": 863
         },
         "battery_odd": {
           "ret": 0,
@@ -342,16 +342,16 @@
         }
       },
       "ground": {
-        "ground_only_strength_q2": 12,
-        "ground_plus_target_strength_q2": 32,
-        "target_to_ground_ratio": 1.667,
+        "ground_only_strength_q2": 2,
+        "ground_plus_target_strength_q2": 20,
+        "target_to_ground_ratio": 9,
         "learned_gb_k_q8": [
-          200,
-          200,
-          200,
-          200
+          249,
+          249,
+          249,
+          249
         ],
-        "dsp_frame_cycles_last": 28562
+        "dsp_frame_cycles_last": 15980
       },
       "detect": {
         "gold": {
@@ -361,7 +361,7 @@
           "fe": 100,
           "thr": 6,
           "strength": 60,
-          "cycles_last": 3342
+          "cycles_last": 3474
         },
         "iron": {
           "label": "iron_like_viscous",
@@ -370,7 +370,7 @@
           "fe": 258,
           "thr": 6,
           "strength": 60,
-          "cycles_last": 3299
+          "cycles_last": 3429
         },
         "lowId": {
           "label": "low_id_non_gold",
@@ -379,24 +379,24 @@
           "fe": 100,
           "thr": 6,
           "strength": 60,
-          "cycles_last": 3332
+          "cycles_last": 3464
         },
         "noise": {
           "frames": 1000,
-          "cls_non_none": 0,
-          "strength_over_threshold": 0,
-          "false_alarm_rate": 0
+          "cls_non_none": 34,
+          "strength_over_threshold": 125,
+          "false_alarm_rate": 0.034
         },
-        "min_detectable_amplitude_q2": 7
+        "min_detectable_amplitude_q2": 6
       },
-      "hex_flash_bytes": 31156,
+      "hex_flash_bytes": 31154,
       "avr_size": {
-        "text": 31142,
+        "text": 31140,
         "data": 14,
-        "bss": 889,
-        "flash": 31156,
-        "static_ram": 903,
-        "hex_flash_bytes": 31156
+        "bss": 893,
+        "flash": 31154,
+        "static_ram": 907,
+        "hex_flash_bytes": 31154
       }
     }
   ]

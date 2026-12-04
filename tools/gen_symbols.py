@@ -10,6 +10,7 @@ so addresses match CPU.data[] (registers 0..0xFF, SRAM 0x100..0x8FF).
 import json, os, re, subprocess, sys
 
 NM = os.environ.get('AVR_NM', 'avr-nm')
+OBJDUMP = os.environ.get('AVR_OBJDUMP', 'avr-objdump')
 
 # demangled names -> stable key
 WANTED = {
@@ -111,6 +112,11 @@ WANTED = {
     's_det_conf': 's_det_conf',
     's_id_n': 's_id_n',
     's_id_hist': 's_id_hist',
+    # v16.20 coil-lift balance window globals (absent in baseline)
+    's_lift_hold': 's_lift_hold',
+    's_lift_fr': 's_lift_fr',
+    's_lift_mv': 's_lift_mv',
+    's_gb_fr': 's_gb_fr',
 }
 
 # AVR-GCC 7.3 / LTO demangler sometimes prints different signatures.
@@ -194,6 +200,27 @@ def main():
             'lp2': None,
         }
 
+    # .data load-image location: the simulator seeds SRAM directly (it bypasses
+    # __do_copy_data), so it needs the real LMA/VMA/size of .data from the ELF.
+    # Hardcoding one build's LMA silently seeds wrong globals for every other
+    # build (e.g. vector-table bytes instead of initialized data).
+    data_sec = None
+    try:
+        hdr = subprocess.check_output([OBJDUMP, '-h', elf], text=True)
+        for line in hdr.splitlines():
+            parts = line.split()
+            if len(parts) >= 6 and parts[1] == '.data':
+                data_sec = {
+                    'size': int(parts[2], 16),
+                    'vma': int(parts[3], 16) & 0xFFFF,   # strip 0x800000 Harvard flag -> data-space address
+                    'lma': int(parts[4], 16),
+                }
+                break
+    except (subprocess.CalledProcessError, FileNotFoundError, OSError) as exc:
+        print('WARNING: could not read .data section header: %s' % exc, file=sys.stderr)
+    if data_sec is None:
+        print('WARNING: .data section not found in %s' % elf, file=sys.stderr)
+
     result = {
         'elf': os.path.basename(elf),
         'kind': kind,
@@ -201,12 +228,13 @@ def main():
         'flash_bytes': 32768,
         'sram_bytes': 2048,
         'register_space': 0x100,
+        'data_section': data_sec,
         'scratch': {
             'frame': 0x0600, 'dsp': 0x0620, 'det': 0x0640, 'etbuf': 0x0660,
             'stack': 0x08FF, 'sentinel': 0x3FF0,
         },
         'sizes': {
-            'frame_t': 14, 'dsp_t': 18, 'det_t': 17, 'settings_t': 131,
+            'frame_t': 14, 'dsp_t': 19 if kind == 'opt' else 18, 'det_t': 17, 'settings_t': 131,
             'model_t': 21, 'demo_rec_t': 16,
         },
         'cfg_offsets': {

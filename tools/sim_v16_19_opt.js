@@ -217,9 +217,13 @@ function applyCommonGlobals(cpu, map, opts = {}) {
   w8(cpu, g(map, 's_bat_seen'), 0);
   w8(cpu, g(map, 's_bat_seq'), 2);
   w16(cpu, g(map, 's_bat_pub'), 512);
-  // optimized-only confirmation / ID median state
+  // optimized-only confirmation / ID median / v16.20 lift-window steady state
   w8(cpu, g(map, 's_det_conf'), 0);
   w8(cpu, g(map, 's_id_n'), 0);
+  w8(cpu, g(map, 's_lift_hold'), 0);
+  w8(cpu, g(map, 's_lift_fr'), 0);
+  w8(cpu, g(map, 's_lift_mv'), 0);
+  w8(cpu, g(map, 's_gb_fr'), 255);
   if (g(map, 's_id_hist') != null) for (let i = 0; i < 3; i++) s16(cpu, g(map, 's_id_hist') + i * 2, 0);
   if (g(map, 's_base_ref') != null) for (let i = 0; i < 4; i++) s32(cpu, g(map, 's_base_ref') + i * 4, base << 12);
 }
@@ -252,6 +256,7 @@ function writeDsp(cpu, map, A, id10 = 350, fe = 100) {
   s32(cpu, d + 10, A * 4);
   s16(cpu, d + 14, id10);
   s16(cpu, d + 16, fe);
+  if (map.kind === 'opt') w8(cpu, d + 18, 0);   // lift (v16.20)
 }
 
 function writeNoiseDsp(cpu, map, noise, sign) {
@@ -263,6 +268,7 @@ function writeNoiseDsp(cpu, map, noise, sign) {
   s32(cpu, d + 10, noise * 4 * sign);
   s16(cpu, d + 14, -1);
   s16(cpu, d + 16, -1);
+  if (map.kind === 'opt') w8(cpu, d + 18, 0);   // lift (v16.20)
 }
 
 function readDspStrength(cpu, map) { return s32r(cpu, map.scratch.dsp + 2); }
@@ -453,14 +459,23 @@ function runBuild(spec) {
   };
 }
 
+function detectCompiler() {
+  try {
+    const elf = fs.readFileSync(path.join(OUT, 'FelezJoo_v16.19P_Full.elf')).toString('latin1');
+    const m = elf.match(/GCC:\s*\([^)]*\)\s*([0-9]+\.[0-9]+(?:\.[0-9]+)?)/);
+    if (m) return `avr-g++ (GCC) ${m[1]}, -Os -flto -mcall-prologues -mrelax -ffunction-sections -Wl,--gc-sections`;
+  } catch (_) {}
+  return 'avr-g++, -Os -flto -mcall-prologues -mrelax -ffunction-sections -Wl,--gc-sections';
+}
+
 function main() {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'vendor/avr8js/package.json'), 'utf8'));
   const sizeInfo = JSON.parse(fs.readFileSync(path.join(OUT, 'size_summary.json'), 'utf8'));
   const results = {
     meta: {
-      date: '2026-11-26',
+      date: new Date().toISOString().slice(0, 10),
       simulator: `avr8js ${pkg.version} (vendored, instruction-level ATmega328P CPU)`,
-      compiler: 'avr-g++ (GCC) 7.3.0, -Os -flto -ffunction-sections -Wl,--gc-sections',
+      compiler: detectCompiler(),
       method: 'Real HEX executed; static functions called via PC/register/stack injection; exact cpu.cycles measured.',
       clock_hz: 20000000,
       sizes_source: 'size_summary.json (avr-size -B + Intel-HEX byte count)',

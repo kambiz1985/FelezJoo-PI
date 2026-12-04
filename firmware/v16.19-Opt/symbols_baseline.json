@@ -5,6 +5,11 @@
   "flash_bytes": 32768,
   "sram_bytes": 2048,
   "register_space": 256,
+  "data_section": {
+    "size": 36,
+    "vma": 256,
+    "lma": 32522
+  },
   "scratch": {
     "frame": 1536,
     "dsp": 1568,
@@ -73,90 +78,130 @@
     "raw": null
   },
   "globals": {
-    "s_ds": 792,
-    "cfg": 1058,
-    "s_pub": 384,
-    "s_seen_seq": 398,
-    "s_pub_seq": 399,
-    "s_et_pub": 408,
-    "s_et_seen": 488,
-    "s_et_seq": 489,
-    "s_et_skip": 407,
-    "s_et_peak": 755,
+    "s_ds": 746,
+    "cfg": 855,
+    "s_pub": 999,
+    "s_seen_seq": 989,
+    "s_pub_seq": 997,
+    "s_et_pub": 1013,
+    "s_et_seen": 695,
+    "s_et_seq": 998,
+    "s_et_skip": 694,
+    "s_et_peak": 366,
     "s_et_id_raw": 258,
-    "s_et_visc16": 256,
-    "s_bat_pub": 400,
-    "s_bat_seen": 402,
-    "s_bat_seq": 403,
-    "s_learn": 705,
-    "s_frame_ms": 264,
-    "s_pinpoint": 723,
-    "s_pol": 759,
-    "s_active": 760,
-    "s_nf_hold": 653,
-    "s_nf_cont": 667,
-    "s_fe_init": 666,
-    "s_tid_init": 665,
-    "s_cls_stable": 690,
-    "s_cls_cand": 664,
-    "s_cand_cnt": 663,
-    "s_negc": 692,
-    "s_negst": 691,
-    "s_mt_ms": 669,
-    "s_act_ms": 671,
-    "s_raw_iron": 704,
-    "s_blk_st": 763,
-    "s_blk_n": 762,
-    "s_gt_frz": 767,
-    "s_gt_hc": 406,
-    "s_oob": 775,
-    "s_oob_ms": 773,
-    "s_noisy": 772,
-    "s_noisy_ms": 770,
-    "s_base_ref": 776,
+    "s_et_visc16": 260,
+    "s_bat_pub": 991,
+    "s_bat_seen": 988,
+    "s_bat_seq": 990,
+    "s_learn": 728,
+    "s_frame_ms": 263,
+    "s_pinpoint": 706,
+    "s_pol": 360,
+    "s_active": 725,
+    "s_nf_hold": 719,
+    "s_nf_cont": 717,
+    "s_fe_init": 716,
+    "s_tid_init": 715,
+    "s_cls_stable": 709,
+    "s_cls_cand": 708,
+    "s_cand_cnt": 707,
+    "s_negc": 727,
+    "s_negst": 726,
+    "s_mt_ms": 721,
+    "s_act_ms": 723,
+    "s_raw_iron": 714,
+    "s_blk_st": 361,
+    "s_blk_n": 365,
+    "s_gt_frz": 696,
+    "s_gt_hc": 710,
+    "s_oob": 313,
+    "s_oob_ms": 294,
+    "s_noisy": 312,
+    "s_noisy_ms": 292,
+    "s_base_ref": 296,
+    "s_coil_err": 347,
+    "s_auto_delay": 265,
+    "s_isr_delay_us": 266,
+    "s_bat_mv": 986,
+    "s_audio_freq": 1178,
+    "s_volume": 267,
+    "s_cls_shown": 345,
+    "s_disc_hold": 343,
+    "s_disc_pk": 339,
+    "s_pp_peak": 315,
+    "s_a_mode": 1176,
+    "s_a_cs": 1175,
+    "s_a_hi": 1182,
+    "s_a_lo": 1180,
+    "s_a_per": 1181,
+    "s_et_stage": 1093,
+    "s_et_ph": 1174,
+    "s_et_base_n": 693,
+    "s_et_pass": 532,
+    "s_et_wsum": 370,
+    "s_acc_sat": 1173,
+    "s_bat_div": 996,
+    "s_bat_cnt": 993,
+    "s_bat_acc": 994,
+    "s_cn": 336,
+    "s_cf": 337,
+    "s_ns_hits": 350,
+    "s_menu_sel": 348,
+    "s_dirty": 854,
+    "s_idle_ms": 852,
+    "s_settings_reset": 346,
+    "s_key_hold": 1183,
+    "s_key_last": 1185,
+    "s_cg_stair": 1186,
+    "s_g7": 1187,
+    "s_integ_taps": 262,
     "s_bump": null,
     "s_bp_prev": null,
     "s_bp_noise": null,
     "s_det_conf": null,
     "s_id_n": null,
-    "s_id_hist": null
+    "s_id_hist": null,
+    "s_lift_hold": null,
+    "s_lift_fr": null,
+    "s_lift_mv": null,
+    "s_gb_fr": null
   },
   "functions": {
     "dsp_frame": {
-      "byte": 11624,
-      "pc": 5812
+      "byte": 3912,
+      "pc": 1956
     },
     "detect_run": {
-      "byte": 5000,
-      "pc": 2500
+      "byte": 8198,
+      "pc": 4099
     },
     "frame_get": {
-      "byte": 3942,
-      "pc": 1971
+      "byte": 2388,
+      "pc": 1194
     },
     "et_get_ex": {
-      "byte": 2018,
-      "pc": 1009
+      "byte": 5624,
+      "pc": 2812
     },
     "battery_poll": {
-      "byte": 3756,
-      "pc": 1878
+      "byte": 2496,
+      "pc": 1248
     },
     "settings_defaults": {
-      "byte": 14584,
-      "pc": 7292
+      "byte": 14230,
+      "pc": 7115
     },
     "dsp_reset": {
-      "byte": 14410,
-      "pc": 7205
+      "byte": 14320,
+      "pc": 7160
     },
     "detect_reset": {
-      "byte": 2668,
-      "pc": 1334
+      "byte": 3826,
+      "pc": 1913
     },
     "main": {
-      "byte": 24628,
-      "pc": 12314
+      "byte": 25120,
+      "pc": 12560
     }
   }
 }
