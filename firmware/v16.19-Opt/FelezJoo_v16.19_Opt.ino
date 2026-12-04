@@ -358,9 +358,10 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 /* v16.20 (2026-12): پنجرهٔ «بلند کردن کویل» برای تشخیص جدا شدن کویل از زمین.
    در حرکت رو به بالا سیگنال نزولی است و تقریباً یکسان روی همهٔ تپ‌ها؛ هدف/طلا
    امضای «تپ اول ± بزرگی، تپ‌های دیررس ~0» دارد. مقدار = 1/8 پنجرهٔ Integ.W. */
-#define LIFT_SETTLE_MS    400           /* پس از پایان حرکت کویل، پنجره باز می‌ماند تا سیگنال بنشیند */
+#define LIFT_SETTLE_FR    12            /* ~240..400ms پس از پایان حرکت کویل تا سیگنال بنشیند */
+#define LIFT_MAX_FR       80            /* سقف ~1.6..2s پنجرهٔ بالانس */
 #define LIFT_SETTLE_SH    3             /* شیفت جمع‌آوری سریع آستانه پس از بازگشت */
-#define GB_TRACK_MS       400           /* پیش از این، پنجرهٔ بالانس فقط «قفل سریع» می‌کند */
+#define GB_TRACK_FR       12            /* ~240..400ms قفل سریع LMS */
 
 #define ZERO_FRAMES       32
 #define LEARN_FRAMES      25
@@ -557,10 +558,10 @@ static uint8_t  s_blk_n;
 
 /* DSP state */
 static uint8_t  s_integ_taps = 2;
-static uint16_t s_lift_ms;            /* زمان ماندن در «بالا بردن کویل» */
+static uint8_t  s_lift_fr;            /* شمارندهٔ فریم در «بالا بردن کویل» */
 static uint8_t  s_lift_hold;          /* 1 = پنجرهٔ بالانس باز است */
 static uint8_t  s_lift_mv;            /* 1 = همین فریم حرکت یکنواخت کویل دیده شد */
-static uint16_t s_gb_ms;              /* زمان سپری‌شده از شروع بالانس (قفل سریع LMS) */
+static uint8_t  s_gb_fr;              /* شمارندهٔ فریم قفل سریع LMS */
 static uint8_t  s_volume = 10;
 typedef struct {
     int32_t base[TAP_COUNT];         /* Q2 << 12 */
@@ -615,8 +616,8 @@ static uint8_t  s_t8lev;
 static uint16_t s_vco_f;
 
 static const uint8_t k_ground_shift[11] PROGMEM = { 0, 11, 10, 10, 9, 9, 8, 8, 7, 6, 5 };
-static const uint8_t k_speed_lp[10]     PROGMEM = { 3, 3, 2, 2, 2, 1, 1, 1, 0, 0 };
-static const uint8_t k_speed_stable[10] PROGMEM = { 5, 5, 4, 4, 3, 3, 2, 2, 1, 1 };
+static const uint8_t k_speed_lp[10]     PROGMEM = { 2, 2, 2, 1, 1, 1, 0, 0, 0, 0 };
+static const uint8_t k_speed_stable[10] PROGMEM = { 3, 3, 2, 2, 2, 1, 1, 1, 1, 1 };
 
 /* ---------------------------- Helpers ------------------------------- */
 static void wdt_delay_ms(uint16_t ms) {
@@ -1344,7 +1345,7 @@ static void dsp_reset(void) {
     s_learn = LEARN_FRAMES;
     /* v16.20: پس از هر Balance/منو پنجرهٔ بالانس برای ادامه (نه شروع) باز می‌ماند و
        قفل سریع LMS فعال می‌شود تا کویلِ کمی بلندشده هدف تلقی نشود. */
-    s_lift_ms = 0; s_gb_ms = 0; s_lift_mv = 0;
+    s_lift_fr = 0; s_gb_fr = 0; s_lift_mv = 0;
     s_lift_hold = 1;
 }
 
@@ -1397,7 +1398,7 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         s_raw[i] += (((int32_t)m * 16) - s_raw[i]) >> sh;   /* Q6 (ضرب بهجای شیفت علامتدار) */
     }
     if (++s_hist_pos >= 3) s_hist_pos = 0;
-    if (s_gb_ms < 60000U) s_gb_ms += s_frame_ms;      /* v16.20: پنجرهٔ قفل سریع LMS */
+    if (s_gb_fr < 255) s_gb_fr++;                      /* v16.20: پنجرهٔ قفل سریع LMS */
 
     /* ---- بالانس خاک تطبیقی LMS (بدون ضرب/تقسیم 64 بیتی) ----
        مرجع = تپ دیررس؛ مؤلفهٔ مشترک خاک/هام از تپهای اولیه کم میشود،
@@ -1416,7 +1417,7 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
             int16_t k = s_ds.gb_k[i];
             /* v16.20: در 400ms اول پس از Balance، LMS با گام 8 برابر قفل می‌شود تا
                اختلاف کوچک باقی‌ماندهٔ زمین در چند فریم حذف شود (لبهٔ کند نزدیک/بالا بردن کویل). */
-            uint8_t step = (s_gb_ms < GB_TRACK_MS) ? (uint8_t)(GB_LMS_STEP << 3) : (uint8_t)GB_LMS_STEP;
+            uint8_t step = (s_gb_fr < GB_TRACK_FR) ? (uint8_t)(GB_LMS_STEP << 3) : (uint8_t)GB_LMS_STEP;
             if (corr > GB_LMS_DEAD) { k = (int16_t)(k + step); if (k > GB_K_MAX_Q8) k = GB_K_MAX_Q8; }
             else if (corr < -GB_LMS_DEAD) { k = (int16_t)(k - step); if (k < 0) k = 0; }
             s_ds.gb_k[i] = k;
@@ -1434,11 +1435,11 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         int32_t l0 = abs32(s_lp[0]);
         lift = (l0 > 8 && abs32(s_lp[0] - s_lp[3]) * 5 <= l0);
         if (lift) {
-            s_lift_hold = 1; s_lift_ms = 0; s_gb_ms = 0; s_lift_mv = 1;
+            s_lift_hold = 1; s_lift_fr = 0; s_gb_fr = 0; s_lift_mv = 1;
         } else if (s_lift_hold) {
-            if (s_lift_ms < 2000U) s_lift_ms = (uint16_t)(s_lift_ms + s_frame_ms);
-            if (s_lift_ms >= LIFT_SETTLE_MS && (l0 < 16 || s_lift_ms >= 2000U))
-                s_lift_hold = s_lift_ms = s_lift_mv = 0;
+            if (s_lift_fr < LIFT_MAX_FR) s_lift_fr++;
+            if (s_lift_fr >= LIFT_SETTLE_FR && (l0 < 16 || s_lift_fr >= LIFT_MAX_FR))
+                s_lift_hold = s_lift_fr = s_lift_mv = 0;
         }
         o->lift = lift;
     } else {
@@ -1511,7 +1512,7 @@ static void nf_learn(int32_t s0, int32_t thr) {
     s_nf_dl[s_nf_di] = (int16_t)s0;
     s_nf_di = (uint8_t)((s_nf_di + 1) & (NF_DLY - 1));
     if (s_lift_hold) {
-        if (s_lift_mv || !s_lift_ms) {
+        if (s_lift_mv || !s_lift_fr) {
             s_nf_hold = (uint16_t)((NF_HOLD_MS + s_frame_ms - 1) / s_frame_ms) + NF_DLY;
             if (s_nf_cont < 60000U) s_nf_cont += s_frame_ms;
             return;
@@ -1825,7 +1826,7 @@ static void detect_run(const dsp_t *d, det_t *r) {
     r->thr = thr;
     /* v16.20: حرکت یکنواخت کویل هدف نیست. داخل پنجرهٔ بالانس سیگنال حرکت تعقیب می‌شود و
        «هدف» اعلام نمی‌شود؛ پس از پایان پنجره آشکارساز از صفر شروع می‌کند. */
-    if (d->lift || (s_lift_hold && s_lift_ms)) {
+    if (d->lift || (s_lift_hold && s_lift_fr)) {
         detect_reset();               /* هدف و کلاس/ID پاک؛ حرکت کویل آلارم نمی‌دهد */
         if (!s_pinpoint) nf_learn(d->st0, thr);
         ground_track(0, thr);

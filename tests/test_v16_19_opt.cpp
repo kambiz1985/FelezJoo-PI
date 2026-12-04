@@ -121,7 +121,7 @@ static void dsp_baseline_state(uint8_t ground) {
     s_id_n = 0;
     s_oob = 0; s_oob_ms = 0;
     s_noisy = 0; s_noisy_ms = 0;
-    s_lift_hold = 0; s_lift_ms = 0; s_lift_mv = 0; s_gb_ms = 60000;   /* v16.20: steady state */
+    s_lift_hold = 0; s_lift_fr = 0; s_lift_mv = 0; s_gb_fr = 255;     /* v16.20: steady state */
     for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] = (int32_t)512L << 12;
 }
 
