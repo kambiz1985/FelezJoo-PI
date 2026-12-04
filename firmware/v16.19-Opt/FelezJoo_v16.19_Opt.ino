@@ -1403,7 +1403,7 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
        مرجع = تپ دیررس؛ مؤلفهٔ مشترک خاک/هام از تپهای اولیه کم میشود،
        هدف سریع چون فقط در تپهای اولی هست باقی میماند. ضرایب فقط زمانی
        یاد گرفته میشوند که هدفی در کار نباشد. */
-    int32_t ref4 = (int32_t)(s_raw[TAP_COUNT - 1] >> 1);   /* v16.20: Q5 برای بازهٔ بزرگ‌تر حرکت کویل */
+    int16_t ref4 = (int16_t)(s_raw[TAP_COUNT - 1] >> 2);   /* Q4 (±2048 ADC > 10-bit) */
     int32_t learn_gate = threshold_now();
     /* v16.20: داخل پنجرهٔ بالانس، LMS مجاز است (هدف اعلام نمی‌شود) تا مؤلفهٔ مشترک
        حرکت کویل با ضریب تپ‌ها حذف شود؛ پس از بازگشت کویل نیز همین ضرایب برمی‌گردند. */
@@ -1411,7 +1411,7 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         abs32((int32_t)ref4) > 8 &&
         (abs32(s_raw[0] + s_raw[1]) >> 4) <= (learn_gate << 3)) {
         for (uint8_t i = 0; i < TAP_COUNT; i++) {
-            int16_t e = (int16_t)((s_raw[i] >> 2) - (((int32_t)s_ds.gb_k[i] * ref4) >> 9));
+            int16_t e = (int16_t)((s_raw[i] >> 2) - (((int32_t)s_ds.gb_k[i] * ref4) >> 8));
             int32_t corr = (int32_t)e * ref4;
             int16_t k = s_ds.gb_k[i];
             /* v16.20: در 400ms اول پس از Balance، LMS با گام 8 برابر قفل می‌شود تا
@@ -1423,15 +1423,16 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         }
     }
     for (uint8_t i = 0; i < TAP_COUNT; i++)
-        s_lp[i] = s_raw[i] - (((int32_t)s_ds.gb_k[i] * ref4) >> 7);
+        s_lp[i] = s_raw[i] - (((int32_t)s_ds.gb_k[i] * ref4) >> 6);
 
     /* ---- v16.20: پنجرهٔ «بالا بردن کویل» ----
-       حرکت کویل پلهٔ یکنواخت روی همهٔ تپ‌ها می‌گذارد؛ پس تپ دیررس هم به اندازهٔ تپ اول
-       تکان می‌خورد. در هدف واقعی تپ دیررس کوچک است. (دو abs و یک مقایسه) */
+       حرکت کویل پلهٔ یکنواخت (تخت) روی همهٔ تپ‌ها می‌گذارد (|t0 - t3| <= 20% |t0|).
+       فلزات بزرگ/کند مثل نقره و شمش طلا (tau=80..100us) همچنان افت >= 35% دارند،
+       پس به اشتباه به عنوان حرکت کویل حذف نمی‌شوند. */
     uint8_t lift = 0;
     if (!s_pinpoint && !o->ovl) {
         int32_t l0 = abs32(s_lp[0]);
-        lift = (l0 > 8 && abs32(s_lp[3]) * 2 >= l0 && ((s_lp[0] > 0) == (s_lp[3] > 0)));
+        lift = (l0 > 8 && abs32(s_lp[0] - s_lp[3]) * 5 <= l0);
         if (lift) {
             s_lift_hold = 1; s_lift_ms = 0; s_gb_ms = 0; s_lift_mv = 1;
         } else if (s_lift_hold) {
@@ -1505,26 +1506,21 @@ static int32_t threshold_now(void) {
 static void nf_learn(int32_t s0, int32_t thr) {
     /* v16.20: در پنجرهٔ «بالا بردن کویل» نویز یاد گرفته نمی‌شود؛ در پنجرهٔ بازگشت (settle)
        آستانه با شیفت تندتر جمع می‌شود تا سنس کاذبِ پس از بلند کردن کویل باقی نماند. */
+    if (s0 > THR_MAX) s0 = THR_MAX;
+    int32_t old = s_nf_dl[s_nf_di];
+    s_nf_dl[s_nf_di] = (int16_t)s0;
+    s_nf_di = (uint8_t)((s_nf_di + 1) & (NF_DLY - 1));
     if (s_lift_hold) {
         if (s_lift_mv || !s_lift_ms) {
             s_nf_hold = (uint16_t)((NF_HOLD_MS + s_frame_ms - 1) / s_frame_ms) + NF_DLY;
             if (s_nf_cont < 60000U) s_nf_cont += s_frame_ms;
-            s_nf_dl[s_nf_di] = (int16_t)((s0 > THR_MAX) ? THR_MAX : s0);
-            s_nf_di = (uint8_t)((s_nf_di + 1) & (NF_DLY - 1));
             return;
         }
-        if (s0 > THR_MAX) s0 = THR_MAX;
-        s_nf_dl[s_nf_di] = (int16_t)s0;
-        s_nf_di = (uint8_t)((s_nf_di + 1) & (NF_DLY - 1));
         s_nf += ((s0 * 16) - s_nf) >> LIFT_SETTLE_SH;
         if (s_nf < (NF_INIT / 2)) s_nf = (NF_INIT / 2);
         return;
     }
     int32_t gate = ((s_nf * 3) >> 4) + 2;
-    if (s0 > THR_MAX) s0 = THR_MAX;
-    int32_t old = s_nf_dl[s_nf_di];
-    s_nf_dl[s_nf_di] = (int16_t)s0;
-    s_nf_di = (uint8_t)((s_nf_di + 1) & (NF_DLY - 1));
     if (s_active || s0 > gate) {
         s_nf_hold = (uint16_t)((NF_HOLD_MS + s_frame_ms - 1) / s_frame_ms) + NF_DLY;
         if (s_nf_cont < 60000U) s_nf_cont += s_frame_ms;
@@ -1553,19 +1549,18 @@ static void ground_track(int32_t st, int32_t thr) {
            یکنواخت کویل). هدف واقعی پروفایل نزولی دارد، پس فقط کوچک‌ترین تپ آن جذب
            می‌شود و بقیه برای آشکارسازی می‌مانند — بالانس سریع بدون بلعیدن هدف. */
         int16_t c = s_med[0];
-        uint8_t pos = (c > 0);
         for (uint8_t i = 1; i < TAP_COUNT; i++) {
-            if ((s_med[i] > 0) != pos) { c = 0; break; }
-            if (abs32(s_med[i]) < abs32(c)) c = s_med[i];
+            int16_t m = s_med[i];
+            if ((c ^ m) < 0) { c = 0; break; }
+            if (c > 0 ? (m < c) : (m > c)) c = m;
         }
-        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += (int32_t)c << 12;
+        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += (int32_t)c * 4096L;
         return;
-    } else {
-        uint8_t strong = (st > thr + (thr >> 1));
-        if (!strong && !s_nf_hold) { s_gt_frz = 0; s_gt_hc = 0; }
-        else if (strong) { if (s_gt_frz < (GT_FRZ_MS + s_frame_ms - 1) / s_frame_ms) { s_gt_frz++; return; } }
-        else if (s_gt_hc < (2 * NF_HOLD_MS + s_frame_ms - 1) / s_frame_ms) { s_gt_hc++; return; }
     }
+    uint8_t strong = (st > thr + (thr >> 1));
+    if (!strong && !s_nf_hold) { s_gt_frz = 0; s_gt_hc = 0; }
+    else if (strong) { if (s_gt_frz < (GT_FRZ_MS + s_frame_ms - 1) / s_frame_ms) { s_gt_frz++; return; } }
+    else if (s_gt_hc < (2 * NF_HOLD_MS + s_frame_ms - 1) / s_frame_ms) { s_gt_hc++; return; }
     if (st > thr) gs += 3;
     for (uint8_t i = 0; i < TAP_COUNT; i++)
         s_base[i] += ((int32_t)s_med[i] * 4096) >> gs;

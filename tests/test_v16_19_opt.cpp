@@ -566,6 +566,19 @@ static void test_lift_window_uniform_step_is_not_target(void) {
         if (t >= 4 && s_active) hit = 1;
     }
     CHECK(hit, "a real target after a coil lift must still be detected");
+
+    /* هدف بزرگ و کند (مثل نقره/شمش طلا با tau=100us): افت >= 35% بین تپ اول و آخر دارد،
+       پس نباید به اشتباه به‌عنوان حرکت یکنواخت کویل حذف شود. */
+    for (uint16_t t = 0; t < 40; t++) { make_frame(&f, rest); dsp_frame(&f, &d); detect_run(&d, &r); }
+    int16_t slow_bar[4] = { 90, 77, 65, 56 };
+    uint8_t slow_hit = 0, slow_lift = 0;
+    for (uint16_t t = 0; t < 25; t++) {
+        make_frame(&f, slow_bar); dsp_frame(&f, &d); detect_run(&d, &r);
+        if (d.lift) slow_lift = 1;
+        if (s_active && r.cls == CLS_NONFE) slow_hit = 1;
+    }
+    CHECK(!slow_lift, "large slow-decaying metal bar (tau=100us) must NOT trigger coil lift");
+    CHECK(slow_hit, "large slow-decaying metal bar (tau=100us) must be detected as NONFE");
 }
 
 int main(void) {
