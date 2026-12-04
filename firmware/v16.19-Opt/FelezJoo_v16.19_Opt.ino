@@ -1334,10 +1334,7 @@ static void dsp_reset(void) {
     s_bp_prev = 0; s_bp_noise = (int16_t)(BUMP_NOISE_INIT << 4); s_bump = 0;
     s_nf = NF_INIT;
     s_learn = LEARN_FRAMES;
-    /* v16.20: پس از هر Balance/منو پنجرهٔ بالانس برای ادامه (نه شروع) باز می‌ماند و
-       قفل سریع LMS فعال می‌شود تا کویلِ کمی بلندشده هدف تلقی نشود. */
-    s_lift_ms = 0; s_gb_ms = 0; s_lift_mv = 0;
-    s_lift_hold = 1;
+    s_lift_hold = 1; s_lift_ms = 0; s_gb_ms = 0;   /* پنجره برای ادامه؛ قفل سریع LMS */
 }
 
 static void detect_reset(void) {
