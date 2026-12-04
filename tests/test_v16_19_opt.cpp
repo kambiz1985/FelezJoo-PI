@@ -121,7 +121,7 @@ static void dsp_baseline_state(uint8_t ground) {
     s_id_n = 0;
     s_oob = 0; s_oob_ms = 0;
     s_noisy = 0; s_noisy_ms = 0;
-    s_lift_hold = 0; s_lift_ms = 0; s_lift_cnt = 0; s_lift_mv = 0; s_gb_ms = 60000;   /* v16.20: steady state */
+    s_lift_hold = 0; s_lift_ms = 0; s_lift_mv = 0; s_gb_ms = 60000;   /* v16.20: steady state */
     for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] = (int32_t)512L << 12;
 }
 
@@ -557,12 +557,13 @@ static void test_lift_window_uniform_step_is_not_target(void) {
     for (uint16_t t = 0; t < 20; t++) { make_frame(&f, rest); dsp_frame(&f, &d); detect_run(&d, &r); }
     CHECK(!s_active, "returning the coil to the ground must not leave a latched target");
 
-    /* هدف واقعی بعد از حرکت کویل: پروفایل نزولی تپ‌ها */
+    /* هدف واقعی بعد از حرکت کویل: پروفایل نزولی تپ‌ها. تا ۵ فریم صبر می‌کنیم تا
+       خط مبنای سریعِ پنجره بنشیند و آستانه از حالت حرکت پاک شود (طراحی v16.20). */
     int16_t tgt[4] = { 34, 28, 20, 12 };
     uint8_t hit = 0;
     for (uint16_t t = 0; t < 40 && !hit; t++) {
         make_frame(&f, tgt); dsp_frame(&f, &d); detect_run(&d, &r);
-        if (s_active) hit = 1;
+        if (t >= 4 && s_active) hit = 1;
     }
     CHECK(hit, "a real target after a coil lift must still be detected");
 }

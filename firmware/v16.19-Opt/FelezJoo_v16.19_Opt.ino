@@ -358,9 +358,7 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 /* v16.20 (2026-12): پنجرهٔ «بلند کردن کویل» برای تشخیص جدا شدن کویل از زمین.
    در حرکت رو به بالا سیگنال نزولی است و تقریباً یکسان روی همهٔ تپ‌ها؛ هدف/طلا
    امضای «تپ اول ± بزرگی، تپ‌های دیررس ~0» دارد. مقدار = 1/8 پنجرهٔ Integ.W. */
-#define LIFT_UNIF_Q8      24            /* ~9%؛ بیشتر => «کویل دولا/تک‌تپ» است نه حرکت یکنواخت */
-#define LIFT_KEEP_Q8      3             /* پنجرهٔ پس از Balance برای ادامهٔ (نه شروع) بالانس */
-#define LIFT_SETTLE_MS    700           /* پس از بازگشت کویل به زمین، آستانه آرام جمع می‌شود */
+#define LIFT_SETTLE_MS    400           /* پس از پایان حرکت کویل، پنجره باز می‌ماند تا سیگنال بنشیند */
 #define LIFT_SETTLE_SH    3             /* شیفت جمع‌آوری سریع آستانه پس از بازگشت */
 #define GB_TRACK_MS       400           /* پیش از این، پنجرهٔ بالانس فقط «قفل سریع» می‌کند */
 
@@ -562,8 +560,6 @@ static uint8_t  s_integ_taps = 2;
 static uint16_t s_lift_ms;            /* زمان ماندن در «بالا بردن کویل» */
 static uint8_t  s_lift_hold;          /* 1 = پنجرهٔ بالانس باز است */
 static uint8_t  s_lift_mv;            /* 1 = همین فریم حرکت یکنواخت کویل دیده شد */
-static uint16_t s_lift_pk;            /* قلهٔ دامنهٔ حرکت در همین پنجره (برای تفکیک حرکت از دنباله) */
-static uint8_t  s_lift_cnt;           /* فریم‌های پیاپی بالانسِ فضایی */
 static uint16_t s_gb_ms;              /* زمان سپری‌شده از شروع بالانس (قفل سریع LMS) */
 static uint8_t  s_volume = 10;
 typedef struct {
@@ -1348,7 +1344,7 @@ static void dsp_reset(void) {
     s_learn = LEARN_FRAMES;
     /* v16.20: پس از هر Balance/منو پنجرهٔ بالانس برای ادامه (نه شروع) باز می‌ماند و
        قفل سریع LMS فعال می‌شود تا کویلِ کمی بلندشده هدف تلقی نشود. */
-    s_lift_ms = 0; s_lift_cnt = 0; s_gb_ms = 0; s_lift_mv = 0; s_lift_pk = 0;
+    s_lift_ms = 0; s_gb_ms = 0; s_lift_mv = 0;
     s_lift_hold = 1;
 }
 
@@ -1430,35 +1426,18 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         s_lp[i] = s_raw[i] - (((int32_t)s_ds.gb_k[i] * ref4) >> 7);
 
     /* ---- v16.20: پنجرهٔ «بالا بردن کویل» ----
-       حرکت کویل پلهٔ یکنواخت روی همهٔ تپ‌ها می‌گذارد (تپ دیررس هم تکان می‌خورد) => سنس کاذب.
-       امضای هدف: تپ اول بزرگ، تپ‌های دیررس کوچک. فقط حرکت یکنواخت گزارش می‌شود. */
+       حرکت کویل پلهٔ یکنواخت روی همهٔ تپ‌ها می‌گذارد؛ پس تپ دیررس هم به اندازهٔ تپ اول
+       تکان می‌خورد. در هدف واقعی تپ دیررس کوچک است. (دو abs و یک مقایسه) */
     uint8_t lift = 0;
     if (!s_pinpoint && !o->ovl) {
-        int32_t s6 = s_lp[0] + s_lp[1] + s_lp[2];
-        int32_t a0 = abs32(s6), a1 = abs32(s_lp[0]) + abs32(s_lp[1]) + abs32(s_lp[2]);
-        uint8_t same = (s6 > 0) == (s_lp[3] > 0);
-        /* target: پروفایل نزولی — تپ اول >= دو سوم جمع؛ حرکت کویل: تپ‌ها هم‌اندازه */
-        uint8_t flat = abs32(s_lp[0]) < (2L * a0) / 3L;
-        uint8_t uni = (a1 > 0 && ((int32_t)LIFT_UNIF_Q8 * a1) >= (24L * a0) && same && flat && a0 > 8L);
-        /* فقط «لبهٔ بالارونده» حرکت است؛ فروکشِ همان پله (هم‌شکل اما کوچک‌تر) نشست محسوب
-           می‌شود، وگرنه پنجره بی‌پایان تمدید می‌شد و هدف واقعی هم مهار می‌شد. */
-        uint8_t mv = (uni && (uint16_t)a0 > s_lift_pk);
-        if (mv) {
-            s_lift_pk = (a0 > 30000L) ? 30000U : (uint16_t)a0;
-            lift = 1; s_lift_mv = 1;
-            if (s_lift_cnt < 3) s_lift_cnt++;
-            s_lift_hold = 1;
-            s_lift_ms = 0;                 /* در حال حرکت: شمارندهٔ نشست صفر */
-            s_gb_ms = 0;                   /* قفل سریع LMS در شروع هر حرکت */
+        int32_t l0 = abs32(s_lp[0]);
+        lift = (l0 > 8 && abs32(s_lp[3]) * 2 >= l0 && ((s_lp[0] > 0) == (s_lp[3] > 0)));
+        if (lift) {
+            s_lift_hold = 1; s_lift_ms = 0; s_gb_ms = 0; s_lift_mv = 1;
         } else if (s_lift_hold) {
-            /* کویل برگشته/متوقف: پنجره تا نشستن سیگنال باز می‌ماند (سقف 2s) */
             if (s_lift_ms < 2000U) s_lift_ms = (uint16_t)(s_lift_ms + s_frame_ms);
-            if (s_lift_ms >= LIFT_SETTLE_MS && (a0 <= 8L || s_lift_ms >= 2000U)) {
-                s_lift_hold = 0; s_lift_ms = 0; s_lift_cnt = 0; s_lift_pk = 0;
-            }
-        } else {
-            s_lift_pk = 0;
-            if (s_lift_cnt) s_lift_cnt--;
+            if (s_lift_ms >= LIFT_SETTLE_MS && (l0 < 16 || s_lift_ms >= 2000U))
+                s_lift_hold = s_lift_ms = s_lift_mv = 0;
         }
         o->lift = lift;
     } else {
@@ -1570,7 +1549,17 @@ static void ground_track(int32_t st, int32_t thr) {
        فقط به‌روزرسانی انجام می‌شود (قفل سریع) و پس از بازگشت کویل، جمع‌آوری ادامه دارد. */
     uint8_t gs = pgm_read_byte(&k_ground_shift[cfg.ground]);
     if (s_lift_hold) {
-        gs = 3; st = 0;   /* پنجرهٔ بالانس: τ≈0.5s تا پلهٔ حرکت کویل همان‌جا جذب شود */
+        /* پنجرهٔ بالانس: فقط «مؤلفهٔ مشترک» همهٔ تپ‌ها جذب می‌شود (همان امضای حرکت
+           یکنواخت کویل). هدف واقعی پروفایل نزولی دارد، پس فقط کوچک‌ترین تپ آن جذب
+           می‌شود و بقیه برای آشکارسازی می‌مانند — بالانس سریع بدون بلعیدن هدف. */
+        int16_t c = s_med[0];
+        uint8_t pos = (c > 0);
+        for (uint8_t i = 1; i < TAP_COUNT; i++) {
+            if ((s_med[i] > 0) != pos) { c = 0; break; }
+            if (abs32(s_med[i]) < abs32(c)) c = s_med[i];
+        }
+        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += (int32_t)c << 12;
+        return;
     } else {
         uint8_t strong = (st > thr + (thr >> 1));
         if (!strong && !s_nf_hold) { s_gt_frz = 0; s_gt_hc = 0; }
@@ -3030,16 +3019,6 @@ static void show_search(const det_t *r, uint8_t blink) {
 
 #endif /* DEMO_MIN_UI */
 
-static void show_sensitivity(void) {
-    char l[17];
-    uint8_t p;
-    lcd_line_P(0, PSTR("Sensitivity"));
-    line_clr(l);
-    p = fmt_u(l, cfg.sens);
-    l[p++] = ' ';
-    for (uint8_t b = 0; b < 8; b++) l[p + b] = (char)((b * 5U < cfg.sens * 2U) ? CH_SQ : '-');
-    lcd_line(1, l);
-}
 
 /* ---------------------------- Warnings ------------------------------
  * BAL : خط مبنا نسبت به لحظه Balance بیش از OOB_LIM_Q2 دور شده (رانش دما/ولتاژ یا تغییر شدید زمین) => دوباره Balance (DOWN)
@@ -3472,7 +3451,12 @@ int main(void) {
             if (k == KEY_RIGHT && cfg.sens < SENS_MAX) cfg.sens++;
             s_dirty = 1;
             s_idle_ms = 0;
-            show_sensitivity();
+            {   /* نمایش کوتاه حساسیت بدون تابع/رشتهٔ جدا (کم‌کردن فلش Full) */
+                char l[17]; uint8_t p = fmt_P(l, PSTR("Sens "));
+                p += fmt_u(l + p, cfg.sens);
+                lcd_line_P(0, PSTR("Sensitivity"));
+                l[p] = 0; lcd_line(1, l);
+            }
             msg_ms = 1500;
         } else if (k == KEY_DOWN) {
             if (!dn_ms) dn_ms = 1;
