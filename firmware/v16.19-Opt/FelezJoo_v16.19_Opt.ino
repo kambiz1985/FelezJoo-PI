@@ -1430,12 +1430,8 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         s_lp[i] = s_raw[i] - (((int32_t)s_ds.gb_k[i] * ref4) >> 7);
 
     /* ---- v16.20: پنجرهٔ «بالا بردن کویل» ----
-       حرکت کویل به سمت بالا روی همهٔ تپ‌ها تقریباً یکسان اثر می‌گذارد (تپ‌های دیررس هم
-       تکان می‌خورند) و چون نویز طبیعی نیست، خارج از فیلتر نویز است؛ پس آستانه داخل
-       nf_learn بالا می‌رفت و کلید جستجو روی آن قفل می‌شد => «سنس کاذب پس از بلند کردن کویل».
-       امضای هدف (طلا/سکه): تپ اول بزرگ، تپ‌های دیررس ~صفر. امضای حرکت کویل: هر سه تپ
-       هم‌علامت و هم‌اندازه. اینجا فقط حرکت یکنواخت کویل شناسایی و به nf_learn/ground_track
-       گزارش می‌شود؛ سیگنال تشخیص دست‌نخورده می‌ماند. */
+       حرکت کویل پلهٔ یکنواخت روی همهٔ تپ‌ها می‌گذارد (تپ دیررس هم تکان می‌خورد) => سنس کاذب.
+       امضای هدف: تپ اول بزرگ، تپ‌های دیررس کوچک. فقط حرکت یکنواخت گزارش می‌شود. */
     uint8_t lift = 0;
     if (!s_pinpoint && !o->ovl) {
         int32_t s6 = s_lp[0] + s_lp[1] + s_lp[2];
@@ -1574,10 +1570,7 @@ static void ground_track(int32_t st, int32_t thr) {
        فقط به‌روزرسانی انجام می‌شود (قفل سریع) و پس از بازگشت کویل، جمع‌آوری ادامه دارد. */
     uint8_t gs = pgm_read_byte(&k_ground_shift[cfg.ground]);
     if (s_lift_hold) {
-        /* پنجرهٔ بالانس: خط مبنا با ثابت زمانی ~8 فریم (≈0.5s) دنبال می‌شود تا پلهٔ حرکت
-           کویل در همان لحظه جذب شود؛ نویز بلندمدت دست‌نخورده می‌ماند. */
-        gs = 3;
-        st = 0;
+        gs = 3; st = 0;   /* پنجرهٔ بالانس: τ≈0.5s تا پلهٔ حرکت کویل همان‌جا جذب شود */
     } else {
         uint8_t strong = (st > thr + (thr >> 1));
         if (!strong && !s_nf_hold) { s_gt_frz = 0; s_gt_hc = 0; }
@@ -1849,12 +1842,7 @@ static void detect_run(const dsp_t *d, det_t *r) {
     /* v16.20: حرکت یکنواخت کویل هدف نیست. داخل پنجرهٔ بالانس سیگنال حرکت تعقیب می‌شود و
        «هدف» اعلام نمی‌شود؛ پس از پایان پنجره آشکارساز از صفر شروع می‌کند. */
     if (d->lift || (s_lift_hold && s_lift_ms)) {
-        s_active = 0; s_det_conf = 0;
-        s_cls_stable = CLS_NONE; s_cls_cand = CLS_NONE; s_cand_cnt = 0;
-        s_fe_init = 0; s_tid_init = 0; s_raw_iron = 0;
-        s_negc = 0; s_negst = 0;
-        s_act_ms = 0;
-        et_reset_pass();
+        detect_reset();               /* هدف و کلاس/ID پاک؛ حرکت کویل آلارم نمی‌دهد */
         if (!s_pinpoint) nf_learn(d->st0, thr);
         ground_track(0, thr);
         r->cls = CLS_NONE;
@@ -3335,7 +3323,7 @@ int main(void) {
 #ifdef SCOPE_TEST
     lcd_msg_P(PSTR("   SCOPE TEST"), PSTR("  PD7 = ADC"));
 #else
-    lcd_msg_P(PSTR(" FelezJoo v16.19P"), PSTR("  PI / ATmega328"));
+    lcd_msg_P(PSTR(" FelezJoo " FW_VERSION_STR), PSTR("  PI / ATmega328"));
 #endif
     wdt_delay_ms(400);
 
