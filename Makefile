@@ -24,6 +24,7 @@ BUILD_DIR ?= build
 
 AVR_CXX     ?= avr-g++
 AVR_OBJCOPY ?= avr-objcopy
+AVR_OBJDUMP ?= avr-objdump
 AVR_SIZE    ?= avr-size
 AVR_NM      ?= avr-nm
 HOST_CXX    ?= g++
@@ -142,11 +143,11 @@ $(BASE_HEX): $(BASE_ELF)
 	$(AVR_OBJCOPY) -O ihex -R .eeprom $< $@
 
 $(OPT_DIR)/symbols_baseline.json: $(BASE_ELF) tools/gen_symbols.py
-	AVR_NM=$(AVR_NM) python3 tools/gen_symbols.py $< baseline $@
+	AVR_NM=$(AVR_NM) AVR_OBJDUMP=$(AVR_OBJDUMP) python3 tools/gen_symbols.py $< baseline $@
 $(OPT_DIR)/symbols_Full.json: $(OPT_FULL_ELF) tools/gen_symbols.py
-	AVR_NM=$(AVR_NM) python3 tools/gen_symbols.py $< opt $@
+	AVR_NM=$(AVR_NM) AVR_OBJDUMP=$(AVR_OBJDUMP) python3 tools/gen_symbols.py $< opt $@
 $(OPT_DIR)/symbols_Demo100.json: $(OPT_DEMO_ELF) tools/gen_symbols.py
-	AVR_NM=$(AVR_NM) python3 tools/gen_symbols.py $< opt $@
+	AVR_NM=$(AVR_NM) AVR_OBJDUMP=$(AVR_OBJDUMP) python3 tools/gen_symbols.py $< opt $@
 $(OPT_DIR)/size_summary.json: $(BASE_ELF) $(OPT_FULL_ELF) $(OPT_DEMO_ELF) $(BASE_HEX) $(OPT_FULL_HEX) $(OPT_DEMO_HEX) tools/gen_size_summary.py
 	AVR_SIZE=$(AVR_SIZE) python3 tools/gen_size_summary.py \
 		baseline_v16.19:$(BASE_ELF):$(BASE_HEX) \

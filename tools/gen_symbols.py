@@ -112,6 +112,11 @@ WANTED = {
     's_det_conf': 's_det_conf',
     's_id_n': 's_id_n',
     's_id_hist': 's_id_hist',
+    # v16.20 coil-lift balance window globals (absent in baseline)
+    's_lift_hold': 's_lift_hold',
+    's_lift_fr': 's_lift_fr',
+    's_lift_mv': 's_lift_mv',
+    's_gb_fr': 's_gb_fr',
 }
 
 # AVR-GCC 7.3 / LTO demangler sometimes prints different signatures.
@@ -229,7 +234,7 @@ def main():
             'stack': 0x08FF, 'sentinel': 0x3FF0,
         },
         'sizes': {
-            'frame_t': 14, 'dsp_t': 18, 'det_t': 17, 'settings_t': 131,
+            'frame_t': 14, 'dsp_t': 19 if kind == 'opt' else 18, 'det_t': 17, 'settings_t': 131,
             'model_t': 21, 'demo_rec_t': 16,
         },
         'cfg_offsets': {

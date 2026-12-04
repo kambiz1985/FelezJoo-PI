@@ -586,6 +586,29 @@ static void test_lift_window_uniform_step_is_not_target(void) {
     CHECK(classify(790, 100) == CLS_NONFE, "non-ferrous (fe=100) must be classified as CLS_NONFE at iron_reject=5");
     cfg.iron_reject = IRON_SET_MAX;
     CHECK(classify(790, 100) == CLS_NONFE, "pure non-ferrous (fe=100) must remain CLS_NONFE even at max iron_reject");
+
+    /* انحنای ET (IRON_VISC_MIN=35): در تنظیم پیش‌فرض (14 => gate=190) آهن ویسکوز رد و غیرآهن نمایی حفظ می‌شود */
+    cfg.iron_reject = IRON_SET_DEFAULT;
+    s_et_visc16 = 40;
+    CHECK(classify(790, 160) == CLS_IRON,  "viscous iron (visc=40, fe=160) must be CLS_IRON with IRON_VISC_MIN=35");
+    s_et_visc16 = 16;
+    CHECK(classify(790, 160) == CLS_NONFE, "exponential non-ferrous (visc=16, fe=160) must remain CLS_NONFE");
+
+    /* رگرسیون باگ پنهان s_lift_mv: هنگام ورود به مرحلهٔ settle باید s_lift_mv=0 شود و s_nf سریع کاهش یابد */
+    dsp_baseline_state(4);
+    s_nf = 400;
+    make_frame(&f, up); dsp_frame(&f, &d); detect_run(&d, &r);
+    CHECK(s_lift_hold == 1 && s_lift_mv == 1, "active uniform lift must set s_lift_hold and s_lift_mv");
+    int32_t nf_during_lift = s_nf;
+    CHECK(nf_during_lift == 400, "nf_learn must stay frozen during active coil lift");
+    /* پس از جذب پله توسط ground_track، ادامهٔ همان سطح دیگر lift نیست و باید وارد settle شود */
+    uint8_t settled_mv_zero = 0;
+    for (uint16_t t = 0; t < 16; t++) {
+        make_frame(&f, up); dsp_frame(&f, &d); detect_run(&d, &r);
+        if (s_lift_hold && !d.lift && s_lift_mv == 0) settled_mv_zero = 1;
+    }
+    CHECK(settled_mv_zero && s_lift_mv == 0, "s_lift_mv must clear as soon as lift stops (settle phase)");
+    CHECK(s_nf < nf_during_lift / 2, "nf_learn must rapidly re-converge during settle phase");
 }
 
 int main(void) {
