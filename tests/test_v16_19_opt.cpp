@@ -322,7 +322,7 @@ static void test_lcd_bounds(void) {
     r.cls = CLS_GOLD; r.id10 = 420; r.fe = 150;
     cfg.iron_reject = 15;
     show_search(&r, 0);
-    CHECK(strncmp(g_lcd[0], "ID:42 GOLD +25", 14) == 0, "Full UI must show gold ID/FE");
+    CHECK(strncmp(g_lcd[0], "ID:42 GOLD -5", 13) == 0, "Full UI must show gold ID/FE");
     CHECK(strlen(g_lcd[0]) <= 16 && g_lcd_cg == 0, "Full UI must fit 16 cols without CGRAM");
     lcd_sniffer_reset();
     r.cls = CLS_NONFE; r.id10 = 800; r.fe = 400;
@@ -579,6 +579,11 @@ static void test_lift_window_uniform_step_is_not_target(void) {
     }
     CHECK(!slow_lift, "large slow-decaying metal bar (tau=100us) must NOT trigger coil lift");
     CHECK(slow_hit, "large slow-decaying metal bar (tau=100us) must be detected as NONFE");
+
+    /* تفکیک آهن از غیرآهن در iron_reject=5: آهن (fe=250) باید IRON و غیرآهن (fe=100) باید NONFE شود */
+    cfg.iron_reject = 5;
+    CHECK(classify(790, 250) == CLS_IRON,  "iron (fe=250) must be classified as CLS_IRON at iron_reject=5");
+    CHECK(classify(790, 100) == CLS_NONFE, "non-ferrous (fe=100) must be classified as CLS_NONFE at iron_reject=5");
 }
 
 int main(void) {

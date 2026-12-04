@@ -316,7 +316,7 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define BUMP_MAX          400         /* حداکثر افزایش موقت آستانه (Q2)، فقط 2 فریم */
 #define BUMP_NOISE_INIT   12
 #define GOLD_VISC_MAX     28          /* انحنای منحنی: نمایی خالص ~16، آهن/خاک بزرگتر */
-#define IRON_VISC_MIN     45
+#define IRON_VISC_MIN     35
 
 #ifndef VOID_TONE
 #define VOID_TONE         1             /* صدای کم‌فرکانس برای حفره (VOID)؛ 0 = بی‌صدا مثل قبل */
@@ -374,8 +374,8 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define NS_MAX            3             /* حداکثر تعداد Not-Sense (v16.7: از 4 به 3) */
 #define IRON_SET_MAX      30            /* عدد بیشتر = حذف آهن قوی‌تر */
 #define IRON_SET_DEFAULT  14            /* v16.16: مثل اورجینال روی دستگاه کاربر. Iron Gate = 350 - 10*n => 210 */
-#define IRON_GATE_TOP     350
-#define IRON_GATE_STEP    10
+#define IRON_GATE_TOP     260
+#define IRON_GATE_STEP    8
 #ifndef TONE_DEFAULT
 #define TONE_DEFAULT      8             /* v16.18: مثل اورجینال (سه‌صدایی بر اساس قدرت سنس) */
 #endif
@@ -1366,8 +1366,8 @@ static int32_t thr_of_nf(int32_t nf) {
     uint8_t ds = (uint8_t)(SENS_MAX - cfg.sens);
     /* v16.19P: آستانهٔ CFAR پایینتر (base و ضریب نویز هر دو کم شدند)؛
        جبران آلارم کاذب با تأیید 2 فریم پیاپی + پسماند خروج انجام میشود. */
-    int32_t base = 3L + (int32_t)(ds >> 1);   /* کف آستانه حتی وقتی نویز یادگرفتهشده پایین بیاید */
-    int32_t nthr = (nf * (11L + (int32_t)ds * 2L)) >> 7;
+    int32_t base = 2L + (int32_t)(ds >> 1);   /* کف آستانه حتی وقتی نویز یادگرفتهشده پایین بیاید */
+    int32_t nthr = (nf * (10L + (int32_t)ds * 2L)) >> 7;
     int32_t t = (base > nthr) ? base : nthr;
     return (t > THR_MAX) ? THR_MAX : t;
 }
