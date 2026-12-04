@@ -6,18 +6,30 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      commit_artifacts:
+        description: 'Commit freshly built firmware/v16.19-Opt/ HEX/ELF/EEP/JSON artifacts back to this branch'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   host-tests:
     name: Host Unit Tests (AVR, v16.19P & Pico mocks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Check simulator JavaScript syntax
-        run: node --check tools/sim_v16_19_opt.js
+      - name: Check simulator JavaScript & Python syntax
+        run: |
+          node --check tools/sim_v16_19_opt.js
+          node --check tools/sim_v16_19.js
+          node --check tools/sim_lift.js
+          python3 -m py_compile tools/gen_symbols.py
       - name: Run host unit tests (original AVR, v16.19P, Pico and v17 core)
         run: make test test-v17
       - name: Verify v17 PCB generator (KiCad/Gerber outputs)
@@ -26,6 +38,8 @@ jobs:
   avr-build:
     name: Build & simulate ATmega328P HEX (v16.19P)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,7 +60,27 @@ jobs:
           fi
           echo "::notice::$(grep 'Size check' build.log | tr '\n' ' ')"
       - name: Instruction-level avr8js simulation & performance comparison
-        run: make sim-opt
+        run: |
+          set -o pipefail
+          rm -f firmware/v16.19-Opt/*.elf firmware/v16.19-Opt/*.hex \
+                firmware/v16.19-Opt/*.eep firmware/v16.19-Opt/symbols_*.json \
+                firmware/v16.19-Opt/size_summary.json
+          make sim-opt 2>&1 | tee sim.log
+          echo "::notice::$(grep '^\[' sim.log | tr '\n' ' ')"
+      - name: Commit rebuilt v16.19-Opt artifacts (manual workflow_dispatch only)
+        if: github.event_name == 'workflow_dispatch' && inputs.commit_artifacts == true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware/v16.19-Opt/*.hex firmware/v16.19-Opt/*.elf \
+                  firmware/v16.19-Opt/*.eep firmware/v16.19-Opt/size_summary.json \
+                  firmware/v16.19-Opt/sim_results.json firmware/v16.19-Opt/symbols_*.json
+          if git diff --cached --quiet; then
+            echo "Artifacts already up to date."
+          else
+            git commit -m "chore(v16.20): rebuild ATmega328P HEX/ELF/EEP and simulation artifacts via CI"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Upload compiled HEX, Demo100 EEPROM token and simulation artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -54,6 +88,7 @@ jobs:
           path: |
             build/*.hex
             firmware/v16.19-Opt/*.hex
+            firmware/v16.19-Opt/*.elf
             firmware/v16.19-Opt/*.eep
             firmware/v16.19-Opt/size_summary.json
             firmware/v16.19-Opt/sim_results.json
