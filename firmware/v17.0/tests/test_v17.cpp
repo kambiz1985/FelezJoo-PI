@@ -173,8 +173,15 @@ static void test_classify_v17_1() {
     assert(classify(400, 260, c) == CLS_IRON);   /* FE above gate -> IRON   */
     assert(classify(400, 50, c) == CLS_GOLD);    /* low FE -> gold window   */
     assert(classify(400, -1, c) == CLS_GOLD);     /* no FE -> gold window    */
-    c.iron_reject = 0;                    /* raw gate level = 350, floor 200 */
-    assert(classify(400, 250, c) == CLS_IRON);   /* floor still applies     */
+    /* iron_reject = 0 means filtering OFF (v16.19P semantics) — the gate must not
+     * be consulted at all, so a ferrous target is reported by its ID. */
+    c.iron_reject = 0;
+    assert(classify(400, 250, c) == CLS_GOLD);
+    /* The floor of 200 is what stops the gate from collapsing when the user
+     * turns the filter almost off; check it at the lowest active setting. */
+    c.iron_reject = 15;                   /* 350 - 150 = 200 = floor */
+    assert(classify(400, 250, c) == CLS_IRON);
+    c.iron_reject = 0;
     assert(classify(-1, -1, c) == 6);            /* unknown */
     assert(classify(100, -1, c) == 2);           /* low tau -> non-ferrous */
 }

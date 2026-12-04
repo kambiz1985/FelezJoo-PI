@@ -36,12 +36,24 @@ struct HwGatingMirror {
     uint16_t integral_us = 44;
 
     void sample(uint16_t idx, uint16_t raw, bool exclusive_v171) {
+        if (exclusive_v171) {
+            /* v17.1 = همان منطق hw.cpp: پنجرهٔ انتگرال به چهار زیرپنجرهٔ integral/4
+               تقسیم می‌شود؛ هر نمونه دقیقاً در یک تپ شمرده می‌شود (بدون شمارش مضاعف). */
+            uint16_t w = (uint16_t)(integral_us / 4u);
+            if (w < 2u) w = 2u;
+            const uint16_t start = delay_us;
+            if (idx >= start && idx < (uint16_t)(start + (uint16_t)(w * 4u))) {
+                uint8_t tap = (uint8_t)((idx - start) / w);
+                tap_sum[tap] = tap_sum[tap] + (uint32_t)raw;   /* uint32 in v17.1 */
+                ++tap_n[tap];
+            }
+            return;
+        }
         for (uint8_t i = 0; i < 4; ++i) {
             const uint16_t start = delay_us + (uint16_t)i * 16u;
             if (idx >= start && idx < (uint16_t)(start + integral_us)) {
-                tap_sum[i] = tap_sum[i] + (uint32_t)raw;   /* uint32 in v17.1 */
+                tap_sum[i] = tap_sum[i] + (uint32_t)raw;   /* v17.0: overlap, double counted */
                 ++tap_n[i];
-                if (exclusive_v171) break;                 /* first match wins */
             }
         }
     }
@@ -188,18 +200,19 @@ static void test_v17_1_window_exclusivity() {
                                new_style.tap_sum[2] + new_style.tap_sum[3];
     assert(old_total > 20000);        /* v17.0 double/triple counted */
     assert(new_total == 20000);       /* every sample counted exactly once */
-    assert(new_style.tap_n[0] == 20);
-    assert(new_style.tap_n[1] > 0);   /* windows 20..36+ spill into tap 1 */
+    /* delay=20, integral=44 => w=11: tپ0 = 20..30 (11 نمونه)، تپ1 = 31..41 (9 نمونه) */
+    assert(new_style.tap_n[0] == 11);
+    assert(new_style.tap_n[1] == 9);
 }
 
 /* Bug 1b: 32-bit tap sums.  A 16-bit accumulator overflows after
  * 16 samples of 4095 counts; 44 such samples must not wrap. */
 static void test_v17_1_tap_sum_no_overflow() {
     HwGatingMirror m;
-    m.delay_us = 20; m.integral_us = 44;
-    for (uint16_t idx = 20; idx < 64; ++idx) m.sample(idx, 4095, true);
-    assert(m.tap_sum[0] == 16u * 4095u);      /* would wrap in 16 bits */
-    assert(m.tap_n[0] == 16);
+    m.delay_us = 20; m.integral_us = 100;     /* w = 25 نمونه در هر تپ */
+    for (uint16_t idx = 20; idx < 120; ++idx) m.sample(idx, 4095, true);
+    assert(m.tap_n[0] == 25);
+    assert(m.tap_sum[0] == 25u * 4095u);      /* 102375 > 65535 => must not wrap in 16 bits */
 }
 
 /* Bug 11: classification order.  With iron_reject = 0 the v17.0 gate level
@@ -208,9 +221,14 @@ static void test_v17_1_tap_sum_no_overflow() {
  * of 200 must still label high-FE targets as IRON. */
 static void test_v17_1_iron_gate_before_gold() {
     Config c;
+    /* iron_reject = 0 means "iron filter OFF" — exactly like v16.19P, where
+     * iron_gate() is only consulted when cfg.iron_reject != 0 (line ~1790).
+     * A ferrous target must still be classified by ID, not forced to IRON. */
     c.iron_reject = 0;                    /* most permissive setting */
-    /* A large ferrous target: FE moderately high but below the raw gate
-     * level (350 - 0*10 = 350), ID inside the gold window. */
+    assert(classify(400, 250, c) == 3);   /* iron filter OFF -> gold window by ID */
+    /* With the filter ON the iron test must run before the gold window:
+     * gate = 200 at iron_reject = 15, FE 250 > 200 => IRON, not GOLD. */
+    c.iron_reject = 15;
     assert(classify(400, 250, c) == 1);   /* must be IRON, not GOLD */
     /* Non-ferrous with a low FE stays non-ferrous/gold by ID. */
     assert(classify(400, 50, c) == 3);    /* gold window by ID */
