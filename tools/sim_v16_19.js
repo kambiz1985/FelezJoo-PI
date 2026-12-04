@@ -99,10 +99,13 @@ class SimError extends Error {}
  * image into progMem, so the flash-tail routines (memcpy/memmove/memset at
  * 0x7ff6/0x8008/0x802a) are reachable here even though real hardware cannot
  * run this firmware. We still seed .data into SRAM (the harness bypasses
- * __do_copy_data), mirroring the LPM source region at byte 0x3c. */
-const DATA_SRC_BYTE = 0x3c;   // .data LMA (flash byte address)
-const DATA_DST = 0x100;       // .data VMA (data-space address)
-const DATA_LEN = 0x24;        // .data size (36 B)
+ * __do_copy_data). The seed location MUST come from the ELF (.data LMA varies
+ * per build: 0x803c for v16.19, 0x7efe for v16.20) — gen_symbols.py records it
+ * as "data_section". The old hardcoded 0x3c silently seeded vector-table bytes
+ * instead of initialized globals; it is now only a last-resort fallback. */
+const DATA_SRC_FALLBACK = 0x3c;   // legacy guess; only used when symbols lack data_section
+const DATA_DST_FALLBACK = 0x100;  // .data VMA (data-space address)
+const DATA_LEN_FALLBACK = 0x24;   // .data size (36 B)
 
 function loadHex(file, progWords) {
   const recs = [];
@@ -155,12 +158,21 @@ class FelezSim {
 
     /* ---- Seed .data (the harness bypasses __do_copy_data, so globals with
      * initializers like s_isr_delay_us/s_frame_ms/s_integ_taps would stay 0
-     * and the sampling ISR would spin in its busy-wait forever). ---- */
+     * and the sampling ISR would spin in its busy-wait forever). Location comes
+     * from the ELF via symbols "data_section" (gen_symbols.py). ---- */
+    const ds = this.map.data_section;
+    if (!ds || !ds.lma || !ds.size) {
+      console.warn('[sim] WARNING: symbols lack data_section — falling back to legacy .data guess (0x3c). Regenerate with gen_symbols.py for correct seeding.');
+    }
+    const DATA_SRC = ds && ds.lma ? ds.lma : DATA_SRC_FALLBACK;
+    const DATA_DST = ds && ds.vma ? ds.vma : DATA_DST_FALLBACK;
+    const DATA_LEN = ds && ds.size ? ds.size : DATA_LEN_FALLBACK;
+    this.dataSeed = { src: DATA_SRC, dst: DATA_DST, len: DATA_LEN, fromElf: !!(ds && ds.lma) };
     if (DATA_DST + DATA_LEN > cpu.data.length) {
       throw new SimError(`.data seed [${DATA_DST}, ${DATA_DST + DATA_LEN}) exceeds SRAM (${cpu.data.length} B)`);
     }
     for (let i = 0; i < DATA_LEN; i++) {
-      const byteAddr = DATA_SRC_BYTE + i;
+      const byteAddr = DATA_SRC + i;
       const w = byteAddr >> 1;
       cpu.data[DATA_DST + i] = (hex.mem[w] >> ((byteAddr & 1) * 8)) & 0xff;
     }
