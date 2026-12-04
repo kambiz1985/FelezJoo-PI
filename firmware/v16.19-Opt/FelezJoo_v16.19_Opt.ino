@@ -375,7 +375,7 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define IRON_SET_MAX      30            /* عدد بیشتر = حذف آهن قوی‌تر */
 #define IRON_SET_DEFAULT  14            /* v16.16: مثل اورجینال روی دستگاه کاربر. Iron Gate = 350 - 10*n => 210 */
 #define IRON_GATE_TOP     260
-#define IRON_GATE_STEP    8
+#define IRON_GATE_STEP    5
 #ifndef TONE_DEFAULT
 #define TONE_DEFAULT      8             /* v16.18: مثل اورجینال (سه‌صدایی بر اساس قدرت سنس) */
 #endif
@@ -1437,9 +1437,10 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
         if (lift) {
             s_lift_hold = 1; s_lift_fr = 0; s_gb_fr = 0; s_lift_mv = 1;
         } else if (s_lift_hold) {
+            s_lift_mv = 0;
             if (s_lift_fr < LIFT_MAX_FR) s_lift_fr++;
             if (s_lift_fr >= LIFT_SETTLE_FR && (l0 < 16 || s_lift_fr >= LIFT_MAX_FR))
-                s_lift_hold = s_lift_fr = s_lift_mv = 0;
+                s_lift_hold = s_lift_fr = 0;
         }
         o->lift = lift;
     } else {
