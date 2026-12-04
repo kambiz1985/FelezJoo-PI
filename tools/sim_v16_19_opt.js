@@ -459,6 +459,15 @@ function runBuild(spec) {
   };
 }
 
+function detectCompiler() {
+  try {
+    const elf = fs.readFileSync(path.join(OUT, 'FelezJoo_v16.19P_Full.elf')).toString('latin1');
+    const m = elf.match(/GCC:\s*\([^)]*\)\s*([0-9]+\.[0-9]+(?:\.[0-9]+)?)/);
+    if (m) return `avr-g++ (GCC) ${m[1]}, -Os -flto -mcall-prologues -mrelax -ffunction-sections -Wl,--gc-sections`;
+  } catch (_) {}
+  return 'avr-g++, -Os -flto -mcall-prologues -mrelax -ffunction-sections -Wl,--gc-sections';
+}
+
 function main() {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'vendor/avr8js/package.json'), 'utf8'));
   const sizeInfo = JSON.parse(fs.readFileSync(path.join(OUT, 'size_summary.json'), 'utf8'));
@@ -466,7 +475,7 @@ function main() {
     meta: {
       date: new Date().toISOString().slice(0, 10),
       simulator: `avr8js ${pkg.version} (vendored, instruction-level ATmega328P CPU)`,
-      compiler: 'avr-g++ (GCC) 7.3.0, -Os -flto -ffunction-sections -Wl,--gc-sections',
+      compiler: detectCompiler(),
       method: 'Real HEX executed; static functions called via PC/register/stack injection; exact cpu.cycles measured.',
       clock_hz: 20000000,
       sizes_source: 'size_summary.json (avr-size -B + Intel-HEX byte count)',

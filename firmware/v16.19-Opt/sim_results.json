@@ -2,7 +2,7 @@
   "meta": {
     "date": "2026-12-04",
     "simulator": "avr8js 0.21.1 (vendored, instruction-level ATmega328P CPU)",
-    "compiler": "avr-g++ (GCC) 7.3.0, -Os -flto -ffunction-sections -Wl,--gc-sections",
+    "compiler": "avr-g++ (GCC) 14.3.0, -Os -flto -mcall-prologues -mrelax -ffunction-sections -Wl,--gc-sections",
     "method": "Real HEX executed; static functions called via PC/register/stack injection; exact cpu.cycles measured.",
     "clock_hz": 20000000,
     "sizes_source": "size_summary.json (avr-size -B + Intel-HEX byte count)",
