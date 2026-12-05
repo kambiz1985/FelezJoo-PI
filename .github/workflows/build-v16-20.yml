@@ -23,24 +23,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-avr binutils-avr avr-libc
-      - name: Build v16.20 HEX for FLEZJOO5 and PI 77x70
+      - name: Build v16.20 HEX for FLEZJOO5
         run: |
-          mkdir -p build/v16.20
-          AVR_FLAGS="-mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections -mcall-prologues -mrelax -fshort-enums -fno-inline-small-functions -fno-split-wide-types -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Wno-unused-function -x c++"
-          AVR_LDFLAGS="-mmcu=atmega328p -Os -flto -mcall-prologues -mrelax -Wl,--gc-sections -Wl,--relax"
-
-          for variant in FLEZJOO5:1 PI_77x70:2; do
-            name="${variant%%:*}"
-            code="${variant##*:}"
-            echo "=== Building v16.20 (${name}) ==="
-            avr-g++ $AVR_FLAGS -DBOARD_VARIANT=$code firmware/v16.20/FelezJoo_v16.20.ino $AVR_LDFLAGS -o "build/v16.20/FelezJoo_v16.20_${name}.elf"
-            avr-objcopy -O ihex -R .eeprom "build/v16.20/FelezJoo_v16.20_${name}.elf" "build/v16.20/FelezJoo_v16.20_${name}.hex"
-            avr-size -B "build/v16.20/FelezJoo_v16.20_${name}.elf"
-          done
+          set +e
+          make hex FW_VER=v16.20_FLEZJOO5 FW_SRC=firmware/v16.20/FelezJoo_v16.20.ino 2>&1 | tee build_f5.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::$(tail -n 20 build_f5.log | tr '\n' ' ')"
+            exit "$rc"
+          fi
+          echo "::notice::$(grep 'Size check' build_f5.log | tr '\n' ' ')"
+      - name: Build v16.20 HEX for PI 77x70
+        run: |
+          set +e
+          make hex FW_VER=v16.20_PI_77x70 FW_SRC=firmware/v16.20/FelezJoo_v16.20.ino AVR_FLAGS="-mmcu=atmega328p -DF_CPU=20000000UL -DBOARD_VARIANT=2 -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections -mcall-prologues -mrelax -fshort-enums -fno-inline-small-functions -fno-split-wide-types -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Wno-unused-function -x c++" 2>&1 | tee build_77.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::$(tail -n 20 build_77.log | tr '\n' ' ')"
+            exit "$rc"
+          fi
+          echo "::notice::$(grep 'Size check' build_77.log | tr '\n' ' ')"
       - name: Upload v16.20 HEX artifacts
         uses: actions/upload-artifact@v4
         with:
           name: felezjoo-v16.20-hex
           path: |
-            build/v16.20/FelezJoo_v16.20_FLEZJOO5.hex
-            build/v16.20/FelezJoo_v16.20_PI_77x70.hex
+            build/FelezJoo_v16.20_FLEZJOO5_Full.hex
+            build/FelezJoo_v16.20_PI_77x70_Full.hex
