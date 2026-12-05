@@ -10,6 +10,7 @@
 #   make test-v17      - Run v17 core + v17.1 regression host tests
 #   make test-v17-fixes - Run only the v17.1 hidden-bug regression suite
 #   make opt-artifacts - Regenerate persistent v16.19P HEX/ELF/.eep/symbol/size files
+#   make v16.20-artifacts - Regenerate persistent v16.20 HEX/ELF/.eep/symbol/size files
 #   make sim-opt       - Run avr8js instruction-level simulation and performance comparison
 #   make clean         - Remove build/ artifacts
 #
@@ -20,6 +21,8 @@ FW_VER    ?= v16.19P
 FW_SRC    ?= firmware/v16.19-Opt/FelezJoo_v16.19_Opt.ino
 BASE_SRC  ?= firmware/v16.19/FelezJoo_v16.19.ino
 OPT_DIR   ?= firmware/v16.19-Opt
+V1620_DIR ?= firmware/v16.20
+V1620_SRC ?= $(V1620_DIR)/FelezJoo_v16.20.ino
 BUILD_DIR ?= build
 
 AVR_CXX     ?= avr-g++
@@ -52,8 +55,14 @@ OPT_DEMO_EEP := $(OPT_DIR)/FelezJoo_v16.19P_Demo100.eep
 BASE_ELF     := $(OPT_DIR)/baseline_v16.19_Full.elf
 BASE_HEX     := $(OPT_DIR)/baseline_v16.19_Full.hex
 
+V1620_FULL_ELF := $(V1620_DIR)/FelezJoo_v16.20_Full.elf
+V1620_FULL_HEX := $(V1620_DIR)/FelezJoo_v16.20_Full.hex
+V1620_DEMO_ELF := $(V1620_DIR)/FelezJoo_v16.20_Demo100.elf
+V1620_DEMO_HEX := $(V1620_DIR)/FelezJoo_v16.20_Demo100.hex
+V1620_DEMO_EEP := $(V1620_DIR)/FelezJoo_v16.20_Demo100.eep
+
 .PHONY: all hex hex-12v demo diag all-hex test test-opt test-v17 test-v17-fixes pcb-v17 pcb-v17-lite web-v17 \
-        opt-artifacts opt-full opt-demo opt-baseline sim-opt clean
+        opt-artifacts opt-full opt-demo opt-baseline v16.20-artifacts v16.20-full v16.20-demo sim-opt clean
 
 all: test test-v17
 
@@ -165,6 +174,39 @@ opt-artifacts: $(OPT_FULL_HEX) $(OPT_DEMO_HEX) $(OPT_DEMO_EEP) $(BASE_HEX) \
 	$(call check_elf_size,$(OPT_FULL_ELF))
 	$(call check_elf_size,$(OPT_DEMO_ELF))
 	@echo "==> Persistent v16.19P artifacts are up to date in $(OPT_DIR)"
+
+# Persistent v16.20 artifacts (standalone firmware/v16.20 source -> HEX for ATmega328P)
+$(V1620_FULL_ELF): $(V1620_SRC)
+	$(AVR_CXX) $(AVR_FLAGS) $(V1620_SRC) $(AVR_LDFLAGS) -o $@
+$(V1620_FULL_HEX): $(V1620_FULL_ELF)
+	$(AVR_OBJCOPY) -O ihex -R .eeprom $< $@
+
+$(V1620_DEMO_ELF): $(V1620_SRC)
+	$(AVR_CXX) $(AVR_FLAGS) $(DEMO_FLAGS) $(V1620_SRC) $(AVR_LDFLAGS) -o $@
+$(V1620_DEMO_HEX): $(V1620_DEMO_ELF)
+	$(AVR_OBJCOPY) -O ihex -R .eeprom $< $@
+$(V1620_DEMO_EEP): tools/gen_demo_eep.py
+	python3 $< $@
+
+$(V1620_DIR)/symbols_v16_20.json: $(V1620_FULL_ELF) tools/gen_symbols.py
+	AVR_NM=$(AVR_NM) AVR_OBJDUMP=$(AVR_OBJDUMP) python3 tools/gen_symbols.py $< opt $@
+$(V1620_DIR)/symbols_v16_20_Demo100.json: $(V1620_DEMO_ELF) tools/gen_symbols.py
+	AVR_NM=$(AVR_NM) AVR_OBJDUMP=$(AVR_OBJDUMP) python3 tools/gen_symbols.py $< opt $@
+$(V1620_DIR)/size_summary.json: $(V1620_FULL_ELF) $(V1620_DEMO_ELF) $(V1620_FULL_HEX) $(V1620_DEMO_HEX) tools/gen_size_summary.py
+	AVR_SIZE=$(AVR_SIZE) python3 tools/gen_size_summary.py \
+		v16.20_Full:$(V1620_FULL_ELF):$(V1620_FULL_HEX) \
+		v16.20_Demo100:$(V1620_DEMO_ELF):$(V1620_DEMO_HEX) $@
+
+v16.20-full: $(V1620_FULL_HEX)
+v16.20-demo: $(V1620_DEMO_HEX) $(V1620_DEMO_EEP)
+
+v16.20-artifacts: $(V1620_FULL_HEX) $(V1620_DEMO_HEX) $(V1620_DEMO_EEP) \
+                  $(V1620_DIR)/symbols_v16_20.json $(V1620_DIR)/symbols_v16_20_Demo100.json \
+                  $(V1620_DIR)/size_summary.json
+	$(AVR_SIZE) -B $(V1620_FULL_ELF) $(V1620_DEMO_ELF)
+	$(call check_elf_size,$(V1620_FULL_ELF))
+	$(call check_elf_size,$(V1620_DEMO_ELF))
+	@echo "==> Persistent v16.20 artifacts are up to date in $(V1620_DIR)"
 
 sim-opt: opt-artifacts
 	@echo "==> Running avr8js instruction-level simulation"

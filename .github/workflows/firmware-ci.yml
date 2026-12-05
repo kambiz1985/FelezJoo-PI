@@ -67,14 +67,21 @@ jobs:
                 firmware/v16.19-Opt/size_summary.json
           make sim-opt 2>&1 | tee sim.log
           echo "::notice::$(grep '^\[' sim.log | tr '\n' ' ')"
-      - name: Commit rebuilt v16.19-Opt artifacts (manual workflow_dispatch only)
+      - name: Build v16.20 HEX from firmware/v16.20 source
+        run: |
+          set -o pipefail
+          make v16.20-artifacts 2>&1 | tee v1620.log
+          echo "::notice::$(grep 'Size check' v1620.log | tr '\n' ' ')"
+      - name: Commit rebuilt v16.19-Opt + v16.20 artifacts (manual workflow_dispatch only)
         if: github.event_name == 'workflow_dispatch' && inputs.commit_artifacts == true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add firmware/v16.19-Opt/*.hex firmware/v16.19-Opt/*.elf \
                   firmware/v16.19-Opt/*.eep firmware/v16.19-Opt/size_summary.json \
-                  firmware/v16.19-Opt/sim_results.json firmware/v16.19-Opt/symbols_*.json
+                  firmware/v16.19-Opt/sim_results.json firmware/v16.19-Opt/symbols_*.json \
+                  firmware/v16.20/*.hex firmware/v16.20/*.elf firmware/v16.20/*.eep \
+                  firmware/v16.20/size_summary.json firmware/v16.20/symbols_*.json
           if git diff --cached --quiet; then
             echo "Artifacts already up to date."
           else
@@ -93,4 +100,9 @@ jobs:
             firmware/v16.19-Opt/size_summary.json
             firmware/v16.19-Opt/sim_results.json
             firmware/v16.19-Opt/symbols_*.json
+            firmware/v16.20/*.hex
+            firmware/v16.20/*.elf
+            firmware/v16.20/*.eep
+            firmware/v16.20/size_summary.json
+            firmware/v16.20/symbols_*.json
             docs/FelezJoo_v16.19_Opt_Report_FA.md
