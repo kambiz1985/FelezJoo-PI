@@ -1,0 +1,46 @@
+name: Build FelezJoo v16.20 HEX
+
+on:
+  push:
+    paths:
+      - 'firmware/v16.20/**'
+      - '.github/workflows/build-v16-20.yml'
+  pull_request:
+    paths:
+      - 'firmware/v16.20/**'
+      - '.github/workflows/build-v16-20.yml'
+  workflow_dispatch:
+
+jobs:
+  build-v16-20:
+    name: Build ATmega328P HEX (v16.20 — FLEZJOO5 & PI 77x70)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr binutils-avr avr-libc
+      - name: Build v16.20 HEX for FLEZJOO5 and PI 77x70
+        run: |
+          mkdir -p build/v16.20
+          AVR_FLAGS="-mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections -mcall-prologues -mrelax -fshort-enums -fno-inline-small-functions -fno-split-wide-types -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wall -Wextra -Wno-unused-function -x c++"
+          AVR_LDFLAGS="-mmcu=atmega328p -Os -flto -mcall-prologues -mrelax -Wl,--gc-sections -Wl,--relax"
+
+          for variant in FLEZJOO5:1 PI_77x70:2; do
+            name="${variant%%:*}"
+            code="${variant##*:}"
+            echo "=== Building v16.20 (${name}) ==="
+            avr-g++ $AVR_FLAGS -DBOARD_VARIANT=$code firmware/v16.20/FelezJoo_v16.20.ino $AVR_LDFLAGS -o "build/v16.20/FelezJoo_v16.20_${name}.elf"
+            avr-objcopy -O ihex -R .eeprom "build/v16.20/FelezJoo_v16.20_${name}.elf" "build/v16.20/FelezJoo_v16.20_${name}.hex"
+            avr-size --mcu=atmega328p -C "build/v16.20/FelezJoo_v16.20_${name}.elf"
+          done
+      - name: Upload v16.20 HEX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: felezjoo-v16.20-hex
+          path: |
+            build/v16.20/FelezJoo_v16.20_FLEZJOO5.hex
+            build/v16.20/FelezJoo_v16.20_PI_77x70.hex
