@@ -267,8 +267,12 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define LCD_BACKLIGHT_PIN PD6  /* OC0A */
 #define TX_PIN            PB2  /* OC1B */
 #define AUDIO_PIN         PB3  /* OC2A -> BC337 */
-#define ADC_CH_SIGNAL     0
-#define ADC_CH_BAT        1
+/* PCB Project1 netlist (قطعی):
+ * PC0/ADC0 (pin 23, net 23) = خروجی LF357 و سیگنال decay
+ * PC1/ADC1 (pin 24, net 24) = گره تقسیم باتری R19=22K/R20=4.7K/C18
+ */
+#define ADC_CH_SIGNAL     0       /* ADC0 / PC0 / MCU pin 23 / LF357 OUT */
+#define ADC_CH_BAT        1       /* ADC1 / PC1 / MCU pin 24 / R19-R20-C18 */
 #define KEY_OK_PIN        PB5
 #define KEY_DOWN_PIN      PC2
 #define KEY_RIGHT_PIN     PC3

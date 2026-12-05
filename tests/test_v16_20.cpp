@@ -142,6 +142,18 @@ static void test_adc_init(void) {
     CHECK((ADCSRA & (1 << ADEN)) != 0, "adc_init() must enable ADC");
 }
 
+static void test_schematic_adc_netlist(void) {
+    /* PCB Project1: PC0/net23 is LF357 signal; PC1/net24 is battery divider. */
+    CHECK(ADC_CH_SIGNAL == 0, "LF357 signal must use schematic PC0/ADC0");
+    CHECK(ADC_CH_BAT == 1, "battery divider must use schematic PC1/ADC1");
+    CHECK(KEY_DOWN_PIN == PC2 && KEY_RIGHT_PIN == PC3 &&
+          KEY_UP_PIN == PC4 && KEY_LEFT_PIN == PC5,
+          "key pins must match schematic P7 order");
+    /* 512 ADC counts at the divider input = 2.5V; R19/R20 scales to ~14.2V. */
+    CHECK(bat_raw16_to_mv(512U * BAT_SUM_N) == 14202U,
+          "battery divider conversion must use 22K/4.7K ratio");
+}
+
 static void test_timer2_isr_wraparound(void) {
     s_a_hi = 180; s_a_lo = 60;
     TCCR2A = A_SET; TCCR2B = (1 << CS21); TCNT2 = 255;
@@ -624,6 +636,7 @@ static void test_lift_window_uniform_step_is_not_target(void) {
 
 int main(void) {
     test_adc_init();
+    test_schematic_adc_netlist();
     test_timer2_isr_wraparound();
     test_auto_delay_seqlock_and_curve();
     test_seqlock_odd_publication_is_rejected();
