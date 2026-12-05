@@ -623,7 +623,7 @@ static const uint8_t k_speed_lp[10]     PROGMEM = { 2, 2, 2, 1, 1, 1, 0, 0, 0, 0
 static const uint8_t k_speed_stable[10] PROGMEM = { 3, 3, 2, 2, 2, 1, 1, 1, 1, 1 };
 
 /* ---------------------------- Helpers ------------------------------- */
-static void wdt_delay_ms(uint16_t ms) {
+static __attribute__((noinline)) void wdt_delay_ms(uint16_t ms) {
 #if POWER_LIMIT
     demo_add_ms(ms);          /* زمان کار محدودشده حتی داخل منو/کالیبره شمرده میشود */
 #endif
@@ -654,7 +654,7 @@ static __attribute__((noinline)) uint8_t fmt_u(char *p, uint16_t v) {
     return k;
 }
 
-static uint8_t fmt_P(char *p, PGM_P s) {
+static __attribute__((noinline)) uint8_t fmt_P(char *p, PGM_P s) {
     uint8_t k = 0;
     char c;
     while ((c = (char)pgm_read_byte(s + k)) != 0) { p[k] = c; k++; }
@@ -705,7 +705,7 @@ static void lcd_goto(uint8_t row, uint8_t col) {
     lcd_byte((uint8_t)(0x80 | (pgm_read_byte(&k_lcd_row[row & 1]) + col)), 0);
 }
 
-static void lcd_line(uint8_t row, const char *s) {
+static __attribute__((noinline)) void lcd_line(uint8_t row, const char *s) {
     uint8_t i = 0;
     lcd_goto(row, 0);
     while (i < LCD_COLS && s[i]) lcd_byte((uint8_t)s[i++], 1);
@@ -948,7 +948,7 @@ static void audio_tone(uint16_t f) {
     s_audio_vol = s_volume;
 }
 
-static void audio_beep(uint16_t f, uint16_t ms) {
+static __attribute__((noinline)) void audio_beep(uint16_t f, uint16_t ms) {
     audio_tone(f);
     wdt_delay_ms(ms);
     audio_stop();
