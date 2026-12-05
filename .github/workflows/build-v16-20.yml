@@ -35,7 +35,7 @@ jobs:
             echo "=== Building v16.20 (${name}) ==="
             avr-g++ $AVR_FLAGS -DBOARD_VARIANT=$code firmware/v16.20/FelezJoo_v16.20.ino $AVR_LDFLAGS -o "build/v16.20/FelezJoo_v16.20_${name}.elf"
             avr-objcopy -O ihex -R .eeprom "build/v16.20/FelezJoo_v16.20_${name}.elf" "build/v16.20/FelezJoo_v16.20_${name}.hex"
-            avr-size --mcu=atmega328p -C "build/v16.20/FelezJoo_v16.20_${name}.elf"
+            avr-size -B "build/v16.20/FelezJoo_v16.20_${name}.elf"
           done
       - name: Upload v16.20 HEX artifacts
         uses: actions/upload-artifact@v4
