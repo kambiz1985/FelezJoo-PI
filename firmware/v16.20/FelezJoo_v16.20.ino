@@ -646,7 +646,7 @@ static inline void delay_iter(uint16_t n) {
 #endif
 }
 
-static uint8_t fmt_u(char *p, uint16_t v) {
+static __attribute__((noinline)) uint8_t fmt_u(char *p, uint16_t v) {
     char t[5];
     uint8_t n = 0, k = 0;
     do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 5);
@@ -1426,9 +1426,8 @@ static void dsp_frame(const frame_t *f, dsp_t *o) {
             s_ds.gb_k[i] = k;
         }
     }
-    for (uint8_t i = 0; i < TAP_COUNT - 1; i++)
+    for (uint8_t i = 0; i < TAP_COUNT; i++)
         s_lp[i] = s_raw[i] - (((int32_t)s_ds.gb_k[i] * ref4) >> 6);
-    s_lp[TAP_COUNT - 1] = s_raw[TAP_COUNT - 1];
 
     /* ---- v16.20: پنجرهٔ «بالا بردن کویل» ----
        حرکت کویل پلهٔ یکنواخت (تخت) روی همهٔ تپ‌ها می‌گذارد (|t0 - t3| <= 20% |t0|).
@@ -1561,7 +1560,7 @@ static void ground_track(int32_t st, int32_t thr) {
             if ((c ^ m) < 0) { c = 0; break; }
             if (c > 0 ? (m < c) : (m > c)) c = m;
         }
-        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += ((int32_t)c * 4096L) >> 2;
+        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += (int32_t)c * 1024L;
         return;
     }
     uint8_t strong = (st > thr + (thr >> 1));
