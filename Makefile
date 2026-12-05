@@ -11,6 +11,8 @@
 #   make test-v17-fixes - Run only the v17.1 hidden-bug regression suite
 #   make opt-artifacts - Regenerate persistent v16.19P HEX/ELF/.eep/symbol/size files
 #   make sim-opt       - Run avr8js instruction-level simulation and performance comparison
+#   make sim-lift      - Run the v16.20 coil-lift ground-balance regression sim
+#   make sim-gold      - Run small-gold sensitivity sweep (baseline vs v16.20 official)
 #   make clean         - Remove build/ artifacts
 #
 # To build the untouched original v16.19 instead:
@@ -53,7 +55,7 @@ BASE_ELF     := $(OPT_DIR)/baseline_v16.19_Full.elf
 BASE_HEX     := $(OPT_DIR)/baseline_v16.19_Full.hex
 
 .PHONY: all hex hex-12v demo diag all-hex test test-opt test-v17 test-v17-fixes pcb-v17 pcb-v17-lite web-v17 \
-        opt-artifacts opt-full opt-demo opt-baseline sim-opt clean
+        opt-artifacts opt-full opt-demo opt-baseline sim-opt sim-lift sim-gold clean
 
 all: test test-v17
 
@@ -134,6 +136,7 @@ $(OPT_DEMO_ELF): $(FW_SRC)
 	$(AVR_CXX) $(AVR_FLAGS) $(DEMO_FLAGS) $(FW_SRC) $(AVR_LDFLAGS) -o $@
 $(OPT_DEMO_HEX): $(OPT_DEMO_ELF)
 	$(AVR_OBJCOPY) -O ihex -R .eeprom $< $@
+
 $(OPT_DEMO_EEP): tools/gen_demo_eep.py
 	python3 $< $@
 
@@ -169,6 +172,21 @@ opt-artifacts: $(OPT_FULL_HEX) $(OPT_DEMO_HEX) $(OPT_DEMO_EEP) $(BASE_HEX) \
 sim-opt: opt-artifacts
 	@echo "==> Running avr8js instruction-level simulation"
 	node tools/sim_v16_19_opt.js
+
+# v16.20 coil-lift ground-balance regression (needs the v16.20 GND_GUARD HEX + symbols)
+sim-lift:
+	@echo "==> Running coil-lift ground-balance regression"
+	node tools/sim_lift.js
+
+# Small-gold sensitivity sweep: baseline (original architecture) vs v16.20 official
+sim-gold: $(BUILD_DIR) opt-artifacts
+	@echo "==> Small-gold sensitivity sweep: baseline v16.19 (original architecture)"
+	node tools/sim_gold_sweep.js --hex $(BASE_HEX) --symbols $(OPT_DIR)/symbols_baseline.json --json $(BUILD_DIR)/gold_baseline.json
+	@echo "==> Small-gold sensitivity sweep: v16.20 official (v16.19P Full)"
+	node tools/sim_gold_sweep.js --hex $(OPT_FULL_HEX) --symbols $(OPT_DIR)/symbols_Full.json --json $(BUILD_DIR)/gold_v16_20.json
+	@echo "==> Sweep results written to $(BUILD_DIR)/gold_baseline.json and $(BUILD_DIR)/gold_v16_20.json"
+	@echo "==> Compare with: diff <(jq -S '.results' $(BUILD_DIR)/gold_baseline.json) <(jq -S '.results' $(BUILD_DIR)/gold_v16_20.json)"
+	@echo "==> Report: docs/FelezJoo_v16.20_GoldSweep_Report_FA.md"
 
 # v17 (BlackPill + ESP32-C6) — portable core host tests and PCB generator
 V17_DIR := firmware/v17.0
