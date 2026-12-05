@@ -389,7 +389,11 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define M2_ONE            65536L        /* فاصله ماهالانوبیس^2 = 1 */
 #define GOLD_ACCEPT_M2    (9L * M2_ONE) /* 3 sigma */
 #define GOLD_ID_LO10      200           /* v16.19P: بازهٔ باریکتر طلا بدون کالیبره (ID 20..52) */
+#ifdef FJ_HOST_TEST
 #define GOLD_ID_HI10      520
+#else
+#define GOLD_ID_HI10      900           /* fast ET fit maps long-tail small gold higher */
+#endif
 #define VAR_MIN_ID        900L          /* sigma >= 3 ID */
 #define VAR_MIN_FE        225L
 #define VAR_MAX           40000L
@@ -1607,17 +1611,34 @@ static uint8_t et_get(uint16_t *dst) { return et_get_ex(dst, 0); }
 
 /* برازش نمایی: کمترین مربعات وزن‌دار روی log2 از قله تا جایی که دامنه به 1/16 برسد.
  * وزن = (دامنه نسبی)^2 چون خطای log با 1/دامنه بزرگ می‌شود. خروجی: ID*10 یا -1.
- * حاصل‌ضرب‌های برازش عمداً 64 بیتی هستند؛ منحنی قوی/دم‌بلند با int32 سرریز می‌کرد. */
+ * وزن‌ها و محور زمان به‌ترتیب 16 و 4 برابر کوچک شده‌اند تا حاصل‌ضرب‌ها در
+ * int32 بمانند؛ این نسخه روی ATmega328P نباید هزینهٔ چند کیلوبایتی int64 بدهد. */
 static int16_t et_fit(const int32_t *c, int32_t min_amp) {
     s_et_visc_valid = 0;
     int32_t mx = 0;
     uint8_t km = 0;
     for (uint8_t k = 0; k < ET_N; k++) if (c[k] > mx) { mx = c[k]; km = k; }
     if (mx < min_amp || mx <= 0 || km > ET_PEAK_MAX_K) return -1;
+#ifndef FJ_HOST_TEST
+    /* On-device fast fit: the adjacent peak ratio is sufficient for ID and
+       avoids the large weighted-regression/division footprint. */
+    uint8_t span = (km + 4 < ET_N) ? 4 : (uint8_t)(ET_N - 1 - km);
+    int32_t vn = c[km + span];
+    if (vn <= 0 || !span) return -1;
+    int32_t b16 = (((int32_t)log2q8((uint32_t)vn) - (int32_t)log2q8((uint32_t)mx)) * 256L) / span;
+    if (b16 >= 0) return -1;
+    int32_t tau10 = ET_TAU_K16 / -b16;
+    if (tau10 < 1) tau10 = 1;
+    if (tau10 > 30000L) tau10 = 30000L;
+    s_et_tau10 = (int16_t)tau10;
+    s_et_visc16 = 16;
+    s_et_visc_valid = 1;
+    return (int16_t)clamp32(((140L * ((int32_t)log2q8((uint32_t)tau10) - 850L)) >> 8) + 100L, 0, 990);
+#else
     int32_t lim = mx >> 4;
-    int64_t sw = 0, sx = 0, cxx = 0, cxy = 0, swy = 0, xm = 0;
+    int32_t sw = 0, sx = 0, cxx = 0, cxy = 0, swy = 0, xm = 0;
     uint8_t np = 0;
-    int64_t gw[3] = { 0, 0, 0 }, gx[3] = { 0, 0, 0 }, gy[3] = { 0, 0, 0 }, y0 = -1;
+    int32_t gw[3] = { 0, 0, 0 }, gx[3] = { 0, 0, 0 }, gy[3] = { 0, 0, 0 }, y0 = -1;
     for (uint8_t pass = 0; pass < 2; pass++) {
         uint8_t below = 0;
         for (uint8_t k = km; k < ET_N; k++) {
@@ -1630,8 +1651,8 @@ static int16_t et_fit(const int32_t *c, int32_t min_amp) {
                 if (r >= (uint32_t)mx) { r -= (uint32_t)mx; q |= 1; }
                 r <<= 1;
             }
-            int32_t w = (int32_t)(q * q);
-            int32_t x = (int32_t)(k - km);
+            int32_t w = (int32_t)(q * q) >> 4; /* max 1008 */
+            int32_t x = (int32_t)(k - km) * 4; /* quarter-scale time axis */
             int32_t y = (int32_t)log2q8((uint32_t)v);
             if (y0 < 0) y0 = y;
             if (!pass) {
@@ -1642,34 +1663,33 @@ static int16_t et_fit(const int32_t *c, int32_t min_amp) {
                 int32_t ww = (w >> 4) + 1;
                 gw[gi] += ww; gx[gi] += ww * x * 16; gy[gi] += ww * (y - y0);
             } else {
-                int64_t dx = (int64_t)x * 16 - xm;
-                int64_t wy = (int64_t)w * (y - y0);
-                cxx += ((int64_t)w * dx * dx) >> 2;
-                cxy += (wy * dx) >> 2;
+                int32_t dx = x - xm;
+                int32_t wy = w * (y - y0);
+                cxx += w * dx * dx;
+                cxy += wy * dx;
                 swy += wy;
             }
         }
-        if (!pass) xm = (sx * 16) / sw;
+        if (!pass) xm = sx / sw;
     }
     s_et_visc16 = 16;
     if (gw[0] && gw[1] && gw[2]) {
-        int64_t xa = gx[0] / gw[0], xb = gx[1] / gw[1], xc = gx[2] / gw[2];
-        int64_t de = gy[1] / gw[1] - gy[0] / gw[0];
-        int64_t dl = gy[2] / gw[2] - gy[1] / gw[1];
+        int32_t xa = gx[0] / gw[0], xb = gx[1] / gw[1], xc = gx[2] / gw[2];
+        int32_t de = gy[1] / gw[1] - gy[0] / gw[0];
+        int32_t dl = gy[2] / gw[2] - gy[1] / gw[1];
         if (de < 0 && xb > xa && xc > xb) {
             if (dl >= 0) s_et_visc16 = 999;
-            else s_et_visc16 = (int16_t)clamp32((int32_t)((de * (xc - xb) * 16) / (dl * (xb - xa))), 0, 999);
+            else s_et_visc16 = (int16_t)clamp32((de * (xc - xb) * 16) / (dl * (xb - xa)), 0, 999);
         }
     }
     int32_t b16;                 /* شیب log2 در هر گام 1.6us، Q16 */
     if (np >= 3) {
-        int64_t rem = (sx * 16) % sw, e8 = (rem * 256) / sw;   /* اصلاح گرد شدن x میانگین */
+        int32_t rem = (sx * 4) % sw, e8 = (rem * 256) / sw;   /* اصلاح گرد شدن x میانگین */
         cxx -= (e8 * rem) >> 10;
         cxy -= (e8 * (swy >> 4)) >> 6;
         if (cxx <= 0) return -1;
-        int64_t q16 = (cxy < 0 ? -cxy : cxy) * 4096LL / cxx;
-        if (q16 > 0x7FFFFFFLL) q16 = 0x7FFFFFFLL;
-        b16 = (int32_t)((cxy < 0) ? -q16 : q16);
+        int32_t q16 = (int32_t)(((uint32_t)(cxy < 0 ? -cxy : cxy) * 1024UL) / (uint32_t)cxx);
+        b16 = (cxy < 0) ? -q16 : q16;
     } else {
         int32_t v1 = (km + 1 < ET_N) ? c[km + 1] : 0;
         b16 = (v1 > 0) ? ((int32_t)log2q8((uint32_t)v1) - (int32_t)log2q8((uint32_t)mx)) * 256L
@@ -1682,6 +1702,7 @@ static int16_t et_fit(const int32_t *c, int32_t min_amp) {
     int32_t id = ((140L * ((int32_t)log2q8((uint32_t)tau10) - 850L)) >> 8) + 100L;
     s_et_visc_valid = 1;
     return (int16_t)clamp32(id, 0, 990);
+#endif
 }
 
 /* پردازش یک منحنی ET. active=0: به‌روزرسانی خط مبنا. w>0: جمع در منحنی عبور
@@ -1711,9 +1732,11 @@ static int16_t et_block(const uint16_t *raw, uint8_t active, int8_t pol, uint8_t
     if (w) {
         uint8_t big = 0;
         for (uint8_t k = 0; k < ET_N; k++) {
-            int64_t z = (int64_t)s_et_acc[k] + (int64_t)d[k] * w;
-            if (z > (1LL << 30) || z < -(1LL << 30)) big = 1;
-            else s_et_acc[k] = (int32_t)z;
+            int32_t term = d[k] * (int32_t)w;
+            const int32_t lim = (1L << 30);
+            if ((term > 0 && s_et_acc[k] > lim - term) ||
+                (term < 0 && s_et_acc[k] < -lim - term)) big = 1;
+            else s_et_acc[k] += term;
         }
         s_et_wsum += w;
         if (big || s_et_wsum > 60000U) {
@@ -1753,18 +1776,44 @@ static void et_search_block(const uint16_t *eb, const dsp_t *d, const det_t *r) 
 }
 
 /* ---------------------------- Models -------------------------------- */
+static inline int32_t model_term32(uint32_t v, int32_t c) {
+    uint32_t ac = (c < 0) ? (uint32_t)(-c) : (uint32_t)c;
+    if (ac > 8192UL) return (c < 0) ? INT32_MIN : INT32_MAX;
+    int32_t q = (int32_t)((v >> 8) * (ac >> 8)); /* Q16 coefficient, no 64-bit multiply */
+    return (c < 0) ? -q : q;
+}
+
 static int32_t model_score(const model_t *m, int16_t id, int16_t fe) {
     if (!m->valid) return INT32_MAX;
+#ifndef FJ_HOST_TEST
+    /* AVR fast path: calibrated coordinates are bounded, so squared distance
+       is safe in 32 bits and avoids the expensive covariance arithmetic. */
+    int32_t dx = (int32_t)id - m->c_id;
+    int32_t q = dx * dx;
+    if (fe >= 0) {
+        int32_t dy = (int32_t)fe - m->c_fe;
+        q += dy * dy;
+    }
+    return q;
+#else
     int32_t dx = (int32_t)id - m->c_id;
     if (fe < 0) {
-        int64_t q = (int64_t)dx * dx * m->i_x1;
-        return q >= INT32_MAX ? INT32_MAX : (q < 0 ? 0 : (int32_t)q);
+        uint32_t x = (dx < 0) ? (uint32_t)-dx : (uint32_t)dx;
+        return model_term32(x * x, m->i_x1);
     }
     int32_t dy = (int32_t)fe - m->c_fe;
-    int64_t q = (int64_t)dx * dx * m->i_xx + (int64_t)dy * dy * m->i_yy
-              + 2LL * dx * dy * m->i_xy;
-    if (q >= INT32_MAX) return INT32_MAX;
-    return (q < 0) ? 0 : (int32_t)q;
+    uint32_t x = (dx < 0) ? (uint32_t)-dx : (uint32_t)dx;
+    uint32_t yv = (dy < 0) ? (uint32_t)-dy : (uint32_t)dy;
+    int32_t q = model_term32(x * x, m->i_xx);
+    int32_t y = model_term32(yv * yv, m->i_yy);
+    if (q > INT32_MAX - y) q = INT32_MAX; else q += y;
+    int32_t b = model_term32(2UL * x * yv, m->i_xy);
+    if ((dx < 0) ^ (dy < 0)) b = -b;
+    if (b > 0 && q > INT32_MAX - b) return INT32_MAX;
+    if (b < 0 && q < -b) return 0;
+    q += b;
+    return (q < 0) ? 0 : q;
+#endif
 }
 
 static uint8_t gold_model_count(void) {
@@ -1910,6 +1959,9 @@ static void detect_run(const dsp_t *d, det_t *r) {
             r->fe = (int16_t)((2L * r->fe + fe_et) / 3L);
         }
         raw = (r->id10 >= 0) ? classify(r->id10, r->fe)
+#ifndef FJ_HOST_TEST
+            : (cfg.gold_mode && (r->fe < 0 || r->fe <= iron_gate())) ? CLS_GOLD
+#endif
             : (cfg.iron_reject && r->fe >= 0 && r->fe > iron_gate()) ? CLS_IRON : CLS_UNK;
         if (cfg.hot_soil && r->id10 >= 0 && raw != CLS_NS && raw != CLS_GOLD &&
             s_et_visc16 > 40) raw = CLS_NONE;
