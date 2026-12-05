@@ -7,6 +7,7 @@
 #   make all-hex       - Build all HEX variants and verify the 32KB flash budget
 #   make test          - Run baseline + optimized + Pico host unit tests (requires g++)
 #   make test-opt      - Run only v16.19P Full/Demo100 host tests
+#   make test-v16-20   - Run v16.20 host regression tests (including lift/gold-depth cases)
 #   make test-v17      - Run v17 core + v17.1 regression host tests
 #   make test-v17-fixes - Run only the v17.1 hidden-bug regression suite
 #   make opt-artifacts - Regenerate persistent v16.19P HEX/ELF/.eep/symbol/size files
@@ -54,10 +55,10 @@ OPT_DEMO_EEP := $(OPT_DIR)/FelezJoo_v16.19P_Demo100.eep
 BASE_ELF     := $(OPT_DIR)/baseline_v16.19_Full.elf
 BASE_HEX     := $(OPT_DIR)/baseline_v16.19_Full.hex
 
-.PHONY: all hex hex-12v demo diag all-hex test test-opt test-v17 test-v17-fixes pcb-v17 pcb-v17-lite web-v17 \
+.PHONY: all hex hex-12v demo diag all-hex test test-opt test-v16-20 test-v17 test-v17-fixes pcb-v17 pcb-v17-lite web-v17 \
         opt-artifacts opt-full opt-demo opt-baseline sim-opt sim-lift sim-gold clean
 
-all: test test-v17
+all: test test-v16-20 test-v17
 
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
@@ -125,6 +126,15 @@ test: $(BUILD_DIR)
 
 test-opt: $(BUILD_DIR)
 	$(run_opt_tests)
+
+test-v16-20: $(BUILD_DIR)
+	@echo "==> Building and running FelezJoo v16.20 host regression tests"
+	$(HOST_CXX) $(HOST_FLAGS) $(OPT_TEST_FLAGS) tests/test_v16_20.cpp -o $(BUILD_DIR)/test_v16_20_full -lm
+	./$(BUILD_DIR)/test_v16_20_full
+	@echo "==> Syntax-checking v16.20 build variants (12V, DIAG, PI_77x70)"
+	$(HOST_CXX) $(HOST_FLAGS) $(OPT_TEST_FLAGS) -DFELEZJOO_12V -fsyntax-only tests/test_v16_20.cpp
+	$(HOST_CXX) $(HOST_FLAGS) $(OPT_TEST_FLAGS) -DDIAG_BUILD -fsyntax-only tests/test_v16_20.cpp
+	$(HOST_CXX) $(HOST_FLAGS) $(OPT_TEST_FLAGS) -DBOARD_VARIANT=2 -fsyntax-only tests/test_v16_20.cpp
 
 # Persistent optimized artifacts (used by the simulator and by programming tools)
 $(OPT_FULL_ELF): $(FW_SRC)

@@ -556,6 +556,7 @@ static int32_t  s_et_peak;           /* بیشترین SNR عبور (Q4) */
 static int16_t  s_et_id_raw = -1;
 static int16_t  s_et_tau10;
 static int16_t  s_et_visc16 = 16;   /* شیب اول/شیب آخر منحنی ×16 (نمایی خالص ≈ 16، خاک مغناطیسی بزرگ‌تر) */
+static uint8_t   s_et_visc_valid;
 static int32_t  s_blk_st;
 static uint8_t  s_blk_n;
 
@@ -1561,7 +1562,11 @@ static void ground_track(int32_t st, int32_t thr) {
             if ((c ^ m) < 0) { c = 0; break; }
             if (c > 0 ? (m < c) : (m > c)) c = m;
         }
-        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += ((int32_t)c * 4096L) >> 2;
+        /* c is the common-mode component in the same Q2 scale as s_med.
+           Absorb the complete common component: retaining only one quarter
+           leaves s_raw elevated for many settle frames, keeps s_lift_hold
+           latched, and can suppress a real target immediately after lifting. */
+        if (c) for (uint8_t i = 0; i < TAP_COUNT; i++) s_base[i] += (int32_t)c * 4096L;
         return;
     }
     uint8_t strong = (st > thr + (thr >> 1));
@@ -1601,17 +1606,18 @@ static uint8_t et_get_ex(uint16_t *dst, uint8_t allow_sat) {
 static uint8_t et_get(uint16_t *dst) { return et_get_ex(dst, 0); }
 
 /* برازش نمایی: کمترین مربعات وزن‌دار روی log2 از قله تا جایی که دامنه به 1/16 برسد.
- * وزن = (دامنه نسبی)^2 چون خطای log با 1/دامنه بزرگ می‌شود. خروجی: ID*10 یا -1
- * (بدون حساب 64 بیتی: دو گذر، گذر دوم با x مرکزی) */
+ * وزن = (دامنه نسبی)^2 چون خطای log با 1/دامنه بزرگ می‌شود. خروجی: ID*10 یا -1.
+ * حاصل‌ضرب‌های برازش عمداً 64 بیتی هستند؛ منحنی قوی/دم‌بلند با int32 سرریز می‌کرد. */
 static int16_t et_fit(const int32_t *c, int32_t min_amp) {
+    s_et_visc_valid = 0;
     int32_t mx = 0;
     uint8_t km = 0;
     for (uint8_t k = 0; k < ET_N; k++) if (c[k] > mx) { mx = c[k]; km = k; }
     if (mx < min_amp || mx <= 0 || km > ET_PEAK_MAX_K) return -1;
     int32_t lim = mx >> 4;
-    int32_t sw = 0, sx = 0, cxx = 0, cxy = 0, swy = 0, xm = 0;
+    int64_t sw = 0, sx = 0, cxx = 0, cxy = 0, swy = 0, xm = 0;
     uint8_t np = 0;
-    int32_t gw[3] = { 0, 0, 0 }, gx[3] = { 0, 0, 0 }, gy[3] = { 0, 0, 0 }, y0 = -1;
+    int64_t gw[3] = { 0, 0, 0 }, gx[3] = { 0, 0, 0 }, gy[3] = { 0, 0, 0 }, y0 = -1;
     for (uint8_t pass = 0; pass < 2; pass++) {
         uint8_t below = 0;
         for (uint8_t k = km; k < ET_N; k++) {
@@ -1636,8 +1642,9 @@ static int16_t et_fit(const int32_t *c, int32_t min_amp) {
                 int32_t ww = (w >> 4) + 1;
                 gw[gi] += ww; gx[gi] += ww * x * 16; gy[gi] += ww * (y - y0);
             } else {
-                int32_t dx = x * 16 - xm, wy = w * (y - y0);
-                cxx += (w * dx * dx) >> 2;
+                int64_t dx = (int64_t)x * 16 - xm;
+                int64_t wy = (int64_t)w * (y - y0);
+                cxx += ((int64_t)w * dx * dx) >> 2;
                 cxy += (wy * dx) >> 2;
                 swy += wy;
             }
@@ -1646,27 +1653,23 @@ static int16_t et_fit(const int32_t *c, int32_t min_amp) {
     }
     s_et_visc16 = 16;
     if (gw[0] && gw[1] && gw[2]) {
-        int32_t xa = gx[0] / gw[0], xb = gx[1] / gw[1], xc = gx[2] / gw[2];
-        int32_t de = gy[1] / gw[1] - gy[0] / gw[0];
-        int32_t dl = gy[2] / gw[2] - gy[1] / gw[1];
+        int64_t xa = gx[0] / gw[0], xb = gx[1] / gw[1], xc = gx[2] / gw[2];
+        int64_t de = gy[1] / gw[1] - gy[0] / gw[0];
+        int64_t dl = gy[2] / gw[2] - gy[1] / gw[1];
         if (de < 0 && xb > xa && xc > xb) {
             if (dl >= 0) s_et_visc16 = 999;
-            else s_et_visc16 = (int16_t)clamp32((de * (xc - xb) * 16) / (dl * (xb - xa)), 0, 999);
+            else s_et_visc16 = (int16_t)clamp32((int32_t)((de * (xc - xb) * 16) / (dl * (xb - xa))), 0, 999);
         }
     }
     int32_t b16;                 /* شیب log2 در هر گام 1.6us، Q16 */
     if (np >= 3) {
-        int32_t rem = (sx * 16) % sw, e8 = (rem * 256) / sw;   /* اصلاح گرد شدن x میانگین */
+        int64_t rem = (sx * 16) % sw, e8 = (rem * 256) / sw;   /* اصلاح گرد شدن x میانگین */
         cxx -= (e8 * rem) >> 10;
         cxy -= (e8 * (swy >> 4)) >> 6;
         if (cxx <= 0) return -1;
-        uint32_t u = (uint32_t)abs32(cxy), qq = u / (uint32_t)cxx, rr = u % (uint32_t)cxx;
-        if (qq >= 0x7FFFFUL) qq = 0x7FFFFUL;
-        for (uint8_t i = 0; i < 12; i++) {             /* b16 = cxy * 4096 / cxx */
-            qq <<= 1; rr <<= 1;
-            if (rr >= (uint32_t)cxx) { rr -= (uint32_t)cxx; qq |= 1; }
-        }
-        b16 = (cxy < 0) ? -(int32_t)qq : (int32_t)qq;
+        int64_t q16 = (cxy < 0 ? -cxy : cxy) * 4096LL / cxx;
+        if (q16 > 0x7FFFFFFLL) q16 = 0x7FFFFFFLL;
+        b16 = (int32_t)((cxy < 0) ? -q16 : q16);
     } else {
         int32_t v1 = (km + 1 < ET_N) ? c[km + 1] : 0;
         b16 = (v1 > 0) ? ((int32_t)log2q8((uint32_t)v1) - (int32_t)log2q8((uint32_t)mx)) * 256L
@@ -1677,6 +1680,7 @@ static int16_t et_fit(const int32_t *c, int32_t min_amp) {
     if (tau10 > 30000L) tau10 = 30000L;
     s_et_tau10 = (int16_t)tau10;
     int32_t id = ((140L * ((int32_t)log2q8((uint32_t)tau10) - 850L)) >> 8) + 100L;
+    s_et_visc_valid = 1;
     return (int16_t)clamp32(id, 0, 990);
 }
 
@@ -1707,8 +1711,9 @@ static int16_t et_block(const uint16_t *raw, uint8_t active, int8_t pol, uint8_t
     if (w) {
         uint8_t big = 0;
         for (uint8_t k = 0; k < ET_N; k++) {
-            s_et_acc[k] += d[k] * (int32_t)w;
-            if (abs32(s_et_acc[k]) > (1L << 30)) big = 1;
+            int64_t z = (int64_t)s_et_acc[k] + (int64_t)d[k] * w;
+            if (z > (1LL << 30) || z < -(1LL << 30)) big = 1;
+            else s_et_acc[k] = (int32_t)z;
         }
         s_et_wsum += w;
         if (big || s_et_wsum > 60000U) {
@@ -1724,6 +1729,7 @@ static void et_reset_pass(void) {
     s_et_pass = 0;
     s_et_peak = 0;
     s_et_id_raw = -1;
+    s_et_visc_valid = 0;
     s_id_n = 0;
     s_id_hist[0] = s_id_hist[1] = s_id_hist[2] = 0;
 }
@@ -1750,13 +1756,15 @@ static void et_search_block(const uint16_t *eb, const dsp_t *d, const det_t *r) 
 static int32_t model_score(const model_t *m, int16_t id, int16_t fe) {
     if (!m->valid) return INT32_MAX;
     int32_t dx = (int32_t)id - m->c_id;
-    if (fe < 0) return dx * dx * m->i_x1;
+    if (fe < 0) {
+        int64_t q = (int64_t)dx * dx * m->i_x1;
+        return q >= INT32_MAX ? INT32_MAX : (q < 0 ? 0 : (int32_t)q);
+    }
     int32_t dy = (int32_t)fe - m->c_fe;
-    int32_t s = dx * dx * m->i_xx + dy * dy * m->i_yy;
-    int32_t b = 2L * dx * dy * m->i_xy;
-    if (b > 0 && s > INT32_MAX - b) return INT32_MAX;
-    s += b;
-    return (s < 0) ? 0 : s;
+    int64_t q = (int64_t)dx * dx * m->i_xx + (int64_t)dy * dy * m->i_yy
+              + 2LL * dx * dy * m->i_xy;
+    if (q >= INT32_MAX) return INT32_MAX;
+    return (q < 0) ? 0 : (int32_t)q;
 }
 
 static uint8_t gold_model_count(void) {
@@ -1787,10 +1795,10 @@ static cls_t classify(int16_t id, int16_t fe) {
     }
     if (cfg.iron_reject && fe >= 0 && fe > iron_gate()) return CLS_IRON;
     /* انحنای منحنی ET: آهن/خاک مغناطیسی واماندگی بلندتری دارند (visc بزرگ) */
-    if (cfg.iron_reject && fe >= 0 && s_et_visc16 > IRON_VISC_MIN &&
+    if (cfg.iron_reject && s_et_visc_valid && fe >= 0 && s_et_visc16 > IRON_VISC_MIN &&
         fe > iron_gate() - 40) return CLS_IRON;
     /* طلای بدون کالیبره: پنجرهٔ باریکتر + منحنی نمایی + FE زیر دروازهٔ آهن */
-    if (cfg.gold_mode && !gm && id >= GOLD_ID_LO10 && id <= GOLD_ID_HI10 &&
+    if (cfg.gold_mode && !gm && s_et_visc_valid && id >= GOLD_ID_LO10 && id <= GOLD_ID_HI10 &&
         s_et_visc16 <= GOLD_VISC_MAX && (fe < 0 || fe < iron_gate())) return CLS_GOLD;
     if (cfg.soil_reject && cfg.soil.valid &&
         model_score(&cfg.soil, id, fe) < (int32_t)cfg.soil_reject * M2_ONE)
