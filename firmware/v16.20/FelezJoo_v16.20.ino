@@ -2317,12 +2317,12 @@ static void cal_run(uint8_t target) {
     if (!keys_wait_ok()) return;
     lcd_msg_P(k_s_zero, NULL);
     zero_run(ZERO_FRAMES, 1);
-    lcd_msg_P(PSTR("Sweep target"), PSTR("over coil + OK"));
+    lcd_msg_P(PSTR("Sweep target"), PSTR("coil + OK"));
     if (!keys_wait_ok()) return;
     capture_run(&a);
 
     if (a.why) {
-        PGM_P m = (a.why == 3) ? PSTR("Overload! raise") : (a.why == 1) ? PSTR("Weak signal!") : PSTR("No valid ID!");
+        PGM_P m = (a.why == 3) ? PSTR("Overload!") : (a.why == 1) ? PSTR("Weak signal!") : PSTR("No valid ID!");
         lcd_msg_P(m, PSTR("Not saved"));
         audio_beep(300, 400);
         wdt_delay_ms(1500);
@@ -2357,7 +2357,7 @@ static void cal_run(uint8_t target) {
         audio_beep(1500, 150);
         wdt_delay_ms(1200);
     }
-    lcd_msg_P(PSTR("Remove target"), PSTR("then press OK"));
+    lcd_msg_P(PSTR("Remove target"), PSTR("press OK"));
     keys_wait_ok();
     lcd_msg_P(k_s_zero, NULL);
     zero_run(ZERO_FRAMES, 1);
@@ -2401,7 +2401,7 @@ static void auto_cal_run(void) {
         wdt_delay_ms(940);
         if (keys_get(0) == KEY_LEFT) { keys_wait_release(); balance_run(0); return; }
     }
-    lcd_msg_P(PSTR("PUMP coil now!"), PSTR("Soil+noise check"));
+    lcd_msg_P(PSTR("PUMP coil now!"), PSTR("Soil check"));
     audio_beep(1500, 200);
     s_cap_pump = 1;
     s_cap_frames = (uint16_t)(5000U / (s_frame_ms ? s_frame_ms : 20));
@@ -2653,7 +2653,7 @@ static int32_t depth_sweep(uint8_t cm) {
         l[p] = 0;
         wdt_delay_ms(1200);
         lcd_line(0, l);                 /* LCD فقط 2 سطر دارد (حداکثر 15 کاراکتر) */
-        lcd_line_P(1, PSTR("Raise sens/depth"));
+        lcd_line_P(1, PSTR("Raise sens"));
         wdt_delay_ms(1500);
         return 0;
     }
@@ -2731,7 +2731,7 @@ static void ns_list_run(void) {
         if (k == KEY_LEFT) return;
         if (k == KEY_UP) sel = sel ? (uint8_t)(sel - 1) : (uint8_t)(cfg.ns_count - 1);
         else if (k == KEY_DOWN) { if (++sel >= cfg.ns_count) sel = 0; }
-        else if (k == KEY_OK && confirm_P(PSTR("Delete this NS?"))) {
+        else if (k == KEY_OK && confirm_P(PSTR("Delete NS?"))) {
             for (uint8_t i = sel; i + 1 < cfg.ns_count; i++) {
                 cfg.ns_id[i] = cfg.ns_id[i + 1];
                 cfg.ns_fe[i] = cfg.ns_fe[i + 1];
@@ -2793,13 +2793,13 @@ static uint8_t menu_run(void) {
             } else if (dir > 0 && sel == MI_DEPTHCAL) {
                 depth_cal_run();
             } else if (dir > 0 && sel == MI_GOLDCLEAR) {
-                if (confirm_P(PSTR("Clear Gold Cal?"))) {
+                if (confirm_P(PSTR("Clear Gold?"))) {
                     memset(cfg.gold, 0, sizeof(cfg.gold));
                     cfg.gold_next = 0;
                     settings_save();
                 }
             } else if (dir > 0 && sel == MI_NSCLEAR) {
-                if (confirm_P(PSTR("Clear Not-Sense?"))) {
+                if (confirm_P(PSTR("Clear NS?"))) {
                     cfg.ns_count = 0;
                     memset(cfg.ns_id, 0, sizeof(cfg.ns_id));
                     memset(cfg.ns_fe, 0, sizeof(cfg.ns_fe));
@@ -3219,7 +3219,7 @@ static void balance_run(uint8_t soil) {
     }
     s_coil_err = 0;
     if (p == 2) {
-        lcd_msg_P(PSTR("Signal unstable"), PSTR("Lift coil, retry"));
+        lcd_msg_P(PSTR("Unstable sig"), PSTR("Lift & retry"));
         audio_beep(600, 150);
         wdt_delay_ms(900);
     }
