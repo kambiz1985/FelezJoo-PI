@@ -69,13 +69,8 @@ jobs:
           echo "::notice::$(grep '^\[' sim.log | tr '\n' ' ')"
       - name: Build v16.20 HEX from firmware/v16.20 source
         run: |
-          set +e
+          set -o pipefail
           make v16.20-artifacts 2>&1 | tee v1620.log
-          rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ]; then
-            echo "::error::v16.20 build failed (rc=$rc): $(tail -n 40 v1620.log | tr '\n' ' ')"
-            exit "$rc"
-          fi
           echo "::notice::$(grep 'Size check' v1620.log | tr '\n' ' ')"
       - name: Commit rebuilt v16.19-Opt + v16.20 artifacts (manual workflow_dispatch only)
         if: github.event_name == 'workflow_dispatch' && inputs.commit_artifacts == true
