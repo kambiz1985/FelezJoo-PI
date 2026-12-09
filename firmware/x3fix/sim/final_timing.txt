@@ -1,0 +1,87 @@
+
+=== x3 3.00 ===
+  hex=FelezJoo_PI_v3_00.hex flash=19696B cycles=358M instr=179M (5.3s)
+  pulses=13  samples/pulse=7.0  ADC starts(ch0)=112  ADC reads=133
+  pulse width        = 199.900 us  (sd 0.000)
+  turn-off -> sample1= 11.500 us  (sd 6.231, min 1.900, max 21.100)
+  sample1 -> sample2 = 21.600 us  (sd 0.000, min 21.600, max 21.600)
+  pulse period       = 14281.050 us  (sd 0.000, median 14281.050, outliers 0)
+
+=== x3 ref ===
+  hex=x3_ref_recon.hex flash=808B cycles=36M instr=23.9M (0.8s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=883  ADC reads=883
+  pulse width        = 200.250 us  (sd 0.000)
+  turn-off -> sample1= 12.325 us  (sd 6.363, min 2.250, max 22.400)
+  sample1 -> sample2 = 22.336 us  (sd 0.089, min 22.300, max 22.550)
+  pulse period       = 14281.200 us  (sd 0.051, median 14281.200, outliers 0)
+
+=== x3 recon ===
+  hex=x3_recon.hex flash=320B cycles=36M instr=23.9M (0.9s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=883  ADC reads=883
+  pulse width        = 200.050 us  (sd 0.000)
+  turn-off -> sample1= 12.075 us  (sd 6.363, min 2.000, max 22.150)
+  sample1 -> sample2 = 21.836 us  (sd 0.089, min 21.800, max 22.050)
+  pulse period       = 14281.200 us  (sd 0.072, median 14281.175, outliers 0)
+
+=== v16.18 ===
+  hex=FelezJoo_v16.18_x3fix.hex flash=32246B cycles=235M instr=118.6M (4.8s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=4034  ADC reads=4087
+  pulse width        = 200.000 us  (sd 0.014)
+  turn-off -> sample1= 12.050 us  (sd 1.822, min 9.650, max 14.450)
+  sample1 -> sample2 = 20.800 us  (sd 0.000, min 20.800, max 20.800)
+  pulse period       = 14286.400 us  (sd 0.014, median 14286.400, outliers 0)
+
+=== v16.19 ===
+  hex=FelezJoo_v16.19_x3fix.hex flash=32050B cycles=235M instr=118.6M (4.8s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=4044  ADC reads=4095
+  pulse width        = 199.996 us  (sd 0.013)
+  turn-off -> sample1= 13.200 us  (sd 1.822, min 10.800, max 15.600)
+  sample1 -> sample2 = 20.829 us  (sd 0.046, min 20.800, max 20.900)
+  pulse period       = 14286.402 us  (sd 0.060, median 14286.425, outliers 0)
+
+=== v16.19-Opt ===
+  hex=FelezJoo_v16.19_Opt_x3fix.hex flash=32280B cycles=235M instr=118.9M (5.1s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=5324  ADC reads=5387
+  pulse width        = 200.000 us  (sd 0.000)
+  turn-off -> sample1= 12.943 us  (sd 2.149, min 7.800, max 15.800)
+  sample1 -> sample2 = 20.800 us  (sd 0.000, min 20.800, max 20.800)
+  pulse period       = 14662.477 us  (sd 1990.011, median 14286.400, outliers 1)
+
+=== v16.20 ===
+  hex=FelezJoo_v16.20_x3fix.hex flash=30676B cycles=235M instr=118.9M (5.1s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=5324  ADC reads=5387
+  pulse width        = 200.000 us  (sd 0.000)
+  turn-off -> sample1= 12.943 us  (sd 2.149, min 7.800, max 15.800)
+  sample1 -> sample2 = 20.800 us  (sd 0.000, min 20.800, max 20.800)
+  pulse period       = 14662.477 us  (sd 1990.011, median 14286.400, outliers 1)
+
+=== v16.21 ===
+  hex=FelezJoo_v16.21_x3fix.hex flash=30676B cycles=235M instr=118.9M (5.0s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=5324  ADC reads=5387
+  pulse width        = 200.000 us  (sd 0.000)
+  turn-off -> sample1= 12.943 us  (sd 2.149, min 7.800, max 15.800)
+  sample1 -> sample2 = 20.800 us  (sd 0.000, min 20.800, max 20.800)
+  pulse period       = 14662.477 us  (sd 1990.011, median 14286.400, outliers 1)
+
+=== SUMMARY (original x3 vs x3fix) ===
+build            pw_us    off->s1_us  s1->s2_us  period_us  samples  flash_B
+x3 3.00           199.90       11.50      21.60    14281.0      7.0    19696
+x3 ref            200.25       12.33      22.34    14281.2      7.0      808
+x3 recon          200.05       12.08      21.84    14281.2      7.0      320
+v16.18            200.00       12.05      20.80    14286.4      7.0    32246
+v16.19            200.00       13.20      20.83    14286.4      7.0    32050
+v16.19-Opt        200.00       12.94      20.80    14286.4      7.0    32280
+v16.20            200.00       12.94      20.80    14286.4      7.0    30676
+v16.21            200.00       12.94      20.80    14286.4      7.0    30676
+
+=== REMAINING DEVIATION vs x3 (us) ===
+build            d(pw)     d(off->s1)  d(s1->s2)  d(period)
+x3 ref              0.35        0.83       0.74       0.15
+x3 recon            0.15        0.58       0.24       0.13
+v16.18              0.10        0.55      -0.80       5.35
+v16.19              0.10        1.70      -0.77       5.38
+v16.19-Opt          0.10        1.44      -0.80       5.35
+v16.20              0.10        1.44      -0.80       5.35
+v16.21              0.10        1.44      -0.80       5.35
+
+wrote sim/timing_results.json

@@ -1,0 +1,13 @@
+avr-size --format=avr --mcu=atmega328p, ATmega328P @ 20 MHz
+Original sources compiled with the same final flag set; final = firmware/x3fix sources.
+
+variant      orig_flash final_flash   free orig_RAM final_RAM RAM_free
+v16.18            32346       32246    522      935      1296      752
+v16.19            32224       32050    718      933      1294      754
+v16.19-Opt        32464       32280    488      924      1285      763
+v16.20            30860       30676   2092      925      1286      762
+v16.21            30860       30676   2092      925      1286      762
+
+Calibration firmware:
+sim/x3_recon.elf         flash= 320 RAM=  0
+sim/x3_ref_recon.elf     flash= 808 RAM= 13

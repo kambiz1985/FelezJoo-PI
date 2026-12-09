@@ -1,0 +1,45 @@
+=== original x3 3.00 ===
+
+=== x3 3.00 ===
+  hex=FelezJoo_PI_v3_00.hex flash=19696B cycles=358M instr=179M (5.4s)
+  pulses=13  samples/pulse=7.0  ADC starts(ch0)=112  ADC reads=133
+  pulse width        = 199.900 us  (sd 0.000)
+  turn-off -> sample1= 11.500 us  (sd 6.231, min 1.900, max 21.100)
+  sample1 -> sample2 = 21.600 us  (sd 0.000, min 21.600, max 21.600)
+  pulse period       = 14281.050 us  (sd 0.000, median 14281.050, outliers 0)
+
+=== SUMMARY (original x3 vs x3fix) ===
+build            pw_us    off->s1_us  s1->s2_us  period_us  samples  flash_B
+x3 3.00           199.90       11.50      21.60    14281.0      7.0    19696
+
+=== REMAINING DEVIATION vs x3 (us) ===
+build            d(pw)     d(off->s1)  d(s1->s2)  d(period)
+
+wrote ../sim/timing_x3.json
+
+=== x3_reference reconstruction ===
+
+=== x3 ref ===
+  hex=x3_ref_recon.hex flash=808B cycles=36M instr=23.9M (0.8s)
+  pulses=39  samples/pulse=7.0  ADC starts(ch0)=883  ADC reads=883
+  pulse width        = 200.250 us  (sd 0.000)
+  turn-off -> sample1= 12.325 us  (sd 6.363, min 2.250, max 22.400)
+  sample1 -> sample2 = 22.336 us  (sd 0.089, min 22.300, max 22.550)
+  pulse period       = 14281.200 us  (sd 0.051, median 14281.200, outliers 0)
+
+=== SUMMARY (original x3 vs x3fix) ===
+build            pw_us    off->s1_us  s1->s2_us  period_us  samples  flash_B
+x3 ref            200.25       12.33      22.34    14281.2      7.0      808
+
+wrote ../sim/timing_x3ref.json
+
+=== ACCEPTANCE: original x3 vs x3_reference (+/-1 us) ===
+row                                      x3      recon     delta  result
+pulse width (us)                    199.900    200.250    +0.350  PASS
+turn-off -> sample1 mean (us)        11.500     12.325    +0.825  PASS
+turn-off -> sample1 min (us)          1.900      2.250    +0.350  PASS
+sample1 -> sample2 (us)              21.600     22.336    +0.736  PASS
+pulse period (us)                 14281.050  14281.200    +0.150  PASS
+samples per pulse                       7.0        7.0            PASS
+
+ACCEPTANCE: PASS (0 failing rows)
