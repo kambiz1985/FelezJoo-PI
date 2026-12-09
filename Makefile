@@ -35,6 +35,16 @@ test-timing:
 
 test-all: test-main test-timing
 
+# Offline HEX build with the AVR-GCC WebAssembly toolchain (no avr-gcc needed).
+# Produces firmware/v3.35/FelezJoo_v3.35_rewrite.{hex,eep}.
+HEX_OUT=firmware/v3.35/FelezJoo_v3.35_rewrite.hex
+
+hex-wasm:
+	node tools/build_hex.mjs main.c $(HEX_OUT)
+
 clean:
 	rm -f $(TARGET).elf $(TARGET).hex $(TEST_MAIN)
+
+clean-hex:
+	rm -f $(HEX_OUT) $(HEX_OUT:.hex=.eep)
 

@@ -10,6 +10,7 @@ build/
 # Persistent v16.19P deliverables (ELF used by the simulator, .eep by Demo100)
 !firmware/v16.19-Opt/*.elf
 !firmware/v16.19-Opt/*.eep
+!firmware/v3.35/*.eep
 
 # Host test binaries
 tests/test_main_v3_35
@@ -24,3 +25,6 @@ __pycache__/
 Thumbs.db
 *.swp
 *~
+
+# AVR-GCC wasm toolchain (installed on demand, ~54 MB)
+node_modules/

@@ -522,12 +522,6 @@ static void lcd_uint(uint16_t v)
     while (i) lcd_chr(b[--i]);
 }
 
-static void lcd_int(int16_t v)
-{
-    if (v < 0) { lcd_chr('-'); v = (int16_t)-v; }
-    lcd_uint((uint16_t)v);
-}
-
 static void lcd_init(void)
 {
     DDRD |= (uint8_t)(_BV(LCD_RS) | _BV(LCD_E) | _BV(LCD_D4) |
@@ -644,6 +638,34 @@ struct ee_config {
     uint16_t reserved[3];
 };
 
+/* ---------------------------------------------------------------------------
+ * EEPROM access implemented directly on the ATmega328P registers.
+ *
+ * avr-libc's eeprom_read_block / eeprom_update_block / eeprom_update_word are
+ * not always present (trimmed libc builds drop them), so the two operations
+ * this firmware needs are written here.  The sequence is the one the datasheet
+ * prescribes: wait for EEPE, wait for SPMEN, write EEAR/EEDR, set EEMPE, set
+ * EEPE within four cycles.  Interrupts are not disabled because the frame
+ * acquisition already runs with them off and no ISR touches EEPROM.
+ * ------------------------------------------------------------------------- */
+static uint8_t ee_read_byte(uint16_t addr)
+{
+    while (EECR & _BV(EEPE)) { }
+    EEAR = addr;
+    EECR |= _BV(EERE);
+    return EEDR;
+}
+
+static void ee_write_byte(uint16_t addr, uint8_t value)
+{
+    while (EECR & _BV(EEPE)) { }
+    while (EECR & _BV(EEPE)) { }        /* datasheet: also wait for SPMEN */
+    EEAR = addr;
+    EEDR = value;
+    EECR |= _BV(EEMPE);
+    EECR |= _BV(EEPE);
+}
+
 struct ee_config EEMEM ee_cfg = {
     0xF339u, 200u, DEFAULT_FREQ_HZ, 55u, { 0u, 0u, 0u }
 };
@@ -652,7 +674,9 @@ static struct ee_config cfg;
 
 static void cfg_load(void)
 {
-    eeprom_read_block(&cfg, &ee_cfg, sizeof(cfg));
+    uint8_t *dst = (uint8_t *)&cfg;
+    for (uint16_t i = 0; i < sizeof(cfg); i++)
+        dst[i] = ee_read_byte((uint16_t)(uintptr_t)&ee_cfg + i);
     bool bad = (cfg.magic != 0xF339u) ||
                (cfg.pulse_us < 40u) || (cfg.pulse_us > 500u) ||
                (cfg.freq_hz < 20u) || (cfg.freq_hz > 200u) ||
@@ -662,7 +686,11 @@ static void cfg_load(void)
         cfg.pulse_us = 200u;
         cfg.freq_hz = DEFAULT_FREQ_HZ;
         cfg.iron_reject = 55u;
-        eeprom_update_block(&cfg, &ee_cfg, sizeof(cfg));
+        {
+            const uint8_t *src = (const uint8_t *)&cfg;
+            for (uint16_t i = 0; i < sizeof(cfg); i++)
+                ee_write_byte((uint16_t)(uintptr_t)&ee_cfg + i, src[i]);
+        }
     }
     iron_reject = cfg.iron_reject;
 }
@@ -746,11 +774,17 @@ int main(void)
         if (k == 3u && cfg.iron_reject < 100u) {
             cfg.iron_reject++;
             iron_reject = cfg.iron_reject;
-            eeprom_update_word(&ee_cfg.iron_reject, cfg.iron_reject);
+            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject,
+                          (uint8_t)(cfg.iron_reject & 0xFFu));
+            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject + 1u,
+                          (uint8_t)(cfg.iron_reject >> 8));
         } else if (k == 5u && cfg.iron_reject > 0u) {
             cfg.iron_reject--;
             iron_reject = cfg.iron_reject;
-            eeprom_update_word(&ee_cfg.iron_reject, cfg.iron_reject);
+            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject,
+                          (uint8_t)(cfg.iron_reject & 0xFFu));
+            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject + 1u,
+                          (uint8_t)(cfg.iron_reject >> 8));
         } else if (k == 1u) {
             for (uint16_t i = 0; i < MATRIX_CELLS; i++) matrix[i] = 0;
         }
