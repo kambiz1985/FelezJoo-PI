@@ -17,5 +17,24 @@ $(TARGET).hex: $(TARGET).elf
 size: $(TARGET).elf
 	avr-size -C --mcu=$(MCU) $<
 
+# Host-side verification of the acquisition timing and the discrimination
+# maths.  No AVR toolchain needed: main.c is compiled against tests/avr_mock.
+CXX_HOST=g++
+HOSTFLAGS=-std=c++17 -Wall -Wextra -I tests/avr_mock
+TEST_MAIN=tests/test_main_v3_35
+TEST_TIMING=tools/verify_main_timing.py
+
+test-main: $(TEST_MAIN)
+	./$(TEST_MAIN)
+
+$(TEST_MAIN): tests/test_main_v3_35.cpp main.c
+	$(CXX_HOST) $(HOSTFLAGS) -o $@ $<
+
+test-timing:
+	python3 $(TEST_TIMING)
+
+test-all: test-main test-timing
+
 clean:
-	rm -f $(TARGET).elf $(TARGET).hex
+	rm -f $(TARGET).elf $(TARGET).hex $(TEST_MAIN)
+

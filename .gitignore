@@ -11,6 +11,9 @@ build/
 !firmware/v16.19-Opt/*.elf
 !firmware/v16.19-Opt/*.eep
 
+# Host test binaries
+tests/test_main_v3_35
+
 # Python artifacts
 __pycache__/
 *.pyc

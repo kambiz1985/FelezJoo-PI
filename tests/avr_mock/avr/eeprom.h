@@ -5,6 +5,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#ifndef EEMEM
+#define EEMEM   /* EEPROM variable attribute; meaningless on the host */
+#endif
+
 static uint8_t g_mock_eeprom[1024];
 
 static inline uint8_t eeprom_read_byte(const uint8_t *addr) {
