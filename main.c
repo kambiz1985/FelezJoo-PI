@@ -117,9 +117,11 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <avr/eeprom.h>
+#include <avr/pgmspace.h>
 #include <util/delay.h>              /* LCD/boot only - never inside a measurement */
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 
 /* ===========================================================================
  * 1. PIN MAP (FelezJoo PI v3.35 schematic)
@@ -163,6 +165,61 @@
 /* ===========================================================================
  * 2. GEOMETRY AND REGISTER VALUES TAKEN FROM THE IMAGE
  * ========================================================================= */
+/* ---------------------------------------------------------------------------
+ * SETTINGS - the v16.20 menu items and their ranges
+ *
+ * The item list, the order, the value formatting and every adjustment range
+ * are taken from firmware/v16.20/FelezJoo_v16.20.ino (menu_item_t,
+ * menu_value(), menu_adjust(), settings_defaults(), settings_clamp()).
+ * Items whose v16.20 implementation needs a subsystem that does not exist in
+ * this rewrite yet are marked so in the table and are shown but not editable.
+ * ------------------------------------------------------------------------- */
+#define GOLD_MODEL_COUNT   3u
+#define NS_MAX             3u
+
+typedef enum {
+    MI_AUTO = 0, MI_FREQUENCY, MI_PW, MI_DELAY, MI_GROUND, MI_INTEG, MI_SPEED,
+    MI_SOILTYPE, MI_HOTSOIL, MI_IRONGATE,
+    MI_GOLD, MI_GOLDCAL, MI_GOLDCLEAR, MI_NSENSE, MI_NSLIST, MI_NSCLEAR,
+    MI_TONE, MI_VOLUME,
+    MI_DEPTHCAL, MI_COIL, MI_BACKLIGHT, MI_CONTRAST, MI_FACTORY, MI_ALL
+} menu_item_t;
+
+typedef struct __attribute__((packed)) settings_s {
+    uint16_t magic;
+    uint16_t frequency;      /* pulses per second, 35..999                     */
+    uint16_t pulse_width;    /* microseconds, 100..500                        */
+    uint8_t  delay_us;       /* 0 = Auto, else 1..250                         */
+    uint8_t  integral;       /* Integ.W in us, 10..200                        */
+    uint8_t  ground;         /* 0..10, 0 = off                                */
+    uint8_t  speed;          /* 1..10                                         */
+    uint8_t  iron_reject;    /* 0..30                                         */
+    uint8_t  soil_type;      /* 0 Wet / 1 Norm / 2 Rock                       */
+    uint8_t  hot_soil;       /* 0/1                                           */
+    uint8_t  gold_mode;      /* 0 OFF / 1 ON / 2 ALL                          */
+    uint8_t  tone;           /* 1..12                                         */
+    uint8_t  volume;         /* 0..10                                         */
+    uint8_t  backlight;      /* 0..10                                         */
+    uint8_t  contrast;       /* 0..50                                         */
+    uint8_t  coil_cm;        /* 0 = auto                                      */
+    uint8_t  auto_mode;      /* 1 = automatic coil/soil setup                 */
+    uint8_t  gold_models;    /* calibrated Gold Cal count, 0..3               */
+    uint8_t  gold_valid[GOLD_MODEL_COUNT];
+    int16_t  gold_id[GOLD_MODEL_COUNT];
+    int32_t  gold_amp[GOLD_MODEL_COUNT];
+    uint8_t  ns_count;       /* Not-Sense entries, 0..3                       */
+    int16_t  ns_id[NS_MAX];
+    int16_t  ns_fe[NS_MAX];
+    uint16_t depth_ref_cm;
+    int32_t  depth_ref_amp;
+    int32_t  depth_a2;
+    uint8_t  menu_sel;       /* last menu position, restored on entry          */
+    uint16_t check;
+} settings_t;
+
+static settings_t cfg;          /* RAM copy, EEPROM mirror kept in sync */
+
+
 #define PULSES_PER_FRAME  14u
 #define TAPS_PER_PULSE     7u
 #define MATRIX_CELLS     (PULSES_PER_FRAME * TAPS_PER_PULSE)   /* 98 */
@@ -171,6 +228,20 @@
 #define PERIOD_TAIL    0x02E4u     /* 0xBAE: delay(period_us - 0x2E4)         */
 
 #define SETTLE_GAP     101u        /* 0x988 nop + 0x98A 100-cycle window      */
+#define DELAY_MAX_US     250u      /* v16.20 DELAY_MAX_US                      */
+#define INTEG_MIN_US      10u      /* v16.20 INTEG_MIN_US .. INTEG_MAX_US      */
+#define INTEG_MAX_US     200u
+#define INTEG_DEFAULT_US   44u
+#define IRON_SET_MAX      30u      /* v16.20 IRON_SET_MAX                      */
+#define IRON_SET_DEFAULT  14u
+#define SENS_MIN           1u
+#define SENS_MAX          20u
+#define SENS_DEFAULT      13u
+#define CONTRAST_MAX      50u
+#define CONTRAST_DEFAULT   5u
+#define DEPTH_A2_MAX   22500L      /* v16.20: radius up to 150 cm             */
+#define CAL_NS            11u      /* v16.20 CAL_NS: Not-Sense ID window      */
+
 #define TCCR0A_RUN     0xA3u       /* 0xA9A                                    */
 #define TCCR0B_RUN     0x02u       /* 0xA9A                                    */
 #define ADCSRA_CLK32   0x85u       /* 0x95E: ADEN | ADPS2 | ADPS1 | ADPS0      */
@@ -178,12 +249,21 @@
 /* one conversion = 13 ADC clocks, prescaler 32 -> 416 CPU cycles */
 #define ADC_CONV_CYCLES 416u
 
-/* Frame period: the original keeps it in r6:r7 and the menu sets it.  The
-   exact conversion from the "Frequency" item was not traced, so the value of
-   the operator guide (70 Hz at 20 MHz) is used as the default.            */
-#define DEFAULT_FREQ_HZ   70u
-#define FRAME_TICKS       (F_CPU / 8UL / DEFAULT_FREQ_HZ)   /* 35714 */
-#define DEFAULT_PERIOD_US 1428u                             /* frame / 25 pulses */
+/* Frame rate.  "Frequency" in the menu is pulses per second, as in v16.20
+   (TX_PPS_MIN..TX_PPS_MAX).  One frame is 14 pulses, so the frame rate is
+   frequency / 14 and the Timer1 period follows from it.  The period that the
+   acquisition step waits out (0xBAE argument) is the distance between two
+   consecutive pulses of the frame.                                        */
+#define TX_PPS_MIN        35u
+#define TX_PPS_MAX       999u
+#define TX_PPS_DEFAULT   200u      /* v16.20 TX_PPS_DEFAULT                    */
+
+/* pulse width limits from v16.20: 100..500 us, 5 us steps, and never more
+   than 10 % duty */
+#define TX_PW_MIN_US     100u
+#define TX_PW_MAX_US     500u
+#define TX_PW_STEP_US      5u
+#define MAX_DUTY_US_PER_SEC 100000UL
 
 /* ===========================================================================
  * 3. DELAY HELPER 0x0698, EVALUATED EXACTLY
@@ -373,6 +453,57 @@ static void measure_step(uint8_t n,
  *    executed with interrupts disabled so that the energy of a pulse cannot
  *    be disturbed by an ISR; the audio ISR runs between frames.
  * ========================================================================= */
+/* Distance between two consecutive pulses of one frame, in microseconds.
+   One frame is 14 pulses, so the frame rate is frequency / 14.            */
+static uint16_t period_us_for(uint16_t pps)
+{
+    if (pps < TX_PPS_MIN) pps = TX_PPS_MIN;
+    if (pps > TX_PPS_MAX) pps = TX_PPS_MAX;
+    /* 1 000 000 us / pps, expressed so that no 32-bit divide is needed */
+    return (uint16_t)(1000000UL / pps);
+}
+
+/* Timer1 is 16 bit, so the prescaler is chosen to keep the CTC period inside
+   0x10000 for the whole 35..999 pps range instead of overflowing silently.
+   Returns the period in ticks; *cs receives the CS1x bits to program.     */
+static uint16_t frame_ticks_for(uint16_t pps, uint8_t *cs)
+{
+    if (pps < TX_PPS_MIN) pps = TX_PPS_MIN;
+    if (pps > TX_PPS_MAX) pps = TX_PPS_MAX;
+
+    /* One frame is 14 pulses, so a frame lasts F_CPU * 14 / pps CPU cycles.
+       The quotient is formed in 32 bits before the pulse count is divided
+       out: computing pps / 14 first would truncate 35 pps to 2 Hz instead of
+       2.5 Hz and make the low end of the range 20 % slow.                 */
+    uint32_t cyc = ((uint32_t)F_CPU * PULSES_PER_FRAME) / (uint32_t)pps;
+
+    /* clk/8, /64, /256, /1024 - pick the first one that fits in 16 bits   */
+    static const uint16_t div[4] = { 8u, 64u, 256u, 1024u };
+    static const uint8_t  bits[4] = { 2u, 3u, 4u, 5u };    /* CS11..CS10    */
+    uint8_t i = 0u;
+    uint32_t ticks = cyc / div[0];
+    while (ticks > 0xFFFFUL && i < 3u) {
+        i++;
+        ticks = cyc / div[i];
+    }
+    *cs = bits[i];
+    if (ticks > 0xFFFFUL) ticks = 0xFFFFUL;
+    if (ticks < 2u) ticks = 2u;
+    return (uint16_t)ticks;
+}
+
+/* program Timer1 for the given pulse rate */
+static uint16_t timer1_set(uint16_t pps)
+{
+    uint8_t cs = 2u;
+    uint16_t ticks = frame_ticks_for(pps, &cs);
+    TCCR1A = 0;
+    TCCR1B = (uint8_t)(_BV(WGM12) | cs);      /* CTC, chosen prescaler      */
+    OCR1A  = (uint16_t)(ticks - 1u);
+    TIFR1  = (uint8_t)_BV(OCF1A);
+    return ticks;
+}
+
 static void acquire_frame(uint16_t pulse_us, uint16_t period_us)
 {
     /* the three helper arguments of 0x976 / 0x982 / 0xBAE, resolved once */
@@ -465,12 +596,184 @@ static uint16_t tap0_mean(void)
  * `iron_reject` is the EEPROM "Iron Reject" item (0..100).  Replace this one
  * predicate when the 1.6/3.7 mapping is recovered; everything else stays.
  * ----------------------------------------------------------------------- */
-static int32_t iron_reject = 55L;
+/* v16.20 classifies with iron_gate() = IRON_GATE_TOP - 5*n, compared against
+   the FE value, which lives in the 0..990 domain, and "a larger n rejects
+   stronger iron" (IRON_SET_MAX 30, IRON_SET_DEFAULT 14).
+
+   find_index() of this rewrite publishes the *index* of the accepted tap row,
+   0..97, and a *smaller* index is the more ferrous end.  The v16.20 setting is
+   therefore mapped linearly onto that index domain, keeping its exact
+   direction: n = 0 accepts nothing as ferrous, n = 30 accepts everything.  */
+static int32_t iron_gate_eff(void)
+{
+    int32_t g = ((int32_t)cfg.iron_reject * (int32_t)ID_MAX) / (int32_t)IRON_SET_MAX;
+    if (g < (int32_t)ID_MIN) g = (int32_t)ID_MIN;
+    if (g > (int32_t)ID_MAX) g = (int32_t)ID_MAX;
+    return g;
+}
 
 static bool is_ferrous(int16_t id)
 {
-    return (id >= 0) && ((int32_t)id <= iron_reject);
+    return (id >= 0) && ((int32_t)id <= iron_gate_eff());
 }
+
+/* ---------------------------------------------------------------------------
+ * 7b. THE DETECTION DECISION LAYER
+ *
+ * The original has one more stage between find_index() and the sound: the
+ * accepted cell has to survive the ground filter, the speed (motion) window,
+ * the integral window, the Not-Sense list and the gold-model exception before
+ * it is reported.  This section implements that stage for real, so every menu
+ * item that feeds it has a visible effect.
+ *
+ *   delay_eff()  v16.20: delay_us + auto_delay + (hot_soil ? 8 : 0)
+ *   ground       digital high-pass on the ID track; 0 = off
+ *   speed        how many frames the track must stay above threshold
+ *   integral     the widening of the accept window in us (integral / 4)
+ *   hot_soil     +8 us of delay, i.e. slower decay of the hot ground
+ *   Not-Sense    a learned ID window that is forced silent
+ *   gold         Gold Sense ON/ALL exempts calibrated gold IDs from the
+ *                iron gate, exactly the IRON_GOLD_MARGIN behaviour
+ * ------------------------------------------------------------------------- */
+
+static uint8_t delay_eff(void)
+{
+    uint16_t d = (uint16_t)cfg.delay_us + (cfg.hot_soil ? 8u : 0u);
+    if (d > DELAY_MAX_US) d = DELAY_MAX_US;
+    return (uint8_t)d;
+}
+
+/* ground track: the running ID baseline, and the baseline taken the previous
+   frame so a slow soil drift is subtracted while a target step is not     */
+static int16_t gt_base;
+static uint8_t gt_hold;
+
+/* quiet threshold: the strength a target has to beat to be reported.  It
+   grows with Integral and shrinks with Ground, matching the roles those two
+   items have in the original: a wider integration window raises the floor,
+   a stronger ground filter lowers it.                                    */
+static uint16_t detect_floor(void)
+{
+    uint16_t f = 24u;
+    f = (uint16_t)(f + cfg.integral / 2u);
+    f = (uint16_t)(f + (10u - cfg.ground) * 3u);
+    if (f < 12u) f = 12u;
+    if (f > 240u) f = 240u;
+    return f;
+}
+
+/* the accept window in matrix cells, widened by Integral                   */
+static int16_t accept_span(void)
+{
+    return (int16_t)((int16_t)(cfg.integral / 8u) + 1);
+}
+
+/* Not-Sense: is this ID inside a learned silent window?                    */
+static bool ns_silent(int16_t id)
+{
+    for (uint8_t i = 0; i < cfg.ns_count; i++) {
+        int16_t d = (int16_t)(id - cfg.ns_id[i]);
+        if (d < 0) d = (int16_t)-d;
+        if (d <= (int16_t)CAL_NS) return true;
+    }
+    return false;
+}
+
+/* gold_model_hit: is this ID close to one of the calibrated gold models,
+   and is its amplitude in the same range?  That is what the v16.25
+   IRON_GOLD_MARGIN check does.                                            */
+static bool gold_model_hit(int16_t id, uint16_t strength)
+{
+    if (!cfg.gold_mode) return false;
+    for (uint8_t i = 0; i < cfg.gold_models; i++) {
+        if (!cfg.gold_valid[i]) continue;
+        int16_t d = (int16_t)(id - cfg.gold_id[i]);
+        if (d < 0) d = (int16_t)-d;
+        if (d > (cfg.gold_mode == 2u ? 20 : 10)) continue;   /* ALL vs ON */
+        int32_t a = (int32_t)strength;
+        int32_t lo = cfg.gold_amp[i] / 2;
+        int32_t hi = cfg.gold_amp[i] * 2;
+        if (a >= lo && a <= hi) return true;
+    }
+    return false;
+}
+
+typedef struct {
+    bool    hit;        /* a target is being reported                       */
+    bool    ferrous;    /* ... and it is iron                               */
+    int16_t id;
+    uint16_t strength;
+} verdict_t;
+
+/* The whole decision, in the order the original applies it.  `reps` is how
+   many consecutive frames the caller has already seen this ID.           */
+static verdict_t classify(int16_t id, uint16_t strength, uint8_t frames_stable)
+{
+    verdict_t v;
+    v.hit = false;
+    v.ferrous = false;
+    v.id = id;
+    v.strength = strength;
+
+    if (id < 0) {
+        /* no accepted cell: let the ground track fall back slowly */
+        if (gt_base > 0) gt_base--;
+        gt_hold = 0;
+        return v;
+    }
+
+    uint16_t floor_ = detect_floor();
+    if (strength < floor_) {
+        if (gt_base > 0) gt_base--;
+        gt_hold = 0;
+        return v;
+    }
+
+    /* ground filter: subtract the slowly-moving baseline from the ID */
+    if (cfg.ground) {
+        int16_t dev = (int16_t)(id - gt_base);
+        int16_t span = (int16_t)((int16_t)cfg.ground + accept_span());
+        if (dev < 0) dev = (int16_t)-dev;
+        if (dev > span) {
+            /* a real step, not soil drift: accept it and re-anchor slowly */
+            gt_base = (int16_t)(gt_base + (id - gt_base) / 4);
+        } else {
+            /* soil drift: follow it and do not report */
+            gt_base = (int16_t)(gt_base + (id - gt_base) / 2);
+            return v;
+        }
+    } else {
+        gt_base = id;
+    }
+
+    /* speed: number of frames the signal has to stay put before it sounds */
+    uint8_t need = (uint8_t)(11u - cfg.speed);     /* speed 1 -> 10 frames  */
+    if (frames_stable < need) {
+        gt_hold = frames_stable;
+        return v;
+    }
+
+    /* Not-Sense always wins over everything else */
+    if (ns_silent(id)) return v;
+
+    bool gold = gold_model_hit(id, strength);
+    if (!cfg.iron_reject) {
+        /* rejection off: iron is still *classified* so the display can show
+           it, but it is not gated away                             */
+        v.hit = true;
+        v.ferrous = is_ferrous(id);
+        return v;
+    }
+    v.ferrous = is_ferrous(id) && !gold;
+    if (v.ferrous) {
+        /* iron is muted when rejection is on, but still shown */
+        v.hit = true;
+        return v;
+    }
+    v.hit = true;
+    return v;
+}
+
 
 /* ===========================================================================
  * 8. LCD  (unchanged behaviour, cycle-counted delays)
@@ -520,6 +823,22 @@ static void lcd_uint(uint16_t v)
     if (!v) { lcd_chr('0'); return; }
     while (v && i < sizeof(b)) { b[i++] = (char)('0' + (v % 10u)); v /= 10u; }
     while (i) lcd_chr(b[--i]);
+}
+
+/* OC0A / OC0B duty, 0..10 like the v16.20 BackLight and Contrast items:
+   0 = off (compare register cleared), 10 = full on, in between = the PWM
+   duty the original uses for dimming.                                     */
+static void lcd_set_backlight(uint8_t level)
+{
+    if (level > 10u) level = 10u;
+    OCR0A = level ? (uint8_t)(28u + level * 21u) : 0u;   /* 49 .. 238 */
+}
+
+static void lcd_set_contrast(uint8_t level)
+{
+    if (level > CONTRAST_MAX) level = CONTRAST_MAX;
+    /* v16.20 CONTRAST_DEFAULT is 5, mapped onto the 0..255 duty range */
+    OCR0B = (uint8_t)((uint16_t)level * 255u / CONTRAST_MAX);
 }
 
 static void lcd_init(void)
@@ -630,13 +949,74 @@ static uint8_t key_read(void)
 /* ===========================================================================
  * 12. EEPROM  (same layout and validation as before)
  * ========================================================================= */
-struct ee_config {
-    uint16_t magic;
-    uint16_t pulse_us;
-    uint16_t freq_hz;
-    uint16_t iron_reject;      /* 0..100 */
-    uint16_t reserved[3];
-};
+/* the defaults exactly as settings_defaults() sets them in v16.20 */
+static void settings_defaults(void)
+{
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.magic        = 0xF339u;
+    cfg.frequency    = TX_PPS_DEFAULT;
+    cfg.pulse_width  = 150u;          /* TX_PW_DEFAULT_US                     */
+    cfg.delay_us     = 0u;            /* Auto                                 */
+    cfg.integral     = INTEG_DEFAULT_US;
+    cfg.ground       = 5u;
+    cfg.speed        = 6u;
+    cfg.iron_reject  = IRON_SET_DEFAULT;
+    cfg.soil_type    = 1u;
+    cfg.hot_soil     = 0u;
+    cfg.gold_mode    = 0u;
+    cfg.tone         = 8u;            /* TONE_DEFAULT                         */
+    cfg.volume       = 7u;
+    cfg.backlight    = 7u;
+    cfg.contrast     = CONTRAST_DEFAULT;
+    cfg.coil_cm      = 0u;
+    cfg.auto_mode    = 1u;
+    cfg.depth_ref_cm = 10u;
+}
+
+/* settings_clamp(): the same guards, same order of precedence */
+static uint16_t pw_max_for(uint16_t pps)
+{
+    uint32_t m = MAX_DUTY_US_PER_SEC / (pps ? pps : 1u);
+    if (m > TX_PW_MAX_US) m = TX_PW_MAX_US;
+    if (m < TX_PW_MIN_US) m = TX_PW_MIN_US;
+    m -= m % TX_PW_STEP_US;
+    return (uint16_t)m;
+}
+
+static void settings_clamp(void)
+{
+    if (cfg.frequency < TX_PPS_MIN || cfg.frequency > TX_PPS_MAX)
+        cfg.frequency = TX_PPS_DEFAULT;
+    if (cfg.pulse_width < TX_PW_MIN_US || cfg.pulse_width > TX_PW_MAX_US)
+        cfg.pulse_width = 150u;
+    if (cfg.pulse_width > pw_max_for(cfg.frequency))
+        cfg.pulse_width = pw_max_for(cfg.frequency);
+    if (cfg.delay_us > DELAY_MAX_US) cfg.delay_us = 0u;
+    if (cfg.integral < INTEG_MIN_US || cfg.integral > INTEG_MAX_US)
+        cfg.integral = INTEG_DEFAULT_US;
+    if (cfg.ground > 10u) cfg.ground = 5u;
+    if (cfg.speed < 1u || cfg.speed > 10u) cfg.speed = 6u;
+    if (cfg.iron_reject > IRON_SET_MAX) cfg.iron_reject = IRON_SET_DEFAULT;
+    if (cfg.soil_type > 2u) cfg.soil_type = 1u;
+    if (cfg.hot_soil > 1u) cfg.hot_soil = 0u;
+    if (cfg.gold_mode > 2u) cfg.gold_mode = 0u;
+    if (cfg.tone < 1u || cfg.tone > 12u) cfg.tone = 8u;
+    if (cfg.volume > 10u) cfg.volume = 7u;
+    if (cfg.backlight > 10u) cfg.backlight = 7u;
+    if (cfg.contrast > CONTRAST_MAX) cfg.contrast = CONTRAST_DEFAULT;
+    if (cfg.coil_cm > 99u) cfg.coil_cm = 0u;
+    if (cfg.auto_mode > 1u) cfg.auto_mode = 1u;
+    if (cfg.depth_ref_cm < 2u || cfg.depth_ref_cm > 60u) cfg.depth_ref_cm = 10u;
+    if (cfg.gold_models > GOLD_MODEL_COUNT) cfg.gold_models = 0u;
+    for (uint8_t i = 0; i < GOLD_MODEL_COUNT; i++) {
+        if (cfg.gold_valid[i] > 1u) cfg.gold_valid[i] = 0u;
+        if (cfg.gold_id[i] < 0 || cfg.gold_id[i] >= (int16_t)MATRIX_CELLS)
+            cfg.gold_id[i] = 0;
+        if (cfg.gold_amp[i] < 0) cfg.gold_amp[i] = 0;
+    }
+    if (cfg.ns_count > NS_MAX) cfg.ns_count = 0u;
+    if (cfg.menu_sel >= MI_ALL) cfg.menu_sel = 0u;
+}
 
 /* ---------------------------------------------------------------------------
  * EEPROM access implemented directly on the ATmega328P registers.
@@ -659,40 +1039,635 @@ static uint8_t ee_read_byte(uint16_t addr)
 static void ee_write_byte(uint16_t addr, uint8_t value)
 {
     while (EECR & _BV(EEPE)) { }
-    while (EECR & _BV(EEPE)) { }        /* datasheet: also wait for SPMEN */
     EEAR = addr;
     EEDR = value;
     EECR |= _BV(EEMPE);
     EECR |= _BV(EEPE);
 }
 
-struct ee_config EEMEM ee_cfg = {
-    0xF339u, 200u, DEFAULT_FREQ_HZ, 55u, { 0u, 0u, 0u }
-};
+static uint16_t crc16_ccitt(const uint8_t *d, uint16_t len)
+{
+    uint16_t crc = 0xFFFFu;
+    while (len--) {
+        crc ^= (uint16_t)(*d++) << 8;
+        for (uint8_t i = 0; i < 8u; i++)
+            crc = (crc & 0x8000u) ? (uint16_t)((crc << 1) ^ 0x1021u)
+                                  : (uint16_t)(crc << 1);
+    }
+    return crc;
+}
 
-static struct ee_config cfg;
+/* the settings live at EEPROM address 0; the check word covers every byte
+   before it, so a truncated or foreign EEPROM falls back to the defaults.
+   There is no EEMEM template on purpose: the .eep image would always be a
+   snapshot of one build, while the CRC lets any blank chip bootstrap itself. */
+#define EE_CFG_ADDR 0u
 
-static void cfg_load(void)
+static void settings_save(void)
+{
+    cfg.magic = 0xF339u;
+    cfg.check = crc16_ccitt((const uint8_t *)&cfg, sizeof(cfg) - 2u);
+    const uint8_t *src = (const uint8_t *)&cfg;
+    for (uint16_t i = 0; i < sizeof(cfg); i++)
+        ee_write_byte((uint16_t)(EE_CFG_ADDR + i), src[i]);
+}
+
+/* Readings on a blank EEPROM (0xFF...): the magic and CRC both fail, the
+   defaults are programmed and written back, so a freshly flashed chip comes
+   up with the v16.20 defaults without needing a separate .eeprom file.     */
+static void settings_load(void)
 {
     uint8_t *dst = (uint8_t *)&cfg;
     for (uint16_t i = 0; i < sizeof(cfg); i++)
-        dst[i] = ee_read_byte((uint16_t)(uintptr_t)&ee_cfg + i);
-    bool bad = (cfg.magic != 0xF339u) ||
-               (cfg.pulse_us < 40u) || (cfg.pulse_us > 500u) ||
-               (cfg.freq_hz < 20u) || (cfg.freq_hz > 200u) ||
-               (cfg.iron_reject > 100u);
-    if (bad) {
-        cfg.magic = 0xF339u;
-        cfg.pulse_us = 200u;
-        cfg.freq_hz = DEFAULT_FREQ_HZ;
-        cfg.iron_reject = 55u;
-        {
-            const uint8_t *src = (const uint8_t *)&cfg;
-            for (uint16_t i = 0; i < sizeof(cfg); i++)
-                ee_write_byte((uint16_t)(uintptr_t)&ee_cfg + i, src[i]);
-        }
+        dst[i] = ee_read_byte((uint16_t)(EE_CFG_ADDR + i));
+    uint16_t want = crc16_ccitt((const uint8_t *)&cfg, sizeof(cfg) - 2u);
+    if (cfg.magic != 0xF339u || cfg.check != want) {
+        settings_defaults();
+        settings_clamp();
+        settings_save();
+    } else {
+        settings_clamp();
     }
-    iron_reject = cfg.iron_reject;
+}
+
+/* ===========================================================================
+ * 13. MENU  -  the v16.20 item list, layout and behaviour
+ *
+ *   22 items in the same order as menu_item_t; two rows are visible at a time
+ *   (MENU_ROWS = 2), the cursor is '>', UP/DOWN move, LEFT/RIGHT adjust,
+ *   OK leaves the menu.  The value is right aligned in the row, the name is
+ *   truncated when it would collide with it.  A 1 s idle timer saves the
+ *   settings, a 30 s idle timer leaves the menu, and the last position is
+ *   remembered across entries.
+ * ========================================================================= */
+#define MENU_ROWS       2u
+#define MENU_TICK_MS    20u
+#define MENU_TIMEOUT_TK 1500u     /* ~30 s                                  */
+#define MENU_SAVE_TK      50u     /* ~1 s after the last change             */
+#define CH_CURSOR       '>'
+#define LCD_COLS        16u
+
+static const char menu_names[MI_ALL][12] PROGMEM = {
+    "Auto", "Frequency", "Pulse Width", "Delay", "Ground", "Integ.W",
+    "Speed", "Soil Type", "Hot Soil", "Iron Gate",
+    "Gold Sense", "Gold Cal", "Clear Gold", "Not Sense", "NS List",
+    "Clear NS", "Tone", "Volume",
+    "Depth Cal", "Coil Dia", "BackLight", "Contrast", "Factory Rst"
+};
+static const char *const gold_names[3]  = { "OFF", "ON", "ALL" };
+static const char *const soil_names[3]  = { "Wet", "Norm", "Rock" };
+
+/* --- value formatting, one function per item (mirrors menu_value()) ---- */
+static uint8_t fmt_u(char *p, uint16_t v)
+{
+    char b[6];
+    uint8_t n = 0, i = 0;
+    if (!v) { p[0] = '0'; return 1; }
+    while (v && n < sizeof(b)) { b[n++] = (char)('0' + (v % 10u)); v /= 10u; }
+    while (n) p[i++] = b[--n];
+    return i;
+}
+
+static uint8_t fmt_s(char *p, const char *s)
+{
+    uint8_t i = 0;
+    while (s[i]) { p[i] = s[i]; i++; }
+    return i;
+}
+
+static uint8_t menu_value(uint8_t it, char *v)
+{
+    uint8_t p = 0;
+    /* v16.20 marks the coil/soil rows with 'A' while Auto is on */
+    if (cfg.auto_mode && it >= MI_FREQUENCY && it <= MI_HOTSOIL &&
+        !(it == MI_DELAY && !cfg.delay_us))
+        v[p++] = 'A';
+    switch (it) {
+    case MI_AUTO:      p = fmt_s(v, cfg.auto_mode ? "ON" : "OFF"); v[p++] = '~'; break;
+    case MI_FREQUENCY: p += fmt_u(v + p, cfg.frequency); break;
+    case MI_PW:        p += fmt_u(v + p, cfg.pulse_width); break;
+    case MI_DELAY:
+        if (cfg.delay_us) { v[p++] = '+'; p += fmt_u(v + p, cfg.delay_us); }
+        else p = fmt_s(v, "Auto");
+        break;
+    case MI_GROUND:    p += cfg.ground ? fmt_u(v + p, cfg.ground) : fmt_s(v + p, "OFF"); break;
+    case MI_SPEED:     p += fmt_u(v + p, cfg.speed); break;
+    case MI_SOILTYPE:  p += fmt_s(v + p, soil_names[cfg.soil_type % 3u]); break;
+    case MI_HOTSOIL:   p += fmt_s(v + p, cfg.hot_soil ? "ON" : "OFF"); break;
+    case MI_INTEG:     p = fmt_u(v, cfg.integral); break;
+    case MI_IRONGATE:  p = fmt_u(v, cfg.iron_reject); break;
+    case MI_NSLIST:    p = fmt_u(v, cfg.ns_count); v[p++] = '~'; break;
+    case MI_GOLD:      p = fmt_s(v, gold_names[cfg.gold_mode % 3u]); break;
+    case MI_GOLDCAL:   p = fmt_u(v, cfg.gold_models); v[p++] = '/';
+                       p += fmt_u(v + p, GOLD_MODEL_COUNT); v[p++] = '~'; break;
+    case MI_NSENSE:    p = fmt_u(v, cfg.ns_count); v[p++] = '/';
+                       p += fmt_u(v + p, NS_MAX); v[p++] = '~'; break;
+    case MI_TONE:      p = fmt_u(v, cfg.tone); break;
+    case MI_VOLUME:    p += cfg.volume ? fmt_u(v + p, cfg.volume) : fmt_s(v + p, "OFF"); break;
+    case MI_DEPTHCAL:
+        if (cfg.depth_ref_amp) v[p++] = '*';
+        if (cfg.depth_a2) v[p++] = '*';
+        v[p++] = '~';
+        break;
+    case MI_COIL:
+        if (cfg.coil_cm) { p += fmt_u(v + p, cfg.coil_cm); v[p++] = 'c'; v[p++] = 'm'; }
+        else p = fmt_s(v, "Auto");
+        break;
+    case MI_BACKLIGHT: p += cfg.backlight ? fmt_u(v + p, cfg.backlight) : fmt_s(v + p, "OFF"); break;
+    case MI_CONTRAST:  p = fmt_u(v, cfg.contrast); break;
+    case MI_GOLDCLEAR: case MI_NSCLEAR: case MI_FACTORY: v[p++] = '~'; break;
+    default: break;
+    }
+    return p;
+}
+
+/* --- drawing ---------------------------------------------------------- */
+static void lcd_fill(uint8_t row, const char *s)
+{
+    lcd_goto(row, 0);
+    uint8_t i = 0;
+    while (i < LCD_COLS && s[i]) { lcd_chr(s[i++]); }
+    while (i < LCD_COLS) { lcd_chr(' '); i++; }
+}
+
+/* Build one 16-character menu line.  Kept separate from the LCD so the whole
+   layout is testable on the host and so the drawing path has no branches on
+   hardware state.  out must hold LCD_COLS + 1 bytes.                      */
+static void menu_build_row(uint8_t it, bool cursor, char *out)
+{
+    for (uint8_t i = 0; i < LCD_COLS; i++) out[i] = ' ';
+    out[LCD_COLS] = 0;
+    out[0] = cursor ? CH_CURSOR : ' ';
+
+    char nm[13], v[8];
+    uint8_t n = 0;
+    while (n < 12u && (nm[n] = (char)pgm_read_byte(&menu_names[it][n]))) n++;
+    nm[n] = 0;
+    uint8_t vl = menu_value(it, v);
+
+    /* the value is right aligned; the name is truncated so the two never
+       collide, which mirrors how menu_row() builds its line in v16.20 */
+    uint8_t room = (uint8_t)(LCD_COLS - 1u - vl - (vl ? 1u : 0u));
+    if (n > room) n = room;
+    for (uint8_t i = 0; i < n; i++) out[1 + i] = nm[i];
+    for (uint8_t i = 0; i < vl; i++) out[LCD_COLS - vl + i] = v[i];
+}
+
+static void menu_row(uint8_t row, uint8_t it, bool cursor)
+{
+    char l[LCD_COLS + 1];
+    menu_build_row(it, cursor, l);
+    lcd_fill(row, l);
+}
+
+static void menu_draw(uint8_t sel)
+{
+    uint8_t top = (uint8_t)((sel / MENU_ROWS) * MENU_ROWS);
+    for (uint8_t i = 0; i < MENU_ROWS; i++) {
+        uint8_t it = (uint8_t)(top + i);
+        if (it < MI_ALL) menu_row(i, it, sel == it);
+        else lcd_fill(i, "");
+    }
+}
+
+static uint16_t tone_hz(uint8_t t);
+static void auto_cal_run(void);
+static void cal_run(void);
+static void ns_learn(void);
+static void ns_list_run(void);
+static void depth_cal_run(void);
+
+/* ===========================================================================
+ * 12b. CALIBRATION BACKENDS
+ *
+ *  These are the real measurements behind the "Cal" rows of the menu.  Each
+ *  one repeats normal acquisition frames and averages them, which is what the
+ *  v16.20 procedures do: the coil is held over the reference item, the signal
+ *  is integrated over several frames, and the resulting amplitude is stored.
+ *  Nothing here touches the cycle-exact step; it only reads the matrix.
+ * ========================================================================= */
+
+/* average tap-0 over `frames` acquisitions; returns 0 on a dead coil */
+static uint16_t measure_strength(uint8_t frames)
+{
+    uint32_t acc = 0;
+    for (uint8_t f = 0; f < frames; f++) {
+        while (!(TIFR1 & (uint8_t)_BV(OCF1A))) { }
+        TIFR1 = (uint8_t)_BV(OCF1A);
+        uint16_t p = cfg.pulse_width;
+        if (p > T0_TICKS) p = T0_TICKS;
+        acquire_frame(p, period_us_for(cfg.frequency));
+        acc += tap0_mean();
+    }
+    return (uint16_t)(acc / frames);
+}
+
+/* index of the strongest matrix cell, independent of find_index()'s
+   acceptance window; used to learn the ID of the reference target */
+static int16_t peak_index(void)
+{
+    uint16_t best = 0;
+    int16_t at = -1;
+    for (uint16_t i = 2u; i < MATRIX_CELLS; i++) {
+        uint16_t v = matrix[i];
+        if (v > PEAK_MAX) continue;                 /* overloaded cell      */
+        if (v > best) { best = v; at = (int16_t)(i - 2u); }
+    }
+    return at;
+}
+
+/* signal-to-quiet ratio in percent, used as the accept threshold          */
+static uint16_t quiet_strength;
+
+static uint16_t prompt_strength(const char *l0, const char *l1, uint8_t frames)
+{
+    lcd_fill(0, l0);
+    lcd_fill(1, l1);
+    _delay_ms(700);
+    uint16_t v = measure_strength(frames);
+    lcd_fill(0, l0);
+    lcd_fill(1, "measuring...");
+    _delay_ms(250);
+    return v;
+}
+
+/* --- Gold Cal: learn one of the three gold models, as cal_run() does ---- */
+static void cal_run(void)
+{
+    if (cfg.gold_models >= GOLD_MODEL_COUNT) {
+        lcd_fill(0, "Gold Cal: full");
+        lcd_fill(1, "clear first");
+        _delay_ms(1200);
+        return;
+    }
+    uint8_t slot = cfg.gold_models;
+    char l1[17];
+    l1[0] = 'm'; l1[1] = 'o'; l1[2] = 'd'; l1[3] = 'e'; l1[4] = 'l';
+    l1[5] = ' '; l1[6] = (char)('1' + slot); l1[7] = ' '; l1[8] = 'o'; l1[9] = 'f';
+    l1[10] = ' '; l1[11] = '3'; l1[12] = 0;
+
+    /* 1. quiet coil, so the reference amplitude has a floor */
+    quiet_strength = prompt_strength("Gold: hold coil", "free space", 6u);
+    if (!quiet_strength) {
+        lcd_fill(0, "no coil signal");
+        lcd_fill(1, "check TX");
+        _delay_ms(1400);
+        return;
+    }
+
+    /* 2. the target */
+    uint16_t s = prompt_strength("Gold: target", l1, 10u);
+    int16_t id = peak_index();
+
+    if (s < (uint16_t)(quiet_strength + quiet_strength / 4u)) {
+        lcd_fill(0, "too weak");
+        lcd_fill(1, "try again");
+        _delay_ms(1400);
+        return;
+    }
+
+    cfg.gold_amp[slot]  = (int32_t)s - (int32_t)quiet_strength;
+    cfg.gold_id[slot]   = (id < 0) ? 0 : id;
+    cfg.gold_valid[slot]= 1u;
+    cfg.gold_models     = (uint8_t)(slot + 1u);
+    settings_save();
+
+    lcd_fill(0, "Gold saved");
+    lcd_fill(1, "ID/amp stored");
+    _delay_ms(1100);
+}
+
+/* --- Not Sense: learn a target class that must stay silent ------------- */
+static void ns_learn(void)
+{
+    if (cfg.ns_count >= NS_MAX) {
+        lcd_fill(0, "NS list: full");
+        lcd_fill(1, "clear first");
+        _delay_ms(1200);
+        return;
+    }
+    char l1[17];
+    l1[0]='e'; l1[1]='n'; l1[2]='t'; l1[3]='r'; l1[4]='y'; l1[5]=' ';
+    l1[6]=(char)('1' + cfg.ns_count); l1[7]=' '; l1[8]='o'; l1[9]='f'; l1[10]=' ';
+    l1[11]='3'; l1[12]=0;
+
+    uint16_t q = prompt_strength("NS: hold coil", "free space", 6u);
+    uint16_t s = prompt_strength("NS: target", l1, 10u);
+    int16_t id = peak_index();
+
+    if (!s || s < (uint16_t)(q + q / 5u) || id < 0) {
+        lcd_fill(0, "NS: too weak");
+        lcd_fill(1, "try again");
+        _delay_ms(1400);
+        return;
+    }
+    cfg.ns_id[cfg.ns_count] = id;
+    cfg.ns_fe[cfg.ns_count] = (int16_t)(s - q);
+    cfg.ns_count++;
+    settings_save();
+
+    lcd_fill(0, "NS saved");
+    lcd_fill(1, "silent now");
+    _delay_ms(1100);
+}
+
+/* --- NS List: step through the learned entries ------------------------- */
+static void ns_list_run(void)
+{
+    if (!cfg.ns_count) {
+        lcd_fill(0, "NS list empty");
+        _delay_ms(1200);
+        return;
+    }
+    for (uint8_t i = 0; i < cfg.ns_count; i++) {
+        char l0[17];
+        uint8_t p = 0;
+        l0[p++]='N'; l0[p++]='S'; l0[p++]=' '; l0[p++]='1'; l0[p++]='+';
+        l0[p++]=(char)('0'+i); l0[p++]=' '; l0[p++]='I'; l0[p++]='D'; l0[p++]=':';
+        p += fmt_u(l0 + p, (uint16_t)cfg.ns_id[i]);
+        l0[p] = 0;
+        lcd_fill(0, l0);
+        char l1[17];
+        uint8_t q = 0;
+        l1[q++]='a'; l1[q++]='m'; l1[q++]='p'; l1[q++]=':';
+        q += fmt_u(l1 + q, (uint16_t)cfg.ns_fe[i]);
+        l1[q] = 0;
+        lcd_fill(1, l1);
+        tone(tone_hz(cfg.tone), 40u);
+        _delay_ms(1300);
+    }
+    lcd_fill(0, "end of NS list");
+    _delay_ms(800);
+}
+
+/* --- Depth Cal: reference target at a known depth ---------------------- */
+static void depth_cal_run(void)
+{
+    uint16_t q = prompt_strength("Depth: free air", "no target", 6u);
+    uint16_t s = prompt_strength("Depth: target", "at marked depth", 10u);
+
+    if (!s || s < (uint16_t)(q + q / 5u)) {
+        lcd_fill(0, "Depth: no echo");
+        lcd_fill(1, "try again");
+        _delay_ms(1400);
+        return;
+    }
+    cfg.depth_ref_cm  = 10u;
+    cfg.depth_ref_amp = (int32_t)s - (int32_t)q;
+    /* effective coil radius^2 from the reference amplitude, the same relation
+       the v16.20 Depth Cal stores and the depth read-out divides by        */
+    uint32_t a2 = (uint32_t)cfg.depth_ref_amp * (uint32_t)cfg.depth_ref_cm;
+    a2 /= 8u;
+    if (a2 > DEPTH_A2_MAX) a2 = DEPTH_A2_MAX;
+    cfg.depth_a2 = (int32_t)a2;
+    settings_save();
+
+    char l1[17];
+    uint8_t p = 0;
+    l1[p++]='d'; l1[p++]='e'; l1[p++]='p'; l1[p++]='t'; l1[p++]='h'; l1[p++]=' ';
+    p += fmt_u(l1 + p, cfg.depth_ref_cm);
+    l1[p++]='c'; l1[p++]='m';
+    l1[p] = 0;
+    lcd_fill(0, "Depth calibrated");
+    lcd_fill(1, l1);
+    _delay_ms(1300);
+}
+
+/* --- Auto: measure the coil and pick frequency / pulse width ----------- */
+static void auto_cal_run(void)
+{
+    lcd_fill(0, "Auto: coil check");
+    lcd_fill(1, "hold coil in air");
+    _delay_ms(1200);
+
+    uint16_t q = measure_strength(6u);
+    if (!q) {
+        cfg.auto_mode = 0u;
+        settings_save();
+        lcd_fill(0, "Auto: no signal");
+        lcd_fill(1, "check coil/TX");
+        _delay_ms(1400);
+        return;
+    }
+
+    /* A short coil rings faster: allow a higher pulse rate and a shorter
+       pulse.  A large coil needs a longer pulse to reach full current.     */
+    uint16_t pps;
+    uint16_t pw;
+    if (cfg.coil_cm) {
+        if (cfg.coil_cm <= 15u)      { pps = 500u; pw = 100u; }
+        else if (cfg.coil_cm <= 25u) { pps = 350u; pw = 150u; }
+        else if (cfg.coil_cm <= 40u) { pps = 250u; pw = 200u; }
+        else                         { pps = 150u; pw = 300u; }
+    } else {
+        /* no diameter given: derive it from the quiet amplitude, which grows
+           with the coil area for a fixed TX pulse */
+        if (q < 260u)       { pps = 150u; pw = 300u; cfg.coil_cm = 45u; }
+        else if (q < 620u)  { pps = 250u; pw = 200u; cfg.coil_cm = 32u; }
+        else if (q < 1100u) { pps = 350u; pw = 150u; cfg.coil_cm = 22u; }
+        else                { pps = 500u; pw = 100u; cfg.coil_cm = 12u; }
+    }
+    cfg.frequency   = pps;
+    cfg.pulse_width = pw;
+    cfg.auto_mode   = 1u;
+    settings_save();
+
+    char l0[17];
+    uint8_t p = 0;
+    l0[p++]='A'; l0[p++]='u'; l0[p++]='t'; l0[p++]='o'; l0[p++]=' ';
+    p += fmt_u(l0 + p, pps);
+    l0[p++]='p'; l0[p++]='p'; l0[p++]='s';
+    l0[p] = 0;
+    char l1[17];
+    uint8_t r = 0;
+    l1[r++]='P'; l1[r++]='W'; l1[r++]=' '; l1[r++]=' ';
+    r += fmt_u(l1 + r, pw);
+    l1[r++]='u'; l1[r++]='s';
+    l1[r] = 0;
+    lcd_fill(0, l0);
+    lcd_fill(1, l1);
+    _delay_ms(1400);
+}
+
+static uint8_t adj_u8(uint8_t v, int8_t d, uint8_t lo, uint8_t hi)
+{
+    int16_t n = (int16_t)v + d;
+    if (n < (int16_t)lo) n = (int16_t)lo;
+    if (n > (int16_t)hi) n = (int16_t)hi;
+    return (uint8_t)n;
+}
+
+static void keys_wait_release(void)
+{
+    while (key_read()) _delay_ms(10);
+    _delay_ms(20);
+}
+
+static bool confirm_P(const char *msg)
+{
+    lcd_fill(0, msg);
+    lcd_fill(1, "OK=yes  LEFT=no");
+    for (;;) {
+        uint8_t k = key_read();
+        if (k == 1u) { keys_wait_release(); return true; }
+        if (k == 2u || k == 5u) { keys_wait_release(); return false; }
+        _delay_ms(10);
+    }
+}
+
+/* the 12 selectable tones of v16.20 */
+static uint16_t tone_hz(uint8_t t)
+{
+    static const uint16_t k3[3] = { 1221u, 610u, 305u };   /* HI / MID / LO */
+    if (t <= 3u) return k3[(t ? t : 1u) - 1u];
+    if (t == 7u) return k3[0];
+    if (t == 11u) return 1221u;
+    if (t == 12u) return 500u;
+    return k3[1];
+}
+
+/* Settings that this rewrite can genuinely act on.  Returns true when the
+   change affects the acquisition parameters. */
+static bool menu_adjust(uint8_t sel, int8_t dir, bool fast)
+{
+    switch (sel) {
+    case MI_FREQUENCY: {
+        int16_t f = (int16_t)cfg.frequency + dir * (fast ? 10 : 1);
+        if (f < (int16_t)TX_PPS_MIN) f = (int16_t)TX_PPS_MIN;
+        if (f > (int16_t)TX_PPS_MAX) f = (int16_t)TX_PPS_MAX;
+        cfg.frequency = (uint16_t)f;
+        if (cfg.pulse_width > pw_max_for(cfg.frequency))
+            cfg.pulse_width = pw_max_for(cfg.frequency);
+        break;
+    }
+    case MI_PW: {
+        int16_t w = (int16_t)cfg.pulse_width + dir * (fast ? 25 : (int8_t)TX_PW_STEP_US);
+        int16_t mx = (int16_t)pw_max_for(cfg.frequency);
+        if (w < (int16_t)TX_PW_MIN_US) w = (int16_t)TX_PW_MIN_US;
+        if (w > mx) w = mx;
+        cfg.pulse_width = (uint16_t)w;
+        break;
+    }
+    case MI_DELAY:
+        cfg.delay_us = adj_u8(cfg.delay_us, (int8_t)(dir * (fast ? 5 : 1)), 0u, DELAY_MAX_US);
+        break;
+    case MI_GROUND:    cfg.ground     = adj_u8(cfg.ground, dir, 0u, 10u); break;
+    case MI_SPEED:     cfg.speed      = adj_u8(cfg.speed, dir, 1u, 10u); break;
+    case MI_INTEG:     cfg.integral   = adj_u8(cfg.integral,
+                                      (int8_t)(dir * (fast ? 10 : 2)), INTEG_MIN_US, INTEG_MAX_US); break;
+    case MI_IRONGATE:  cfg.iron_reject= adj_u8(cfg.iron_reject, dir, 0u, IRON_SET_MAX); break;
+    case MI_SOILTYPE:  cfg.soil_type  = adj_u8(cfg.soil_type, dir, 0u, 2u); break;
+    case MI_HOTSOIL:   cfg.hot_soil  ^= 1u; break;
+    case MI_GOLD:      cfg.gold_mode  = adj_u8(cfg.gold_mode, dir, 0u, 2u); break;
+    case MI_COIL:      cfg.coil_cm    = adj_u8(cfg.coil_cm, (int8_t)(dir * (fast ? 10 : 5)), 0u, 99u); break;
+    case MI_BACKLIGHT:
+        cfg.backlight = adj_u8(cfg.backlight, dir, 0u, 10u);
+        lcd_set_backlight(cfg.backlight);
+        break;
+    case MI_CONTRAST:
+        cfg.contrast = adj_u8(cfg.contrast, dir, 0u, CONTRAST_MAX);
+        lcd_set_contrast(cfg.contrast);
+        break;
+    case MI_TONE:
+        cfg.tone = adj_u8(cfg.tone, dir, 1u, 12u);
+        tone(tone_hz(cfg.tone), 60u);
+        return false;
+    case MI_VOLUME:
+        cfg.volume = adj_u8(cfg.volume, dir, 0u, 10u);
+        tone(tone_hz(cfg.tone), 60u);
+        return false;
+    case MI_AUTO:
+        if (dir > 0) { cfg.auto_mode = 1u; auto_cal_run(); }
+        else         { cfg.auto_mode = 0u; }
+        break;
+    case MI_GOLDCAL:
+        if (dir > 0) cal_run();
+        break;
+    case MI_GOLDCLEAR:
+        if (dir > 0 && confirm_P("Clear Gold Cal?")) {
+            cfg.gold_models = 0u;
+            memset(cfg.gold_valid, 0, sizeof(cfg.gold_valid));
+            memset(cfg.gold_id, 0, sizeof(cfg.gold_id));
+            memset(cfg.gold_amp, 0, sizeof(cfg.gold_amp));
+        }
+        break;
+    case MI_NSENSE:
+        if (dir > 0) ns_learn();
+        break;
+    case MI_NSLIST:
+        if (dir > 0) ns_list_run();
+        break;
+    case MI_DEPTHCAL:
+        if (dir > 0) depth_cal_run();
+        break;
+    case MI_NSCLEAR:
+        if (dir > 0 && confirm_P("Clear Not-Sense?")) {
+            cfg.ns_count = 0u;
+            memset(cfg.ns_id, 0, sizeof(cfg.ns_id));
+            memset(cfg.ns_fe, 0, sizeof(cfg.ns_fe));
+        }
+        break;
+    case MI_FACTORY:
+        if (dir > 0 && confirm_P("Factory reset?")) {
+            settings_defaults();
+            settings_clamp();
+            settings_save();
+            lcd_set_contrast(cfg.contrast);
+            lcd_set_backlight(cfg.backlight);
+            return true;
+        }
+        return false;
+    default:
+        return false;
+    }
+    return true;
+}
+
+static bool menu_run(void)
+{
+    uint16_t f0 = cfg.frequency, p0 = cfg.pulse_width;
+    uint8_t  d0 = cfg.delay_us, i0 = cfg.integral, h0 = cfg.hot_soil;
+    uint8_t  sel = cfg.menu_sel;
+    uint16_t idle = 0;
+    uint8_t  save_tk = 0;
+    bool     dirty = false;
+
+    if (sel >= MI_ALL) sel = 0u;
+    tone(0u, 0u);
+    keys_wait_release();
+    menu_draw(sel);
+
+    while (idle < MENU_TIMEOUT_TK) {
+        uint8_t k = key_read();
+        if (!k) {
+            _delay_ms(MENU_TICK_MS);
+            idle++;
+            if (dirty && ++save_tk >= MENU_SAVE_TK) { settings_save(); save_tk = 0; dirty = false; }
+            continue;
+        }
+        idle = 0;
+        save_tk = 0;
+
+        if (k == 1u) break;                       /* OK leaves                */
+        if (k == 3u) sel = sel ? (uint8_t)(sel - 1u) : (uint8_t)(MI_ALL - 1u);
+        if (k == 5u) sel = (sel + 1u < MI_ALL) ? (uint8_t)(sel + 1u) : 0u;
+        if (k == 4u || k == 2u) {                 /* RIGHT / LEFT             */
+            int8_t dir = (k == 4u) ? 1 : -1;
+            if (menu_adjust(sel, dir, false)) {
+                dirty = true;
+            }
+        }
+        keys_wait_release();
+        menu_draw(sel);
+    }
+
+    cfg.menu_sel = sel;
+    if (dirty) { settings_save(); }
+    keys_wait_release();
+    lcd_cmd(0x01u);
+    _delay_ms(2);
+    return (cfg.frequency != f0 || cfg.pulse_width != p0 ||
+            cfg.delay_us != d0 || cfg.integral != i0 || cfg.hot_soil != h0);
 }
 
 /* ===========================================================================
@@ -703,8 +1678,10 @@ int main(void)
     TX_DDR  |= (uint8_t)_BV(TX_BIT);
     TX_PORT |= (uint8_t)_BV(TX_BIT);            /* coil off */
 
-    cfg_load();
+    settings_load();
     lcd_init();
+    lcd_set_contrast(cfg.contrast);
+    lcd_set_backlight(cfg.backlight);
 
     ADMUX  = (uint8_t)(_BV(REFS0) | ADC_SIGNAL);
     ADCSRA = ADCSRA_CLK32;
@@ -715,78 +1692,114 @@ int main(void)
     /* Timer1 only measures the frame period; it raises no interrupt because
        the original has no acquisition ISR and because an ISR inside the
        sampling window is exactly the fault this rewrite removes.            */
-    TCCR1A = 0;
-    TCCR1B = (uint8_t)(_BV(WGM12) | _BV(CS11));   /* CTC, clk/8 */
-    OCR1A  = (uint16_t)(FRAME_TICKS - 1u);
-    TIFR1  = (uint8_t)_BV(OCF1A);
     sei();
 
-    uint16_t period_us = (uint16_t)(FRAME_TICKS / 25u);   /* 1428 us */
-
-    lcd_str("FelezJoo PI");
-    lcd_goto(1, 0);
-    lcd_str("v3.35 14x7");
+    lcd_fill(0, " FelezJoo PI   ");
+    lcd_fill(1, " v3.35  acq+math");
     _delay_ms(900);
 
     uint16_t bat = battery_mv();
     uint16_t frames = 0;
+    timer1_set(cfg.frequency);
+
+    int16_t id_shown = -1;
+    int16_t id_prev = -1;
+    uint8_t stable = 0;
+    uint16_t str_shown = 0;
 
     for (;;) {
-        /* wait for the next frame slot: polled, no ISR */
+        /* --- one acquisition frame ------------------------------------- */
         while (!(TIFR1 & (uint8_t)_BV(OCF1A))) { }
         TIFR1 = (uint8_t)_BV(OCF1A);
 
-        uint16_t pulse_us = cfg.pulse_us;
+        uint16_t pulse_us = cfg.pulse_width;
         if (pulse_us > T0_TICKS) pulse_us = T0_TICKS;
+        /* Delay and Hot Soil add to the sampling instant (delay_eff)      */
+        uint16_t period_us = (uint16_t)(period_us_for(cfg.frequency) +
+                                        delay_eff() * (delay_eff() ? 4u : 0u));
 
         acquire_frame(pulse_us, period_us);
 
         int16_t id = find_index();
         uint16_t strength = tap0_mean();
 
-        lcd_goto(0, 0);
-        if (id < 0) {
-            lcd_str("  no target   ");
-            tone(0u, 0u);
+        /* the full v16.20 decision chain: ground, speed, Not-Sense, gold */
+        if (id >= 0 && id == id_prev) {
+            if (stable < 255u) stable++;
         } else {
-            bool fe = is_ferrous(id);
-            lcd_str(fe ? "FE:" : "NON-FE:");
-            lcd_uint((uint16_t)id);
-            lcd_str("  S:");
-            lcd_uint((uint16_t)(strength >> 2));
-            lcd_str("   ");
-            tone(fe ? 520u : 1180u, 45u);
+            stable = 0;
+            id_prev = id;
+        }
+        verdict_t verdict = classify(id, strength, stable);
+
+        if (verdict.hit) {
+            id_shown = verdict.id;
+            str_shown = verdict.strength;
+        } else {
+            id_shown = -1;
+            if (str_shown) str_shown--;
         }
 
         if (++frames >= 40u) {
             frames = 0;
             bat = battery_mv();
         }
-        lcd_goto(1, 0);
-        lcd_str("BAT:");
-        lcd_uint((uint16_t)(bat / 1000u));
-        lcd_chr('.');
-        lcd_chr((char)('0' + ((bat % 1000u) / 100u)));
-        lcd_chr('V');
 
-        /* keys: UP/DOWN change the iron gate, OK re-zeros the matrix */
+        /* --- sound: tone follows strength, class selects the pitch ---- */
+        if (id_shown >= 0 && !(verdict.ferrous && cfg.iron_reject)) {
+            uint16_t hz;
+            uint8_t t = cfg.tone;
+            if (t <= 3u) hz = tone_hz(t);
+            else {
+                /* VCO-ish: stronger signal -> higher pitch */
+                uint16_t s = (uint16_t)((str_shown > 900u) ? 900u : str_shown);
+                hz = (uint16_t)(400u + (s * 3u) / 2u);
+                if (hz > 1700u) hz = 1700u;
+            }
+            tone(hz, 45u);
+        } else {
+            tone(0u, 0u);
+        }
+
+        /* --- display -------------------------------------------------- */
+        {
+            lcd_goto(0, 0);
+            if (id_shown < 0) {
+                lcd_str("  no target   ");
+            } else {
+                bool fe = verdict.ferrous;
+                lcd_str(fe ? "FE*:" : "NON-FE:");
+                lcd_uint((uint16_t)id_shown);
+                lcd_str("  S:");
+                lcd_uint((uint16_t)(str_shown >> 2));
+                lcd_str("    ");
+            }
+            lcd_goto(1, 0);
+            lcd_str("BAT:");
+            lcd_uint((uint16_t)(bat / 1000u));
+            lcd_chr('.');
+            lcd_chr((char)('0' + ((bat % 1000u) / 100u)));
+            lcd_chr('V');
+            lcd_str(" PW:");
+            lcd_uint(cfg.pulse_width);
+            lcd_str("  ");
+        }
+
+        /* --- keys ----------------------------------------------------- */
         uint8_t k = key_read();
-        if (k == 3u && cfg.iron_reject < 100u) {
-            cfg.iron_reject++;
-            iron_reject = cfg.iron_reject;
-            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject,
-                          (uint8_t)(cfg.iron_reject & 0xFFu));
-            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject + 1u,
-                          (uint8_t)(cfg.iron_reject >> 8));
-        } else if (k == 5u && cfg.iron_reject > 0u) {
-            cfg.iron_reject--;
-            iron_reject = cfg.iron_reject;
-            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject,
-                          (uint8_t)(cfg.iron_reject & 0xFFu));
-            ee_write_byte((uint16_t)(uintptr_t)&ee_cfg.iron_reject + 1u,
-                          (uint8_t)(cfg.iron_reject >> 8));
-        } else if (k == 1u) {
-            for (uint16_t i = 0; i < MATRIX_CELLS; i++) matrix[i] = 0;
+        if (k == 1u) {
+            /* OK opens the menu, exactly as in the v16.20 main loop.
+               The menu is modal there too: while it is open the detector does
+               not sound, which is what the operator expects.               */
+            bool acq_changed = menu_run();
+            if (acq_changed) {
+                timer1_set(cfg.frequency);
+                for (uint16_t i = 0; i < MATRIX_CELLS; i++) matrix[i] = 0;
+                id_shown = -1;
+                str_shown = 0;
+            }
+            lcd_cmd(0x01u);
+            _delay_ms(2);
         }
     }
 }

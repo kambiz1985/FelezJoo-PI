@@ -176,12 +176,9 @@ const hexBuf = await run("avr-objcopy", createObjcopy,
   (fs) => put(fs, `${VFS}/build/main.elf`, elf),
   `${VFS}/build/main.hex`);
 
-/* the EEPROM image (magic 0xF339 + defaults) is what a programmer needs
-   alongside the flash, so emit it as Intel HEX for .eeprom as well          */
-const eepBuf = await run("avr-objcopy", createObjcopy,
-  ["-O", "ihex", "-j", ".eeprom", `${VFS}/build/main.elf`, `${VFS}/build/main.eep`],
-  (fs) => put(fs, `${VFS}/build/main.elf`, elf),
-  `${VFS}/build/main.eep`).catch(() => null);
+/* No .eeprom file is emitted: main.c has no EEMEM template.  A blank EEPROM
+   fails the magic/CRC test and settings_load() programs the v16.20 defaults,
+   so the flash image alone is sufficient and no stale .eep can be shipped. */
 
 const hex = new TextDecoder().decode(hexBuf);
 let flash = 0;
@@ -196,11 +193,6 @@ const abs = resolve(repo, outArg);
 await mkdir(dirname(abs), { recursive: true });
 await writeFile(abs, hex);
 
-if (eepBuf) {
-  const eepPath = abs.replace(/\.hex$/i, ".eep");
-  await writeFile(eepPath, new TextDecoder().decode(eepBuf));
-  console.log(`wrote ${eepPath.replace(repo + "/", "")}`);
-}
 
 console.log(`wrote ${outArg}`);
 console.log(`flash ${flash} / 32768 bytes  (${(100 * flash / 32768).toFixed(1)}% used)`);
