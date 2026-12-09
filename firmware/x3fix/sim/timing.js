@@ -128,6 +128,7 @@ function analyze(sim) {
     const windowEnd = off + 500 * CYC_PER_US;
     const s = starts.filter((e) => e.cycle >= off && e.cycle <= windowEnd);
     if (s.length < 2) continue;
+    if (s[0].cycle - off > 100 * CYC_PER_US) continue;   /* skip TX-restart transient */
     pulses.push({
       pw_us: (off - low.cycle) / CYC_PER_US,
       off_to_s1_us: (s[0].cycle - off) / CYC_PER_US,

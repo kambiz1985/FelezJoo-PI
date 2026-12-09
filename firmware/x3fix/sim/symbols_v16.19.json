@@ -8,7 +8,7 @@
   "data_section": {
     "size": 36,
     "vma": 256,
-    "lma": 32014
+    "lma": 32274
   },
   "scratch": {
     "frame": 1536,
@@ -78,42 +78,42 @@
     "lp2": null
   },
   "globals": {
-    "s_ds": 930,
-    "cfg": 1039,
-    "s_pub": 1183,
-    "s_seen_seq": 1173,
-    "s_pub_seq": 1181,
-    "s_et_pub": 1197,
-    "s_et_seen": 879,
-    "s_et_seq": 1182,
-    "s_et_skip": 878,
+    "s_ds": 978,
+    "cfg": 1093,
+    "s_pub": 1236,
+    "s_seen_seq": 1227,
+    "s_pub_seq": 1235,
+    "s_et_pub": 1250,
+    "s_et_seen": 927,
+    "s_et_seq": 1435,
+    "s_et_skip": 926,
     "s_et_peak": 366,
     "s_et_id_raw": 259,
     "s_et_visc16": 261,
-    "s_bat_pub": 1175,
-    "s_bat_seen": 1172,
-    "s_bat_seq": 1174,
-    "s_learn": 912,
+    "s_bat_pub": 1229,
+    "s_bat_seen": 1226,
+    "s_bat_seq": 1228,
+    "s_learn": 960,
     "s_frame_ms": 264,
-    "s_pinpoint": 890,
+    "s_pinpoint": 938,
     "s_pol": 360,
-    "s_active": 909,
-    "s_nf_hold": 903,
-    "s_nf_cont": 901,
-    "s_fe_init": 900,
-    "s_tid_init": 899,
-    "s_cls_stable": 893,
-    "s_cls_cand": 892,
-    "s_cand_cnt": 891,
-    "s_negc": 911,
-    "s_negst": 910,
-    "s_mt_ms": 905,
-    "s_act_ms": 907,
-    "s_raw_iron": 898,
+    "s_active": 957,
+    "s_nf_hold": 951,
+    "s_nf_cont": 949,
+    "s_fe_init": 948,
+    "s_tid_init": 947,
+    "s_cls_stable": 941,
+    "s_cls_cand": 940,
+    "s_cand_cnt": 939,
+    "s_negc": 959,
+    "s_negst": 958,
+    "s_mt_ms": 953,
+    "s_act_ms": 955,
+    "s_raw_iron": 946,
     "s_blk_st": 361,
     "s_blk_n": 365,
-    "s_gt_frz": 880,
-    "s_gt_hc": 894,
+    "s_gt_frz": 928,
+    "s_gt_hc": 942,
     "s_oob": 316,
     "s_oob_ms": 294,
     "s_noisy": 315,
@@ -121,39 +121,39 @@
     "s_base_ref": 296,
     "s_coil_err": 348,
     "s_auto_delay": 258,
-    "s_isr_delay_us": 1535,
-    "s_bat_mv": 1170,
-    "s_audio_freq": 1539,
+    "s_isr_delay_us": 1436,
+    "s_bat_mv": 1224,
+    "s_audio_freq": 1441,
     "s_volume": 266,
     "s_cls_shown": 313,
     "s_disc_hold": 338,
     "s_disc_pk": 317,
     "s_pp_peak": 343,
-    "s_a_mode": 1537,
-    "s_a_cs": 1536,
-    "s_a_hi": 1543,
-    "s_a_lo": 1541,
-    "s_a_per": 1542,
-    "s_et_stage": 1365,
-    "s_et_ph": 1534,
-    "s_et_base_n": 877,
-    "s_et_pass": 708,
+    "s_a_mode": 1439,
+    "s_a_cs": 1438,
+    "s_a_hi": 1445,
+    "s_a_lo": 1443,
+    "s_a_per": 1444,
+    "s_et_stage": null,
+    "s_et_ph": 1437,
+    "s_et_base_n": 925,
+    "s_et_pass": 740,
     "s_et_wsum": 370,
-    "s_acc_sat": 1533,
-    "s_bat_div": 1180,
-    "s_bat_cnt": 1177,
-    "s_bat_acc": 1178,
+    "s_acc_sat": 1434,
+    "s_bat_div": 1234,
+    "s_bat_cnt": 1231,
+    "s_bat_acc": 1232,
     "s_cn": 342,
     "s_cf": 341,
     "s_ns_hits": 350,
     "s_menu_sel": 347,
-    "s_dirty": 1038,
-    "s_idle_ms": 1036,
+    "s_dirty": 1086,
+    "s_idle_ms": 1084,
     "s_settings_reset": 314,
-    "s_key_hold": 1544,
-    "s_key_last": 1546,
-    "s_cg_stair": 1547,
-    "s_g7": 1548,
+    "s_key_hold": 1446,
+    "s_key_last": 1448,
+    "s_cg_stair": 1449,
+    "s_g7": 1450,
     "s_integ_taps": 263,
     "s_bump": null,
     "s_bp_prev": null,
@@ -168,40 +168,40 @@
   },
   "functions": {
     "dsp_frame": {
-      "byte": 3952,
-      "pc": 1976
+      "byte": 4126,
+      "pc": 2063
     },
     "detect_run": {
-      "byte": 8634,
-      "pc": 4317
+      "byte": 8808,
+      "pc": 4404
     },
     "frame_get": {
       "byte": 2416,
       "pc": 1208
     },
     "et_get_ex": {
-      "byte": 5664,
-      "pc": 2832
+      "byte": 5838,
+      "pc": 2919
     },
     "battery_poll": {
       "byte": 2524,
       "pc": 1262
     },
     "settings_defaults": {
-      "byte": 14890,
-      "pc": 7445
+      "byte": 15064,
+      "pc": 7532
     },
     "dsp_reset": {
-      "byte": 15470,
-      "pc": 7735
+      "byte": 15644,
+      "pc": 7822
     },
     "detect_reset": {
-      "byte": 3866,
-      "pc": 1933
+      "byte": 4040,
+      "pc": 2020
     },
     "main": {
-      "byte": 28322,
-      "pc": 14161
+      "byte": 28582,
+      "pc": 14291
     }
   }
 }

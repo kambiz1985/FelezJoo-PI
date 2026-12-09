@@ -7,7 +7,7 @@ The simulator is a copy of the repository's full-system avr8js harness,
 instrumented to log:
 
 - PB2 transitions (`pb2Events`)
-- ADC conversion starts / sample-and-hold starts (`adcStarts`)
+- ADC conversion starts (`adcStarts`, ADSC; the S&H opens 1.5 ADC clocks later)
 - ADCL reads (`adcReads`)
 
 with exact CPU-cycle timestamps at 20 MHz.  `tools/` and the original images

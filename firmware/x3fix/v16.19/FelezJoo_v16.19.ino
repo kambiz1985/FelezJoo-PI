@@ -305,7 +305,7 @@
 #define BAT_DIV_DEN       47UL
 
 /* ---------------------------- Equivalent-time (ID) ----------------- */
-#define ET_N              84            /* x3: 84 of 92 unique 1.6us points (RAM-safe) */
+#define ET_N              92            /* x3: 92 unique 1.6us points */
 #define ET_PHASES         14            /* x3: 14 phases (idx 1..14) */
 #define ET_SAT_BIT        0x8000u       /* بیت 15 = اشباع؛ بیت 0..9 = مقدار خام ADC */
 #define ET_RAW_MASK       0x03FFu
@@ -511,7 +511,6 @@ static uint8_t  s_bat_cnt, s_bat_div;
 static uint8_t  s_seen_seq, s_bat_seen;
 
 /* Equivalent-time sampling */
-static uint16_t          s_et_stage[ET_N];
 static volatile uint16_t s_et_pub[ET_N];
 static volatile uint8_t  s_et_seq;
 static uint8_t  s_et_ph;
@@ -1015,6 +1014,30 @@ static uint16_t battery_read_direct(void) {
 volatile uint16_t g_lat_min = 0xFFFF, g_lat_max;
 #endif
 /* ======================= Sampling ISR ================================ */
+static inline void x3_blank_cycles(uint8_t phase)
+{
+    uint8_t n = phase;
+    __asm__ __volatile__(
+        "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+        "ldi r24, 2\n\t" "ldi r25, 0\n\t"
+        "1: sbiw r24, 1\n\t" "brne 1b\n\t"
+        "2: subi %0, 1\n\t" "breq 3f\n\t"
+        "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t" "nop\n\t"
+        "ldi r24, 5\n\t" "ldi r25, 0\n\t"
+        "4: sbiw r24, 1\n\t" "brne 4b\n\t"
+        "rjmp 2b\n\t" "3:\n\t"
+        : "+d" (n) : : "r24", "r25", "cc");
+}
+
+/* x3 pre-arm: run before the PB2 turn-off, wait for OCR1B, then start the
+   first conversion at the x3 1.5us + 1.6us*phase offset. */
+ISR(TIMER1_COMPA_vect) {
+    uint8_t ph = s_et_ph;
+    while ((int16_t)(TCNT1 - OCR1B) < 0) { }
+    x3_blank_cycles(ph);
+    ADCSRA = (uint8_t)((1<<ADEN) | (1<<ADSC) | (1<<ADIF) | ADC_PRESCALER_BITS);
+}
+
 ISR(TIMER1_COMPB_vect) {
     {   /* جبران تأخیر ورود وقفه (مثلاً وقتی وقفه صدا در جریان بوده): زمان از لبه خاموشی TX */
         uint16_t it = 1U + (uint16_t)s_isr_delay_us * ITER_PER_US;
@@ -1032,25 +1055,28 @@ ISR(TIMER1_COMPB_vect) {
             delay_iter(it);
         }
     }
-    {   /* x3: free-running ADC, 7 conversions per phase, 14 phases,
-           84-point frame on the 1.6us grid. */
+    {   /* x3: 7 single conversions per phase, 14 phases, 92-point curve. */
         uint8_t ph = s_et_ph;
-        delay_iter((uint16_t)ph * PT_STEP_IT);
+        if (ph == 0) s_et_seq |= 1u;
         uint8_t k = ph, nc = 7;   /* x3: 7 conversions per phase */
 #ifdef SCOPE_TEST
         PORTD |= (1<<7);
 #endif
         uint8_t t0a = TCCR0A, t0b = TCCR0B;   /* x3: stop LCD PWM during the burst */
         TCCR0A = 0; TCCR0B = 0;
-        ADCSRA = (1<<ADEN) | (1<<ADSC) | (1<<ADATE) | (1<<ADIF) | ADC_PRESCALER_BITS;
+        /* first conversion is pre-armed by TIMER1_COMPA at off+1.5us+1.6us*ph */
         for (uint8_t j = 0; j < nc; j++) {
             while (!(ADCSRA & (1<<ADIF))) ;
             uint16_t v = ADC;
-            /* بعد از شروع آخرین تبدیل، ADATE خاموش => آخرین تبدیل تمام می‌شود و تبدیل بعدی شروع نمی‌شود */
-            ADCSRA = (uint8_t)((1<<ADEN) | (1<<ADIF) | ADC_PRESCALER_BITS | ((j + 2 < nc) ? (1<<ADATE) : 0));
+            if (j + 1 < nc) {
+                __asm__ __volatile__("nop\n\tnop");
+                ADCSRA = (uint8_t)((1<<ADEN) | (1<<ADSC) | (1<<ADIF) | ADC_PRESCALER_BITS);
+            } else {
+                ADCSRA = (uint8_t)((1<<ADEN) | (1<<ADIF) | ADC_PRESCALER_BITS);
+            }
             uint16_t raw = v & ET_RAW_MASK;
             if (raw >= ADC_SAT_RAW || raw <= ADC_SAT_LO) { raw |= ET_SAT_BIT; s_acc_sat++; }
-            s_et_stage[k] = raw;
+            s_et_pub[k] = raw;
             k += PT_CYCLE;
         }
         TCCR0A = t0a; TCCR0B = t0b;   /* x3: restore LCD PWM */
@@ -1062,8 +1088,7 @@ ISR(TIMER1_COMPB_vect) {
             uint8_t  sn[TAP_COUNT] = { 0, 0, 0, 0 };
             s_et_ph = 0;
             for (uint8_t q = 0; q < ET_N; q++) {
-                uint16_t r = s_et_stage[q];
-                s_et_pub[q] = r;
+                uint16_t r = s_et_pub[q];
                 if (!(r & ET_SAT_BIT)) { uint8_t b = (uint8_t)(q / PT_BIN); sm[b] += r; sn[b]++; }
             }
             for (uint8_t i = 0; i < TAP_COUNT; i++) { s_pub.sum[i] = sm[i]; s_pub.n[i] = sn[i]; }
@@ -1149,6 +1174,12 @@ static void tx_apply(void) {
     if (pwt < 1UL) pwt = 1UL;
     if (pwt >= top) pwt = top - 1U;
     uint8_t cs = d64 ? ((1<<CS11)|(1<<CS10)) : (1<<CS11);
+    static uint16_t s_tx_pps, s_tx_pw;
+    static uint8_t s_tx_delay, s_tx_valid;
+    uint8_t de = delay_eff();
+    if (s_tx_valid && pps == s_tx_pps && pw == s_tx_pw &&
+        de == s_tx_delay && (TCCR1B & cs)) return;
+    s_tx_pps = pps; s_tx_pw = pw; s_tx_delay = de; s_tx_valid = 1;
 
     s_frame_ms = (uint16_t)(((uint32_t)ET_PHASES * 1000UL) / pps);
     if (s_frame_ms < 1) s_frame_ms = 1;
@@ -1174,11 +1205,15 @@ static void tx_apply(void) {
 #endif
     TCCR1B = (1<<WGM13) | (1<<WGM12);
     OCR1B  = (uint16_t)pwt;
+    {
+        uint32_t prearm = (tick_hz * 25UL + 999999UL) / 1000000UL;   /* 25us lead */
+        OCR1A = (uint16_t)(((uint32_t)pwt > prearm) ? ((uint32_t)pwt - prearm) : 1U);
+    }
     s_et_ph = 0;
     s_acc_sat = 0;
-    s_isr_delay_us = delay_eff();
-    TIFR1  = (1<<OCF1B);
-    TIMSK1 = (1<<OCIE1B);
+    s_isr_delay_us = de;
+    TIFR1  = (1<<OCF1B) | (1<<OCF1A);
+    TIMSK1 = (1<<OCIE1B) | (1<<OCIE1A);
     TCCR1B |= cs;
     SREG = sreg;
 }
