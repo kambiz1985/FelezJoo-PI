@@ -115,4 +115,26 @@ static MockAdcsraReg ADCSRA;
 
 #define _SFR_IO_ADDR(x) (0)
 
+/* --- additions used by main.c (v3.35 rewrite) --------------------------- */
+#ifndef _BV
+#define _BV(bit) (1u << (bit))
+#endif
+
+/* ADCW: the 10-bit result register pair, read as one word on real AVR */
+#define ADCW ADC
+
+/* Timer1 bits used by main.c */
+#ifndef OCF1A
+#define OCF1A 1
+#endif
+#ifndef OCIE1A
+#define OCIE1A 1
+#endif
+
+/* On a host there is no cycle-counting delay primitive.  Provide one with the
+   same spelling so that main.c compiles unchanged; the tests never depend on
+   the actual duration. */
+static inline void __builtin_avr_delay_cycles(unsigned long n) { (void)n; }
+static inline void __builtin_avr_nops(unsigned long n) { (void)n; }
+
 #endif

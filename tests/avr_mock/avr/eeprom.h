@@ -5,6 +5,36 @@
 #include <stddef.h>
 #include <string.h>
 
+#ifndef EEMEM
+#define EEMEM   /* EEPROM variable attribute; meaningless on the host */
+#endif
+
+/* EEPROM control registers: main.c drives them directly so that the firmware
+   does not depend on avr-libc's eeprom_read_block/eeprom_update_* (which are
+   absent from trimmed libc builds).  On the host they are plain variables. */
+static volatile uint8_t EECR = 0;
+static volatile uint8_t EEDR = 0;
+static volatile uint16_t EEAR = 0;
+
+#ifndef EERE
+#define EERE  0
+#endif
+#ifndef EEPE
+#define EEPE  1
+#endif
+#ifndef EEMPE
+#define EEMPE 2
+#endif
+#ifndef EERIE
+#define EERIE 3
+#endif
+#ifndef EEPM0
+#define EEPM0 4
+#endif
+#ifndef EEPM1
+#define EEPM1 5
+#endif
+
 static uint8_t g_mock_eeprom[1024];
 
 static inline uint8_t eeprom_read_byte(const uint8_t *addr) {
