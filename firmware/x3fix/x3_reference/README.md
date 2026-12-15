@@ -70,7 +70,7 @@ conversions are 13 clocks each.
 The acquisition listing only consumes `r8:r9` as the pulse-width delay.  The
 EEPROM read and validation are outside `0x0858..0x0AD0`.  The reconstruction
 uses the observed x3 EEPROM map: word `0x0000` = frequency, word `0x0002` =
-pulse width, defaults 70 Hz / 200 µs, ranges 35..999 Hz and 100..500 µs.
+pulse width, defaults 200 Hz / 160 µs from the FULL EEPROM, ranges 35..999 Hz and 100..500 µs.
 These are **INFERRED**, not proven by the quoted listing.
 
 ### `x3_period_top()` — INFERRED
@@ -118,3 +118,20 @@ make -C firmware/x3fix/x3_reference
 ```
 
 This writes `../sim/x3_ref_recon.hex` (the harness firmware).
+
+## Supplied x3 3.35 images
+
+The four files below were supplied by the user as untracked files in the
+repository root.  They are copied here verbatim; the root copies were left
+untouched.
+
+| Imported file | Original root name | Size | SHA256 |
+|---|---|---:|---|
+| `x3_335_eeprom_demo.hex` | `eeeev3.35 demo.hex` | 2,893 B | `774f1a01b9d7c3ab192958f440016883352bb874ce75fd60cfcc45c080156727` |
+| `x3_335_eeprom_full.hex` | `eeeev3.35 full.hex` | 2,893 B | `e3e10185e502ed1d2b0768d1a17a537f7c648de09bc5b35de2160e1b89a2df90` |
+| `x3_335_firmware_demo.hex` | `hex v3.35 demo.hex` | 92,173 B | `f7aca5e4e5a033f2e5c8316d02d3483d2bc35ed96489be2e5bdaa2be64c5cab7` |
+| `x3_335_firmware_full.hex` | `hex v3.35 full.hex` | 92,173 B | `f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc` |
+
+The EEPROM Intel-HEX images decode to the 1,024-byte
+`eeprom_x3_335_demo.eep` and `eeprom_x3_335_full.eep` files in this directory.
+The FULL image is the current timing reference: 200 Hz and 160 us.

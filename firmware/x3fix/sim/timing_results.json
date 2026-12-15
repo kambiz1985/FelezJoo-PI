@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-15T20:46:59.112Z",
+  "generated": "2026-12-15T21:08:37.785Z",
   "rows": [
     {
       "name": "x3 3.00",
@@ -829,12 +829,12 @@
     {
       "name": "v16.18",
       "hex": "/workspace/project/FelezJoo-PI/firmware/x3fix/v16.18/FelezJoo_v16.18_x3fix.hex",
-      "flash_b": 32516,
+      "flash_b": 31610,
       "cycles": 90800003,
       "instr_M": 45.9,
       "pb2_edges": 371,
       "adc_starts_ch0": 1303,
-      "adc_reads": 1330,
+      "adc_reads": 1331,
       "pulses_valid": 36,
       "pw_us": 159.99107142857142,
       "pw_sd": 0.05279865919414153,
@@ -1741,8 +1741,8 @@
     {
       "name": "v16.21",
       "hex": "/workspace/project/FelezJoo-PI/firmware/x3fix/v16.21/FelezJoo_v16.21_x3fix.hex",
-      "flash_b": 30922,
-      "cycles": 90800010,
+      "flash_b": 30772,
+      "cycles": 90800013,
       "instr_M": 46.3,
       "pb2_edges": 1411,
       "adc_starts_ch0": 4965,

@@ -75,7 +75,7 @@
  *  v16.11 (نسبت به v16.10) — طلای ریز و عمیق گم نشود:
  *   - Gold Sense ON: غیرآهنی دیگر بی‌صدا نیست؛ صدای بم و آرام (450Hz) می‌گیرد، طلا 1200Hz
  *   - ET_MIN_SNR16 48 -> 40: ID از 2.5 برابر آستانه حساب می‌شود (قبلاً 3 برابر)
- *   - classify: طلا قبل از Soil Reject بررسی می‌شود؛ Hot Soil هدف GOLD را حذف نمی‌کند
+ *   - classify: طلا قبل از Soil Reject بررسی می‌شود
  *   - صفر شدن خودکار سیگنال ثابت: 3s -> 8s و فقط برای سیگنال < 3 برابر آستانه؛ هدف قوی ثابت تا 20s حذف
  *     نمی‌شود و وارد یادگیری نویز هم نمی‌شود (قبلاً بعد از 6s آستانه را بالا می‌برد)
  *
@@ -473,7 +473,7 @@ typedef struct __attribute__((packed)) {
     uint8_t  ns_count;
     int16_t  ns_id[NS_MAX];
     int16_t  ns_fe[NS_MAX];
-    uint8_t  hot_soil;     /* 0=OFF 1=ON (سطح متوسط): رد خاک پخته/قرمز */
+    uint8_t  hot_soil;     /* reserved: former Hot Soil byte; loaded and ignored */
     uint8_t  depth_ref_cm; /* عمق هدف مرجع Depth Cal */
     int32_t  depth_ref_amp;/* قله سیگنال هدف مرجع در 10cm (0 = کالیبره نشده) */
     int32_t  depth_a2;     /* مربع شعاع موثر کویل از Depth Cal (cm^2، 0 = پیش‌فرض) */
@@ -1153,7 +1153,7 @@ static uint16_t pw_max_for(uint16_t pps) {
 }
 
 static uint8_t delay_eff(void) {
-    uint16_t d = (uint16_t)cfg.delay_us + (cfg.hot_soil ? 8U : 0U);   /* x3: auto-delay is not added to the fixed 1.5us baseline */
+    uint16_t d = (uint16_t)cfg.delay_us;
     return (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
 }
 
@@ -1276,7 +1276,6 @@ static void settings_clamp(void) {
     if (cfg.speed < 1 || cfg.speed > 10) cfg.speed = 6;
     if (cfg.iron_reject > IRON_SET_MAX) cfg.iron_reject = IRON_SET_DEFAULT;
     if (cfg.soil_reject > 9) cfg.soil_reject = 0;
-    if (cfg.hot_soil > 1) cfg.hot_soil = 0;
     if (cfg.depth_ref_cm < 2 || cfg.depth_ref_cm > 60) cfg.depth_ref_cm = 10;
     if (cfg.depth_ref_amp < 0) cfg.depth_ref_amp = 0;
     if (cfg.sens < SENS_MIN || cfg.sens > SENS_MAX) cfg.sens = 13;
@@ -2004,8 +2003,6 @@ static void detect_run(const dsp_t *d, det_t *r) {
             : (cfg.gold_mode && (r->fe < 0 || r->fe <= iron_gate())) ? CLS_GOLD
 #endif
             : (cfg.iron_reject && r->fe >= 0 && r->fe > iron_gate()) ? CLS_IRON : CLS_UNK;
-        if (cfg.hot_soil && r->id10 >= 0 && raw != CLS_NS && raw != CLS_GOLD &&
-            s_et_visc16 > 40) raw = CLS_NONE;
         if (raw != CLS_NONE && raw != CLS_NS && st >= thr && s_pol && d->sign == s_pol) s_mt_ms = MT_VOID_MS;
     }
 
@@ -2518,7 +2515,6 @@ static void auto_cal_run(void) {
     else if (a.st_max < AC_SOIL_HI) { lvl = 1; cfg.ground = 5; cfg.speed = 6; cfg.delay_us = 4;  cfg.soil_reject = cfg.soil.valid ? 3 : 0; }
     else             { lvl = 2; cfg.ground = 3; cfg.speed = 5; cfg.delay_us = 10; cfg.soil_reject = cfg.soil.valid ? 5 : 0; }
     cfg.soil_type = (uint8_t)(2 - lvl);
-    cfg.hot_soil = (lvl == 2);
     cfg.auto_mode = 1;
     s_isr_delay_us = delay_eff();
     settings_save();
@@ -2541,14 +2537,14 @@ static void auto_cal_run(void) {
 
 /* ---------------------------- Menu ---------------------------------- */
 typedef enum {
-    MI_AUTO = 0, MI_FREQUENCY, MI_PW, MI_DELAY, MI_GROUND, MI_INTEG, MI_SPEED, MI_SOILTYPE, MI_HOTSOIL,
+    MI_AUTO = 0, MI_FREQUENCY, MI_PW, MI_DELAY, MI_GROUND, MI_INTEG, MI_SPEED, MI_SOILTYPE,
     MI_IRONGATE,
     MI_GOLD, MI_GOLDCAL, MI_GOLDCLEAR, MI_NSENSE, MI_NSLIST, MI_NSCLEAR, MI_TONE, MI_VOLUME,
     MI_DEPTHCAL, MI_COIL, MI_BACKLIGHT, MI_CONTRAST, MI_FACTORY, MI_ALL
 } menu_item_t;
 
 static const char menu_names[MI_ALL][12] PROGMEM = {
-    "Auto", "Frequency", "Pulse Width", "Delay", "Ground", "Integ.W", "Speed", "Soil Type", "Hot Soil",
+    "Auto", "Frequency", "Pulse Width", "Delay", "Ground", "Integ.W", "Speed", "Soil Type",
     "Iron Gate",
     "Gold Sense", "Gold Cal", "Clear Gold", "Not Sense", "NS List", "Clear NS", "Tone", "Volume",
     "Depth Cal", "Coil Dia", "BackLight", "Contrast", "Factory Rst"
@@ -2563,7 +2559,7 @@ static uint8_t fmt_level(char *p, uint8_t v) { return v ? fmt_u(p, v) : fmt_P(p,
 
 static uint8_t menu_value(uint8_t it, char *v) {
     uint8_t p = 0;
-    if (cfg.auto_mode && it >= MI_FREQUENCY && it <= MI_HOTSOIL && !(it == MI_DELAY && !cfg.delay_us)) v[p++] = 'A';
+    if (cfg.auto_mode && it >= MI_FREQUENCY && it <= MI_SOILTYPE && !(it == MI_DELAY && !cfg.delay_us)) v[p++] = 'A';
     switch ((menu_item_t)it) {
         case MI_AUTO:       p = fmt_onoff(v, cfg.auto_mode); v[p++] = 0x7E; break;
         case MI_FREQUENCY:  p += fmt_u(v + p, cfg.frequency); break;
@@ -2575,7 +2571,6 @@ static uint8_t menu_value(uint8_t it, char *v) {
         case MI_GROUND:     p += fmt_level(v + p, cfg.ground); break;
         case MI_SPEED:      p += fmt_u(v + p, cfg.speed); break;
         case MI_SOILTYPE:   p += fmt_P(v + p, soil_names[cfg.soil_type % 3]); break;
-        case MI_HOTSOIL:    p += fmt_onoff(v + p, cfg.hot_soil); break;
         case MI_INTEG:      p = fmt_u(v, cfg.integral); break;
         case MI_IRONGATE:   p = fmt_u(v, cfg.iron_reject); break;
         case MI_NSLIST:     p = fmt_u(v, cfg.ns_count); v[p++] = 0x7E; break;
@@ -2633,7 +2628,7 @@ static uint8_t adj_u8(uint8_t v, int8_t d, uint8_t lo, uint8_t hi) {
 
 static uint16_t tone_preview(void);
 static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
-    if (sel >= MI_FREQUENCY && sel <= MI_HOTSOIL) cfg.auto_mode = 0;   /* تغییر دستی => Auto خاموش */
+    if (sel >= MI_FREQUENCY && sel <= MI_SOILTYPE) cfg.auto_mode = 0;   /* تغییر دستی => Auto خاموش */
     switch ((menu_item_t)sel) {
         case MI_FREQUENCY: {
             int16_t f = (int16_t)cfg.frequency + dir * (fast ? 10 : 1);
@@ -2685,10 +2680,6 @@ static uint8_t menu_adjust(uint8_t sel, int8_t dir, uint8_t fast) {
             cfg.soil_type = adj_u8(cfg.soil_type, dir, 0, 2);
             soil_type_apply(cfg.soil_type);
             tx_apply();
-            break;
-        case MI_HOTSOIL:
-            cfg.hot_soil ^= 1;
-            s_isr_delay_us = delay_eff();
             break;
         case MI_COIL:
             /* قطر کویل دستی (چرخه‌ای)؛ depth_a2 جدا می‌ماند: قطر دستی بر تخمین Depth Cal اولویت دارد */
@@ -2852,7 +2843,7 @@ static void ns_list_run(void) {
 static uint8_t s_menu_sel;   /* v16.18: منو از آخرین گزینه باز شود */
 static uint8_t menu_run(void) {
     uint16_t f0 = cfg.frequency, pw0 = cfg.pulse_width;
-    uint8_t  d0 = cfg.delay_us, i0 = cfg.integral, a0 = s_auto_delay, h0 = cfg.hot_soil;
+    uint8_t  d0 = cfg.delay_us, i0 = cfg.integral, a0 = s_auto_delay;
     uint8_t  sel = (s_menu_sel < MI_ALL) ? s_menu_sel : 0;
     uint16_t idle = 0;
     uint8_t  save_tk = 0;
@@ -2930,7 +2921,7 @@ static uint8_t menu_run(void) {
     keys_wait_release();
     lcd_clear();
     return (cfg.frequency != f0 || cfg.pulse_width != pw0 || cfg.delay_us != d0 || cfg.integral != i0 ||
-            s_auto_delay != a0 || cfg.hot_soil != h0);
+            s_auto_delay != a0);
 }
 
 /* ---------------------------- Search display ------------------------ */

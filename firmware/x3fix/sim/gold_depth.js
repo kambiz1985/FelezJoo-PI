@@ -14,7 +14,7 @@
  *   - tap amplitude: max over the 7 sample slots and 14 phases of
  *     |mean(target-on) - mean(target-off)|; noise floor is the RMS per-slot
  *     sigma with target off.
- *   - v16: 42 pulses per measurement (3 frames), on/off in one boot.
+ *   - v16: 140 pulses per measurement (10 frames), on/off in one boot.
  *   - x3: the original build stops after one 14-phase frame, so the off
  *     baseline is 4 boots with different deterministic RNG seeds and each
  *     depth is one target-on boot.
@@ -33,7 +33,7 @@ const TAU_US = 8;
 const A0 = 40;
 const L_CM = 8;
 const NOISE = 0.4;
-const PULSES = 42;
+const PULSES = 140;
 const CYC_PER_US = 20;
 const X3_SEEDS = [1, 2, 3, 4];
 
@@ -147,7 +147,7 @@ function measureV16(sim, rec, target) {
   sim.stim.tgt = target;
   sim.advance(120);
   const start = rec.length;
-  sim.advance(260);
+  sim.advance(2500);  /* >=140 pulses at 70 Hz (14.286 ms period) */
   const v = vectors(sim, rec, start).slice(-PULSES);
   sim.stim.tgt = null;
   return v;
