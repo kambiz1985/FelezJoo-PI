@@ -282,8 +282,8 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define FW_VERSION_STR    "v16.21"
 
 /* ---------------------------- TX ------------------------------------ */
-#define TX_PPS_DEFAULT       70
-#define TX_PW_DEFAULT_US     200
+#define TX_PPS_DEFAULT       200          /* x3 3.35 FULL EEPROM */
+#define TX_PW_DEFAULT_US     160          /* x3 3.35 FULL EEPROM */
 #define TX_PW_MIN_US         100
 #define TX_PW_MAX_US         500
 #define TX_PW_STEP_US        5
@@ -1060,7 +1060,7 @@ ISR(TIMER1_COMPB_vect) {
             while (!(ADCSRA & (1<<ADIF))) ;
             uint16_t v = ADC;
             if (j + 1 < nc) {
-                __asm__ __volatile__("nop\n\tnop");
+                __asm__ __volatile__("nop\n\tnop\n\tnop");
                 ADCSRA = (uint8_t)((1<<ADEN) | (1<<ADSC) | (1<<ADIF) | ADC_PRESCALER_BITS);
             } else {
                 ADCSRA = (uint8_t)((1<<ADEN) | (1<<ADIF) | ADC_PRESCALER_BITS);
@@ -1163,7 +1163,7 @@ static void tx_apply(void) {
     uint8_t  d64 = ((F_CPU / (8UL * pps)) > 65536UL);
     uint32_t tick_hz = F_CPU / (d64 ? 64UL : 8UL);
     uint32_t period  = tick_hz / pps;
-    if (!d64) period = (period + 2UL) & ~3UL;
+    if (period > 12UL) period -= 12UL;   /* x3 fixed timer offset: 200 Hz -> 4995.2 us */
     if (period > 65536UL) period = 65536UL;
     uint16_t top = (uint16_t)(period - 1UL);
     uint32_t pwt = ((uint32_t)pw * tick_hz + 500000UL) / 1000000UL;
@@ -1237,7 +1237,7 @@ static void soil_type_apply(uint8_t t) {
             break;
         default:
             cfg.delay_us = 0; cfg.ground = 5; cfg.speed = 6;
- cfg.frequency = 70; cfg.pulse_width = 200;   /* x3 default: 70 Hz / 200 us */
+ cfg.frequency = 200; cfg.pulse_width = 160;  /* x3 3.35 FULL EEPROM: 200 Hz / 160 us */
             break;
     }
     if (cfg.pulse_width > pw_max_for(cfg.frequency)) cfg.pulse_width = pw_max_for(cfg.frequency);

@@ -42,8 +42,15 @@ function x3Eeprom() {
 }
 
 function v16Eeprom() {
-  /* Blank EEPROM => settings_defaults() applies the new P200/F70 defaults. */
+  /* Blank EEPROM => settings_defaults() applies the EEPROM-true defaults. */
   return new Uint8Array(1024).fill(0xff);
+}
+
+function realEeprom(kind) {
+  const file = path.join(HERE, '..', 'x3_reference', `eeprom_x3_335_${kind}.eep`);
+  const b = fs.readFileSync(file);
+  if (b.length !== 1024) throw new Error(`${file}: expected 1024 bytes, got ${b.length}`);
+  return Uint8Array.from(b);
 }
 
 const BUILDS = [
@@ -53,6 +60,24 @@ const BUILDS = [
     hex: path.join(ROOT, 'FelezJoo_PI_v3_00.hex'),
     symbols: path.join(HERE, 'symbols_x3.json'),
     eeprom: x3Eeprom(),
+    skipDataSeed: true,
+    bootMs: 12000,
+  },
+  {
+    name: 'x3 3.00 + FULL EEPROM',
+    x3: true,
+    hex: path.join(ROOT, 'FelezJoo_PI_v3_00.hex'),
+    symbols: path.join(HERE, 'symbols_x3.json'),
+    eeprom: realEeprom('full'),
+    skipDataSeed: true,
+    bootMs: 12000,
+  },
+  {
+    name: 'x3 3.00 + DEMO EEPROM',
+    x3: true,
+    hex: path.join(ROOT, 'FelezJoo_PI_v3_00.hex'),
+    symbols: path.join(HERE, 'symbols_x3.json'),
+    eeprom: realEeprom('demo'),
     skipDataSeed: true,
     bootMs: 12000,
   },
@@ -95,6 +120,24 @@ const BUILDS = [
     skipDataSeed: false,
     bootMs: 9000,
   })),
+  {
+    name: 'v16.18 prev',
+    x3: false,
+    hex: path.join(HERE, 'prev', 'v16.18_prev.hex'),
+    symbols: path.join(HERE, 'prev', 'symbols_v16.18_prev.json'),
+    eeprom: v16Eeprom(),
+    skipDataSeed: false,
+    bootMs: 9000,
+  },
+  {
+    name: 'v16.21 prev',
+    x3: false,
+    hex: path.join(HERE, 'prev', 'v16.21_prev.hex'),
+    symbols: path.join(HERE, 'prev', 'symbols_v16.21_prev.json'),
+    eeprom: v16Eeprom(),
+    skipDataSeed: false,
+    bootMs: 9000,
+  },
 ];
 
 function mean(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN; }
@@ -125,7 +168,7 @@ function analyze(sim) {
     }
     if (!nextLow) continue;
     const off = high.cycle;
-    const windowEnd = off + 500 * CYC_PER_US;
+    const windowEnd = off + 160 * CYC_PER_US;   /* 7-sample burst ends <=151 us */
     const s = starts.filter((e) => e.cycle >= off && e.cycle <= windowEnd);
     if (s.length < 2) continue;
     if (s[0].cycle - off > 100 * CYC_PER_US) continue;   /* skip TX-restart transient */

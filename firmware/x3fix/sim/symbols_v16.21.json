@@ -8,7 +8,7 @@
   "data_section": {
     "size": 38,
     "vma": 256,
-    "lma": 30890
+    "lma": 30884
   },
   "scratch": {
     "frame": 1536,
@@ -168,40 +168,40 @@
   },
   "functions": {
     "dsp_frame": {
-      "byte": 4246,
-      "pc": 2123
+      "byte": 4238,
+      "pc": 2119
     },
     "detect_run": {
-      "byte": 8648,
-      "pc": 4324
+      "byte": 8640,
+      "pc": 4320
     },
     "frame_get": {
       "byte": 2306,
       "pc": 1153
     },
     "et_get_ex": {
-      "byte": 7472,
-      "pc": 3736
+      "byte": 7464,
+      "pc": 3732
     },
     "battery_poll": {
       "byte": 2428,
       "pc": 1214
     },
     "settings_defaults": {
-      "byte": 14700,
-      "pc": 7350
+      "byte": 14692,
+      "pc": 7346
     },
     "dsp_reset": {
-      "byte": 15280,
-      "pc": 7640
+      "byte": 15272,
+      "pc": 7636
     },
     "detect_reset": {
-      "byte": 3958,
-      "pc": 1979
+      "byte": 3950,
+      "pc": 1975
     },
     "main": {
-      "byte": 27448,
-      "pc": 13724
+      "byte": 27442,
+      "pc": 13721
     }
   }
 }
