@@ -35,7 +35,7 @@ const L_CM = 8;
 const NOISE = 0.4;
 const PULSES = 140;
 const CYC_PER_US = 20;
-const X3_SEEDS = [1, 2, 3, 4];
+const X3_SEEDS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 function eeprom(kind) {
   return Uint8Array.from(fs.readFileSync(path.join(HERE, '..', 'x3_reference', `eeprom_x3_335_${kind}.eep`)));
@@ -131,16 +131,27 @@ function phaseStats(v, minN) {
 
 function compare(offS, onS) {
   let tap = 0;
+  let diffSum = 0, diffN = 0;
+  const tapSums = Array(7).fill(0), tapNs = Array(7).fill(0);
   const ns = [];
   const used = [];
   for (const ph of Object.keys(onS)) {
     if (!offS[ph]) continue;
     used.push(Number(ph));
-    for (let k = 0; k < 7; k++) tap = Math.max(tap, Math.abs(onS[ph].m[k] - offS[ph].m[k]));
+    for (let k = 0; k < 7; k++) {
+      const diff = onS[ph].m[k] - offS[ph].m[k];
+      tap = Math.max(tap, Math.abs(diff));
+      diffSum += diff; diffN++;
+      tapSums[k] += diff; tapNs[k]++;
+    }
     for (const x of offS[ph].sd) ns.push(x * x);
   }
   const noise = ns.length ? Math.sqrt(mean(ns)) : NaN;
-  return { tap, noise, margin: tap / Math.max(noise, 1e-9), phases: used.length };
+  return {
+    tap, meanTap: diffN ? diffSum / diffN : NaN,
+    tapMeans: tapSums.map((v, i) => tapNs[i] ? v / tapNs[i] : NaN),
+    noise, margin: tap / Math.max(noise, 1e-9), phases: used.length,
+  };
 }
 
 function measureV16(sim, rec, target) {
@@ -166,7 +177,7 @@ function runV16(b) {
     const onV = measureV16(sim, rec, { amp, tau: TAU_US, sign: 1 });
     const onS = phaseStats(onV, 2);
     const c = compare(offS, onS);
-    rows.push({ depth_cm: d, amp, tap: c.tap, noise: c.noise, margin: c.margin, pulses: onV.length, phases: c.phases });
+    rows.push({ depth_cm: d, amp, tap: c.tap, meanTap: c.meanTap, tapMeans: c.tapMeans, noise: c.noise, margin: c.margin, pulses: onV.length, phases: c.phases });
   }
   return { rows, offPulses: offV.length };
 }
@@ -184,14 +195,17 @@ function runX3(b) {
   const rows = [];
   for (const d of DEPTHS_CM) {
     const amp = A0 * Math.exp(-d / L_CM);
-    const sim = makeSim(b, 1);
-    sim.stim.tgt = { amp, tau: TAU_US, sign: 1 };
-    const rec = capture(sim);
-    if (!boot(sim, true)) return { error: `on depth ${d} did not emit a frame` };
-    const onV = vectors(sim, rec, 0);
-    const onS = phaseStats(onV, 1);
+    const onV = [];
+    for (const seed of X3_SEEDS) {
+      const sim = makeSim(b, seed);
+      sim.stim.tgt = { amp, tau: TAU_US, sign: 1 };
+      const rec = capture(sim);
+      if (!boot(sim, true)) return { error: `on depth ${d} seed ${seed} did not emit a frame` };
+      onV.push(...vectors(sim, rec, 0));
+    }
+    const onS = phaseStats(onV, 2);
     const c = compare(offS, onS);
-    rows.push({ depth_cm: d, amp, tap: c.tap, noise: c.noise, margin: c.margin, pulses: onV.length, phases: c.phases });
+    rows.push({ depth_cm: d, amp, tap: c.tap, meanTap: c.meanTap, tapMeans: c.tapMeans, noise: c.noise, margin: c.margin, pulses: onV.length, phases: c.phases });
   }
   return { rows, offPulses: offV.length };
 }
@@ -206,9 +220,9 @@ for (const b of BUILDS) {
   }
   results.push({ build: b.name, rows: r.rows });
   console.log(`\n${b.name}  (clean off pulses=${r.offPulses})`);
-  console.log('depth_cm  stim_amp  tap_counts  noise  margin  phases');
+  console.log('depth_cm  stim_amp  tap_max  tap_mean  noise  margin  phases');
   for (const row of r.rows) {
-    console.log(`${String(row.depth_cm).padStart(8)}  ${row.amp.toFixed(2).padStart(8)}  ${row.tap.toFixed(3).padStart(10)}  ${row.noise.toFixed(3).padStart(5)}  ${row.margin.toFixed(2).padStart(6)}  ${String(row.phases).padStart(3)}`);
+    console.log(`${String(row.depth_cm).padStart(8)}  ${row.amp.toFixed(2).padStart(8)}  ${row.tap.toFixed(3).padStart(7)}  ${row.meanTap.toFixed(3).padStart(8)}  ${row.noise.toFixed(3).padStart(5)}  ${row.margin.toFixed(2).padStart(6)}  ${String(row.phases).padStart(3)}`);
   }
 }
 
