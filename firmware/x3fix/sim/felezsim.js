@@ -256,6 +256,7 @@ class FelezSim {
       fbSatUs: 15,         // flyback held at rail for this long after pulse-off
       fbDecay: 22,         // raw/us linear decay after saturation
       fbAmp: 511,          // decay start amplitude above baseline
+      fbSign: 1,           // +1 = positive flyback, -1 = negative flyback
       tgt: null,           // {amp, tau, sign} target signal (raw, us)
       noise: 0,            // deterministic noise amplitude (raw, +/-)
       soil: 0,             // slow soil offset (raw)
@@ -303,7 +304,7 @@ class FelezSim {
     };
     const origAdcl = cpu.readHooks[adcConfig.ADCL];
     cpu.readHooks[adcConfig.ADCL] = (addr) => {
-      const r = origAdcl ? origAdcl(addr) : undefined;
+      const r = origAdcl ? origAdcl(addr) : cpu.data[addr];
       this.adcReads.push({ cycle: cpu.cycles, ch: cpu.data[IOMAP.ADMUX] & 0x1f });
       return r;
     };
@@ -338,8 +339,8 @@ class FelezSim {
     let v = s.sigBase + s.soil;
     const tUs = this.pulseOffCycle == null ? 1e9 : (this.cpu.cycles - this.pulseOffCycle) / CYC_PER_US;
     if (s.txOn && tUs >= 0 && tUs < 4000) {
-      if (tUs < s.fbSatUs) v += s.fbAmp;
-      else v += Math.max(0, s.fbAmp - s.fbDecay * (tUs - s.fbSatUs));
+      if (tUs < s.fbSatUs) v += s.fbSign * s.fbAmp;
+      else v += s.fbSign * Math.max(0, s.fbAmp - s.fbDecay * (tUs - s.fbSatUs));
       if (s.tgt) v += s.tgt.sign * s.tgt.amp * Math.exp(-Math.max(0, tUs) / s.tgt.tau);
     }
     if (s.noise) v += (this.rand() * 2 - 1) * s.noise;
