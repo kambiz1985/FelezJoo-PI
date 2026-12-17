@@ -603,6 +603,7 @@ static int16_t  s_bump;                     /* افزایش موقت آستان�
 static uint8_t  s_learn;
 static int8_t   s_pol;               /* قطبیت سیگنال فلز (از دنباله کویل) */
 static uint8_t  s_coil_err;
+static volatile uint8_t s_coil_idx;     /* x3-proven accepted index (0x0620 equivalent) */
 
 /* Detection state */
 static uint8_t  s_active;
@@ -2073,60 +2074,45 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
     detect_reset();
 }
 
-/* 1 = OK, 0 = no coil (flat decay), 2 = unstable / saturated (last Delay kept) */
+/* 1 = OK, 0 = no coil. Uses the x3-proven matrix window scan:
+ * first i with 31 <= M[i] < 144, M[i]-M[i-1] >= 11 and M[i]-M[i-2] >= 11.
+ * Accepted index is i-2 (x3 0x0620); no cell => coil error (x3 0x0628).
+ * M is a two-point ET average to suppress the v16 mid-curve glitch. */
 static uint8_t auto_delay_run(void) {
-    /* خروج از اشباع فلایبک: میانگین 4 منحنی، عبور پایدار (2 نقطه پیاپی)
-       و درونیابی خطی محل عبور => دیلی دقیقتر و سیگنال طلای ریز بیشتر */
     uint16_t eb[ET_N];
     uint16_t c[ET_N];
     frame_t f;
-    uint8_t got = 0, tail_sat = 0, res = 2;
+    uint8_t got = 0;
     memset(c, 0, sizeof(c));
     s_isr_delay_us = AUTO_DLY_MIN_US;
     et_flush();
     for (uint8_t t = 0; t < 40 && got < 4; t++) {
         frame_wait(&f);
         if (et_get_ex(eb, 1)) {
-            if (eb[ET_N - 1] & ET_SAT_BIT) tail_sat++;
             for (uint8_t k = 0; k < ET_N; k++) c[k] += (uint16_t)(eb[k] & ET_RAW_MASK);
             got++;
         }
     }
+    uint8_t res = 0;
     if (got) {
-        int16_t v0 = (int16_t)c[0];
-        int16_t ds = (int16_t)c[ET_N - 1] - v0;
-        uint16_t span = (uint16_t)(ds < 0 ? -ds : ds);
-        if (tail_sat * 2U >= got) {
-            res = 2;
-        } else if (span < (uint16_t)(12U * got)) {
-            res = 0;
-        } else {
-            uint16_t lim = span >> 4;
-            uint8_t k = 0, run = 0;
-            uint16_t dev = 0, dev_prev = 0;
-            while (k < ET_N) {
-                int16_t dk = (int16_t)c[k] - v0;
-                dev_prev = dev;
-                dev = (uint16_t)(dk < 0 ? -dk : dk);
-                if (dev > lim) { if (++run >= 2) break; }
-                else run = 0;
-                k++;
+        for (uint8_t i = 4; i <= 8 && i + 1 < ET_N; i++) {
+            uint16_t mi = (uint16_t)(((uint32_t)c[i] + c[i + 1]) / (2U * got));
+            uint16_t m1 = (uint16_t)(((uint32_t)c[i - 1] + c[i]) / (2U * got));
+            uint16_t m2 = (uint16_t)(((uint32_t)c[i - 2] + c[i - 1]) / (2U * got));
+            if (mi >= 31U && mi < 144U &&
+                (int16_t)(mi - m1) >= 11 && (int16_t)(mi - m2) >= 11) {
+                s_coil_idx = (uint8_t)(i - 2U);
+                uint16_t d = (uint16_t)AUTO_DLY_MIN_US + s_coil_idx;
+                s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
+                res = 1;
+                break;
             }
-            if (k >= ET_N) k = ET_N - 1;
-            /* k دومین نقطهٔ خارج از سکوست؛ کسر گام 1.6us را برمیگردانیم */
-            int32_t us10 = (int32_t)AUTO_DLY_MIN_US * 10 + (int32_t)k * 16
-                         + (int32_t)AUTO_DLY_MARGIN * 10;
-            if (k > 0 && dev > dev_prev) {
-                int32_t over = ((int32_t)(dev - lim) * 16) / (int32_t)(dev - dev_prev);
-                if (over > 16) over = 16;
-                us10 -= over;
-            }
-            uint16_t d = (uint16_t)((us10 + 5) / 10);
-            s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
-            res = 1;
         }
     }
-    if (res == 0) s_auto_delay = AUTO_DLY_FALLBACK;
+    if (!res) {
+        s_coil_idx = 0;
+        s_auto_delay = AUTO_DLY_FALLBACK;
+    }
     s_isr_delay_us = delay_eff();
     et_flush();
     return res;

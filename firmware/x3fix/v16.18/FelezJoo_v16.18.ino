@@ -553,6 +553,7 @@ static int8_t   s_pol;               /* قطبیت سیگنال فلز (از د�
 static uint16_t s_dbg_raw[TAP_COUNT];
 #endif
 static uint8_t  s_coil_err;
+static volatile uint8_t s_coil_idx;     /* x3-proven accepted index (0x0620 equivalent) */
 
 /* Detection state */
 static uint8_t  s_active;
@@ -2005,33 +2006,45 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
     detect_reset();
 }
 
-/* 1 = OK, 0 = no coil (flat decay), 2 = unstable / saturated (last Delay kept) */
+/* 1 = OK, 0 = no coil. Uses the x3-proven matrix window scan:
+ * first i with 31 <= M[i] < 144, M[i]-M[i-1] >= 11 and M[i]-M[i-2] >= 11.
+ * Accepted index is i-2 (x3 0x0620); no cell => coil error (x3 0x0628).
+ * M is a two-point ET average to suppress the v16 mid-curve glitch. */
 static uint8_t auto_delay_run(void) {
-    /* v16.13: دیلی خودکار = لحظه خروج سیگنال از اشباع (مثل اورجینال)، از منحنی 40 نقطه‌ای با شروع 4us */
     uint16_t eb[ET_N];
     uint16_t c[ET_N];
     frame_t f;
-    uint8_t got = 0, res = 2;
+    uint8_t got = 0;
     memset(c, 0, sizeof(c));
     s_isr_delay_us = AUTO_DLY_MIN_US;
     et_flush();
     for (uint8_t t = 0; t < 40 && got < 4; t++) {
         frame_wait(&f);
-        if (et_get(eb)) { for (uint8_t k = 0; k < ET_N; k++) c[k] += eb[k]; got++; }
-    }
-    if (got) {
-        int32_t v0 = c[0], span = abs32(c[ET_N - 1] - v0);
-        if (span < 12L * got) res = 0;
-        else {
-            uint8_t k = 0;
-            int32_t lim = span >> 4;
-            while (k < ET_N - 1 && abs32(c[k] - v0) <= lim) k++;
-            uint16_t d = AUTO_DLY_MIN_US + ((uint16_t)k * 16U) / 10U + AUTO_DLY_MARGIN;
-            s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
-            res = 1;
+        if (et_get(eb)) {
+            for (uint8_t k = 0; k < ET_N; k++) c[k] += eb[k];
+            got++;
         }
     }
-    if (res == 0) s_auto_delay = AUTO_DLY_FALLBACK;
+    uint8_t res = 0;
+    if (got) {
+        for (uint8_t i = 4; i <= 8 && i + 1 < ET_N; i++) {
+            uint16_t mi = (uint16_t)(((uint32_t)c[i] + c[i + 1]) / (2U * got));
+            uint16_t m1 = (uint16_t)(((uint32_t)c[i - 1] + c[i]) / (2U * got));
+            uint16_t m2 = (uint16_t)(((uint32_t)c[i - 2] + c[i - 1]) / (2U * got));
+            if (mi >= 31U && mi < 144U &&
+                (int16_t)(mi - m1) >= 11 && (int16_t)(mi - m2) >= 11) {
+                s_coil_idx = (uint8_t)(i - 2U);
+                uint16_t d = (uint16_t)AUTO_DLY_MIN_US + s_coil_idx;
+                s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
+                res = 1;
+                break;
+            }
+        }
+    }
+    if (!res) {
+        s_coil_idx = 0;
+        s_auto_delay = AUTO_DLY_FALLBACK;
+    }
     s_isr_delay_us = delay_eff();
     et_flush();
     return res;
