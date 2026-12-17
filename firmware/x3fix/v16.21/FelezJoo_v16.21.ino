@@ -340,7 +340,7 @@ static uint8_t s_demo_active;        /* تعریف واحد (ماژول دمو �
 #define BAT_DIV_DEN       47UL
 
 /* ---------------------------- Equivalent-time (ID) ----------------- */
-#define ET_N              92            /* x3: 92 unique 1.6us points */
+#define ET_N              98            /* x3: 14 phases x 7 conversions = 98 unique 1.6us points */
 #define ET_PHASES         14            /* x3: 14 phases (idx 1..14) */
 #define ET_SAT_BIT        0x8000u       /* بیت 15 = اشباع؛ بیت 0..9 = مقدار خام ADC */
 #define ET_RAW_MASK       0x03FFu
@@ -1047,10 +1047,10 @@ ISR(TIMER1_COMPB_vect) {
             delay_iter(it);
         }
     }
-    {   /* x3: 7 single conversions per phase, 14 phases, 92-point curve. */
+    {   /* x3: 7 single conversions per phase, 14 phases, 98-point curve. */
         uint8_t ph = s_et_ph;
-        if (ph == 0) s_et_seq |= 1u;
-        uint8_t k = ph, nc = 7;   /* x3: 7 conversions per phase */
+        if (ph == 1) s_et_seq |= 1u;
+        uint8_t k = (uint8_t)(ph - 1), nc = 7;   /* x3 phases 1..14; phase 0 is pre-off */
 #ifdef SCOPE_TEST
         PORTD |= (1<<7);
 #endif
@@ -1069,21 +1069,21 @@ ISR(TIMER1_COMPB_vect) {
             uint16_t raw = v & ET_RAW_MASK;
             if (raw >= ADC_SAT_RAW || raw <= ADC_SAT_LO) { raw |= ET_SAT_BIT; s_acc_sat++; }
             s_et_pub[k] = raw;
-            k += PT_CYCLE;
+            k += ET_PHASES;
         }
         TCCR0A = t0a; TCCR0B = t0b;   /* x3: restore LCD PWM */
 #ifdef SCOPE_TEST
         PORTD &= ~(1<<7);
 #endif
-        if (++s_et_ph >= ET_PHASES) {
+        if (++s_et_ph > ET_PHASES) {
             uint16_t sm[TAP_COUNT] = { 0, 0, 0, 0 };
             uint8_t  sn[TAP_COUNT] = { 0, 0, 0, 0 };
-            s_et_ph = 0;
+            s_et_ph = 1;
             uint8_t ps = (uint8_t)((s_pub_seq + 1) | 1u);
             s_pub_seq = ps;
             for (uint8_t q = 0; q < ET_N; q++) {
                 uint16_t r = s_et_pub[q];
-                if (!(r & ET_SAT_BIT)) { uint8_t b = (uint8_t)(q / PT_BIN); sm[b] += r; sn[b]++; }
+                if (!(r & ET_SAT_BIT)) { uint8_t b = (uint8_t)(q / PT_BIN); if (b < TAP_COUNT) { sm[b] += r; sn[b]++; } }
             }
             for (uint8_t i = 0; i < TAP_COUNT; i++) { s_pub.sum[i] = sm[i]; s_pub.n[i] = sn[i]; }
             s_pub.sat = s_acc_sat;
@@ -1200,7 +1200,7 @@ static void tx_apply(void) {
         uint32_t prearm = (tick_hz * 25UL + 999999UL) / 1000000UL;   /* 25us lead */
         OCR1A = (uint16_t)(((uint32_t)pwt > prearm) ? ((uint32_t)pwt - prearm) : 1U);
     }
-    s_et_ph = 0;
+    s_et_ph = 1;
     s_acc_sat = 0;
     s_isr_delay_us = de;
     TIFR1  = (1<<OCF1B) | (1<<OCF1A);
@@ -2074,6 +2074,23 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
     detect_reset();
 }
 
+static uint16_t coil_med5(const uint16_t *c, uint8_t got, uint8_t center) {
+    uint16_t v[5];
+    for (uint8_t j = 0; j < 5; j++) {
+        int16_t k = (int16_t)center - 2 + (int16_t)j;
+        if (k < 0) k = 0;
+        if (k >= ET_N) k = ET_N - 1;
+        v[j] = (uint16_t)(c[k] / got);
+    }
+    for (uint8_t a = 1; a < 5; a++) {
+        uint16_t x = v[a];
+        int8_t b = (int8_t)a - 1;
+        while (b >= 0 && v[b] > x) { v[b + 1] = v[b]; b--; }
+        v[b + 1] = x;
+    }
+    return v[2];
+}
+
 /* 1 = OK, 0 = no coil. Uses the x3-proven matrix window scan:
  * first i with 31 <= M[i] < 144, M[i]-M[i-1] >= 11 and M[i]-M[i-2] >= 11.
  * Accepted index is i-2 (x3 0x0620); no cell => coil error (x3 0x0628).
@@ -2086,7 +2103,7 @@ static uint8_t auto_delay_run(void) {
     memset(c, 0, sizeof(c));
     s_isr_delay_us = AUTO_DLY_MIN_US;
     et_flush();
-    for (uint8_t t = 0; t < 40 && got < 4; t++) {
+    for (uint8_t t = 0; t < 40 && got < 16; t++) {
         frame_wait(&f);
         if (et_get_ex(eb, 1)) {
             for (uint8_t k = 0; k < ET_N; k++) c[k] += (uint16_t)(eb[k] & ET_RAW_MASK);
@@ -2095,12 +2112,15 @@ static uint8_t auto_delay_run(void) {
     }
     uint8_t res = 0;
     if (got) {
-        for (uint8_t i = 4; i <= 8 && i + 1 < ET_N; i++) {
-            uint16_t mi = (uint16_t)(((uint32_t)c[i] + c[i + 1]) / (2U * got));
-            uint16_t m1 = (uint16_t)(((uint32_t)c[i - 1] + c[i]) / (2U * got));
-            uint16_t m2 = (uint16_t)(((uint32_t)c[i - 2] + c[i - 1]) / (2U * got));
+        for (uint8_t i = 4; i + 2 < ET_N; i++) {
+            uint16_t mi = coil_med5(c, got, i);
+            uint16_t m1 = coil_med5(c, got, (uint8_t)(i - 1));
+            uint16_t m2 = coil_med5(c, got, (uint8_t)(i - 2));
+            uint16_t mn = coil_med5(c, got, (uint8_t)(i + 1));
             if (mi >= 31U && mi < 144U &&
-                (int16_t)(mi - m1) >= 11 && (int16_t)(mi - m2) >= 11) {
+                (int16_t)(mi - m1) >= 11 && (int16_t)(mi - m2) >= 11 &&
+                mn >= 31U && mn < 144U &&
+                (int16_t)(mn - mi) >= 11 && (int16_t)(mn - m1) >= 11) {
                 s_coil_idx = (uint8_t)(i - 2U);
                 uint16_t d = (uint16_t)AUTO_DLY_MIN_US + s_coil_idx;
                 s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);
