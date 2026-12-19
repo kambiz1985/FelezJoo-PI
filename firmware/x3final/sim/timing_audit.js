@@ -61,13 +61,13 @@ const BUILDS = [
     eeprom: realEeprom('full'), skipDataSeed: true, bootMs: 12000,
   },
   {
-    name: 'v16.18 s73', x3: false,
-    hex: '/tmp/v16.18_s73.hex', symbols: '/tmp/symbols_v16.18_s73.json',
+    name: 'v16.18 native LTO', x3: false,
+    hex: '/tmp/v16.18_native.hex', symbols: '/tmp/symbols_v16.18_native.json',
     eeprom: new Uint8Array(1024).fill(0xff), skipDataSeed: false, bootMs: 12000,
   },
   {
-    name: 'v16.21 s73', x3: false,
-    hex: '/tmp/v16.21_s73.hex', symbols: '/tmp/symbols_v16.21_s73.json',
+    name: 'v16.21 native LTO', x3: false,
+    hex: '/tmp/v16.21_native.hex', symbols: '/tmp/symbols_v16.21_native.json',
     eeprom: new Uint8Array(1024).fill(0xff), skipDataSeed: false, bootMs: 12000,
   },
   {

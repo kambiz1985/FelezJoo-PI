@@ -155,6 +155,11 @@ class FelezSim {
     }
     const cpu = new CPU(hex.mem, this.map.sram_bytes);
     this.cpu = cpu;
+    /* Coil-model alignment option for audit/reference scenarios. The x3
+     * bit-bangs PB2 in firmware, so Timer1 OCFB does not follow its TX-off
+     * edge after startup; those runs must take the stimulus time origin from
+     * the physical PB2 rising edge. Default preserves the v16 OCFB model. */
+    this.stimOffFromPB2 = !!opts.stimOffFromPB2;
 
     /* ---- Seed .data (the harness bypasses __do_copy_data, so globals with
      * initializers like s_isr_delay_us/s_frame_ms/s_integ_taps would stay 0
@@ -195,6 +200,11 @@ class FelezSim {
     this.adcReads  = [];      // {cycle, ch} at ADCL read
     this.pulseOffCycle = null; // last TIMER1 compare-B edge (coil pulse end)
     this.instrCount = 0;
+    /* Optional zero-cost-when-unused PC probes for audit scripts.  Keys are
+     * WORD addresses (cpu.pc); callbacks run before the instruction executes
+     * and must not mutate machine state. Used to pinpoint ISR entry and the
+     * x3 coil-scan routine without changing simulated timing. */
+    this.pcHooks = new Map();
 
     /* ---- clock + watchdog ---- */
     this.clock = new AVRClock(cpu, F_CPU, clockConfig);
@@ -212,7 +222,11 @@ class FelezSim {
       const b3 = (now >> 3) & 1, p3 = (prev >> 3) & 1;
       if (b3 !== p3) this.audioEdges++;
       const b2 = (now >> 2) & 1, q2 = (prev >> 2) & 1;
-      if (b2 !== q2) { this.txEdges++; this.pb2Events.push({ cycle: this.cpu.cycles, level: b2 }); }
+      if (b2 !== q2) {
+        this.txEdges++;
+        this.pb2Events.push({ cycle: this.cpu.cycles, level: b2 });
+        if (this.stimOffFromPB2 && b2) this.pulseOffCycle = this.cpu.cycles;
+      }
     });
     /* keys released (pull-ups) until a scenario presses them */
     for (const k of Object.values(KEYS)) this.portFor(k.port).setPin(k.pin, 1);
@@ -443,6 +457,13 @@ class FelezSim {
     this.advance(40);
   }
 
+  onPC(pc, fn) {
+    const key = typeof pc === 'string' ? parseInt(pc, 16) >> 1 : pc;
+    const list = this.pcHooks.get(key) || [];
+    list.push(fn);
+    this.pcHooks.set(key, list);
+  }
+
   /* -------------------------------- run ---------------------------------- */
   runCycles(n) {
     const cpu = this.cpu;
@@ -450,6 +471,10 @@ class FelezSim {
     const monitorEvery = 1 << 13;
     let nextMonitor = cpu.cycles + monitorEvery;
     while (cpu.cycles < end) {
+      if (this.pcHooks.size) {
+        const hooks = this.pcHooks.get(cpu.pc);
+        if (hooks) for (const fn of hooks) fn(cpu.pc, cpu.cycles);
+      }
       if (cpu.progMem[cpu.pc] === BREAK) {
         this.breakHits++;
         if (this.breakHits > 3) throw new SimError(`BREAK opcode executed at pc=${cpu.pc}`);
