@@ -2006,22 +2006,6 @@ static void zero_run(uint8_t frames, uint8_t set_air) {
     detect_reset();
 }
 
-static uint16_t coil_med5(const uint16_t *c, uint8_t got, uint8_t center) {
-    uint16_t v[5];
-    for (uint8_t j = 0; j < 5; j++) {
-        int16_t k = (int16_t)center - 2 + (int16_t)j;
-        if (k < 0) k = 0;
-        if (k >= ET_N) k = ET_N - 1;
-        v[j] = (uint16_t)(c[k] / got);
-    }
-    for (uint8_t a = 1; a < 5; a++) {
-        uint16_t x = v[a];
-        int8_t b = (int8_t)a - 1;
-        while (b >= 0 && v[b] > x) { v[b + 1] = v[b]; b--; }
-        v[b + 1] = x;
-    }
-    return v[2];
-}
 
 /* 1 = OK, 0 = no coil. Uses the x3-proven matrix window scan:
  * first i with 31 <= M[i] < 144, M[i]-M[i-1] >= 11 and M[i]-M[i-2] >= 11.
@@ -2044,15 +2028,12 @@ static uint8_t auto_delay_run(void) {
     }
     uint8_t res = 0;
     if (got) {
-        for (uint8_t i = 4; i + 2 < ET_N; i++) {
-            uint16_t mi = coil_med5(c, got, i);
-            uint16_t m1 = coil_med5(c, got, (uint8_t)(i - 1));
-            uint16_t m2 = coil_med5(c, got, (uint8_t)(i - 2));
-            uint16_t mn = coil_med5(c, got, (uint8_t)(i + 1));
+        for (uint8_t i = 4; i < ET_N; i++) {
+            uint16_t mi = (uint16_t)(c[i] / got);
+            uint16_t m1 = (uint16_t)(c[i - 1] / got);
+            uint16_t m2 = (uint16_t)(c[i - 2] / got);
             if (mi >= 31U && mi < 144U &&
-                (int16_t)(mi - m1) >= 11 && (int16_t)(mi - m2) >= 11 &&
-                mn >= 31U && mn < 144U &&
-                (int16_t)(mn - mi) >= 11 && (int16_t)(mn - m1) >= 11) {
+                (int16_t)(mi - m1) >= 11 && (int16_t)(mi - m2) >= 11) {
                 s_coil_idx = (uint8_t)(i - 2U);
                 uint16_t d = (uint16_t)AUTO_DLY_MIN_US + s_coil_idx;
                 s_auto_delay = (uint8_t)((d > DELAY_MAX_US) ? DELAY_MAX_US : d);

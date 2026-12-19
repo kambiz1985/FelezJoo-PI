@@ -8,7 +8,7 @@
   "data_section": {
     "size": 34,
     "vma": 256,
-    "lma": 31622
+    "lma": 31398
   },
   "scratch": {
     "frame": 1536,
@@ -185,20 +185,20 @@
       "pc": 1179
     },
     "settings_defaults": {
-      "byte": 14438,
-      "pc": 7219
+      "byte": 14270,
+      "pc": 7135
     },
     "dsp_reset": {
-      "byte": 15006,
-      "pc": 7503
+      "byte": 14838,
+      "pc": 7419
     },
     "detect_reset": {
       "byte": 3852,
       "pc": 1926
     },
     "main": {
-      "byte": 27926,
-      "pc": 13963
+      "byte": 27702,
+      "pc": 13851
     }
   }
 }
