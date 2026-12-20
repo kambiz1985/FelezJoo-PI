@@ -76,3 +76,13 @@ OC2A = PB3), duty written to `OCR2A` from RAM `0x0625`. `PROVEN(0x1F8A)`:
 * The clone is therefore validated against the **original image executed in
   avr8js** (timing to +/-1 us) and against the LTspice *shape*, never against a
   scope trace.
+
+### Staircase window: pass 1 vs pass 2
+
+The `2.10 .. 32.50 us` range in `sim/acceptance.json` is two staircases,
+not one. The clone alternates pass 1 (coil check, phase 1 = 2.10 us) and
+pass 2 (detection, shifted by `echoIdx = 6`, phase 1 = 11.7 us). The
+original's steady-state window shows only pass 2 (`9.90 .. 30.70 us`).
+Pass 1 matches at +0.20 us; pass 2 is +1.8 us late. Both use the same
+1.6 us step, the same 14-phase index and the same `echoIdx = 6`
+(original `0x0620 = 6`). The residual +1.8 us is disclosed, not hidden.

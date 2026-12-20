@@ -7,13 +7,27 @@ const path = require('path');
 const { FelezSim } = require('./felezsim.js');
 const HERE = __dirname;
 const X3 = path.join(HERE, '..', 'x3_reference');
-const EEP = path.join(X3, 'eeprom_x3_335_full.eep');
+
+/* Decode the committed Intel-HEX EEPROM image so acceptance runs from a
+ * fresh clone (the .eep binary is gitignored). */
+function loadEepHex(file) {
+  const mem = new Uint8Array(1024).fill(0xff);
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    if (!line.startsWith(':')) continue;
+    const n = parseInt(line.slice(1, 3), 16), a = parseInt(line.slice(3, 7), 16);
+    const t = parseInt(line.slice(7, 9), 16);
+    if (t) continue;
+    for (let i = 0; i < n; i++) mem[a + i] = parseInt(line.slice(9 + 2 * i, 11 + 2 * i), 16);
+  }
+  return mem;
+}
+const EEP = loadEepHex(path.join(X3, 'x3_335_eeprom_full.hex'));
 
 function make(kind) {
   const sim = new FelezSim({
     hex: kind === 'orig' ? path.join(X3, 'x3_335_firmware_full.hex') : path.join(HERE, '..', 'build', 'x3clone.hex'),
     symbols: path.join(HERE, kind === 'orig' ? 'symbols_x3.json' : 'symbols_clone.json'),
-    eeprom: Uint8Array.from(fs.readFileSync(EEP)),
+    eeprom: EEP,
     skipDataSeed: kind === 'orig',
   });
   sim.stim.fbSatUs = 10; sim.stim.fbAmp = 400; sim.stim.fbDecay = 10; sim.stim.fbSign = -1;
