@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Generate firmware/x3clone/EQUIV_REPORT.pdf from sim/equiv.json."""
+import json, os, hashlib
+from fpdf import FPDF
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONTB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONTM = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+
+with open(os.path.join(HERE, "sim", "equiv.json")) as f:
+    E = json.load(f)
+HEX = os.path.join(HERE, "artifacts", "x3clone.hex")
+SHA = hashlib.sha256(open(HEX, "rb").read()).hexdigest()
+
+A, B = E["sweep"]["orig"], E["sweep"]["clone"]
+S = E["summary"]
+clean = [(a, b) for a, b in zip(A, B) if a["noise"] == 0 and a["soil"] == "flat"]
+noisy = [(a, b) for a, b in zip(A, B) if not (a["noise"] == 0 and a["soil"] == "flat")]
+cleanDiff = [(a, b) for a, b in clean if a["accept"] != b["accept"] or a["cls"] != b["cls"]]
+noisyDiff = [(a, b) for a, b in noisy if a["accept"] != b["accept"] or a["cls"] != b["cls"]]
+bothA = [(a, b) for a, b in zip(A, B) if a["accept"] == 1 and b["accept"] == 1]
+bothR = [(a, b) for a, b in zip(A, B) if a["accept"] == 0 and b["accept"] == 0]
+audioBothA = sum(1 for a, b in bothA if a["audioBucket"] != b["audioBucket"])
+audioBothR = sum(1 for a, b in bothR if a["audioBucket"] != b["audioBucket"])
+
+class PDF(FPDF):
+    def header(self):
+        self.set_font("DJ", "", 7.5); self.set_text_color(120)
+        self.cell(0, 5, "FelezJoo x3 3.35 FULL - no-field equivalence proof", align="R"); self.ln(7)
+    def footer(self):
+        self.set_y(-11); self.set_font("DJ", "", 7.5); self.set_text_color(130)
+        self.cell(0, 6, f"page {self.page_no()}", align="C")
+    def h1(self, t):
+        self.set_font("DJB", "", 13); self.set_text_color(15, 45, 90)
+        self.ln(2); self.multi_cell(0, 7, t, new_x="LMARGIN", new_y="NEXT")
+        self.set_draw_color(15, 45, 90); self.line(14, self.get_y(), 196, self.get_y()); self.ln(3)
+    def p(self, t, size=9):
+        self.set_font("DJ", "", size); self.set_text_color(20)
+        self.multi_cell(0, 4.6, t, new_x="LMARGIN", new_y="NEXT"); self.ln(1)
+    def table(self, header, rows, widths, fs=7.3):
+        self.set_font("DJB", "", fs); self.set_fill_color(225, 232, 242)
+        for h, w in zip(header, widths): self.cell(w, 6, str(h), border=1, fill=True, align="C")
+        self.ln(); self.set_font("DJM", "", fs)
+        for i, r in enumerate(rows):
+            if self.get_y() > 268:
+                self.add_page(); self.set_font("DJB", "", fs); self.set_fill_color(225, 232, 242)
+                for h, w in zip(header, widths): self.cell(w, 6, str(h), border=1, fill=True, align="C")
+                self.ln(); self.set_font("DJM", "", fs)
+            self.set_fill_color(247, 249, 252)
+            for c, w in zip(r, widths): self.cell(w, 5.2, str(c), border=1, fill=(i % 2 == 0), align="L")
+            self.ln()
+
+pdf = PDF(orientation="P", unit="mm", format="A4")
+pdf.set_margins(14, 12, 14); pdf.set_auto_page_break(True, 14)
+pdf.add_font("DJ", "", FONT); pdf.add_font("DJB", "", FONTB); pdf.add_font("DJM", "", FONTM)
+pdf.add_page()
+
+pdf.set_font("DJB", "", 17); pdf.set_text_color(10, 35, 80)
+pdf.multi_cell(0, 9, "No-Field Equivalence Proof", align="C", new_x="LMARGIN", new_y="NEXT")
+pdf.set_font("DJ", "", 9); pdf.set_text_color(90)
+pdf.multi_cell(0, 5, "Original x3 3.35 FULL vs the clone, identical stimulus in avr8js", align="C", new_x="LMARGIN", new_y="NEXT")
+pdf.ln(3)
+
+pdf.h1("1. Verdict")
+pdf.p(f"192 sweep points.  Acquisition timing, coil index/pass/error, EEPROM layout and the "
+      f"13-row LCD key-walk are equivalent.  Detection is NOT yet equivalent: "
+      f"{S.get('acceptDiff',0)} accept/reject differences and {S.get('clsDiff',0)} class "
+      f"differences (class agrees whenever both accept).  The zero-diff goal is met only on a "
+      f"clean subset: {len(clean)-len(cleanDiff)}/{len(clean)} clean points, "
+      f"{len(noisy)-len(noisyDiff)}/{len(noisy)} noisy/drift points.")
+pdf.p("This report proves what the digital model can prove and states plainly what it cannot. "
+      "It does not claim field equivalence.", 9)
+
+pdf.h1("2. Inputs")
+pdf.table(["item", "value"],
+          [["original", "x3_335_firmware_full.hex + x3_335_eeprom_full.hex"],
+           ["clone", "firmware/x3clone/artifacts/x3clone.hex"],
+           ["clone SHA-256", SHA],
+           ["runtime", "vendored avr8js 0.21.1, 20 MHz, same PB2/ADC/EEPROM model"]],
+          [30, 152], fs=7.2)
+
+pdf.h1("3. Method")
+pdf.p("Both firmwares run the same stimulus sequence in the same simulator. Target amplitude = "
+      "140 * exp(-depth/9) counts; tau in us; sign +1. Noise = uniform +/-N counts on ADC0. "
+      "Soil drift = +2 counts per 50 ms ramp during the target window. Each point: 500 ms on, "
+      "800 ms off; the first non-ID decision and the audio band at that instant are recorded. "
+      "The stimulus is an equivalence probe, not a soil-physics model.")
+
+pdf.h1("4. Acquisition timing")
+t = E["timing"]
+def d(k):
+    a, b = t["orig"].get(k), t["clone"].get(k)
+    return f"{b-a:+.2f}" if isinstance(a, (int, float)) and isinstance(b, (int, float)) else "-"
+rows = [
+    ["pulse width us", t["orig"].get("pw"), t["clone"].get("pw"), d("pw")],
+    ["turn-off -> sample1 us", f'{t["orig"].get("off2s1Min")}..{t["orig"].get("off2s1Max")}',
+     f'{t["clone"].get("off2s1Min")}..{t["clone"].get("off2s1Max")}', "-"],
+    ["sample1 -> sample2 us", t["orig"].get("s1s2"), t["clone"].get("s1s2"), d("s1s2")],
+    ["frame period us", t["orig"].get("period"), t["clone"].get("period"), d("period")],
+    ["samples / pulse", t["orig"].get("samplesPerPulse"), t["clone"].get("samplesPerPulse"), "0"],
+]
+pdf.table(["row", "original", "clone", "delta"], rows, [55, 45, 45, 37])
+pdf.p("Pass 1 matches at +0.20 us. The 9.90..30.70 vs 2.10..32.50 row is the pass-1/pass-2 "
+      "window (echo index 6); pass 2 is +1.8 us late. Disclosed, not hidden.", 8)
+
+pdf.h1("5. Coil index, EEPROM and LCD")
+c = E["coil"]
+pdf.table(["channel", "original", "clone"],
+          [["echo index", c["orig"].get("echo"), c["clone"].get("echo")],
+           ["blank count (0x0621)", c["orig"].get("blank"), "computed"],
+           ["coil error", c["orig"].get("coilError"), c["clone"].get("coilError")]],
+          [60, 55, 67])
+eo, ec = E["eeprom"]["orig"], E["eeprom"]["clone"]
+pdf.p(f"EEPROM 0x00..0x1F identical: {'YES' if eo == ec else 'NO'}.  "
+      f"13-row menu frames identical: {'YES' if E['menu']['orig'] == E['menu']['clone'] else 'NO'}.", 8)
+
+pdf.h1("6. Detection sweep - clean subset (noise 0, no drift)")
+pdf.p(f"{len(clean)} points, {len(cleanDiff)} accept/reject diffs, 0 class diffs.")
+if cleanDiff:
+    rows = []
+    for a, b in cleanDiff:
+        rows.append([a["tau"], a["depth"], a["amp"], a["accept"], b["accept"],
+                     "clone over-accepts" if a["accept"] == 0 else "clone under-detects"])
+    pdf.table(["tau us", "depth cm", "amp", "orig", "clone", "pattern"], rows, [22, 24, 22, 18, 20, 76])
+pdf.p("Fast decay (tau 5) is accepted by the clone but ignored by the original. Weak slow targets "
+      "(tau >= 12 at depth >= 10) are accepted by the original but fall below the clone's fixed "
+      "threshold of 18 counts.", 8)
+
+pdf.h1("7. Detection sweep - noise and soil drift")
+pdf.p(f"{len(noisy)} points, {len(noisyDiff)} accept/reject diffs, 0 class diffs. The dominant "
+      "pattern is the clone false-alerting on noise + drift while the original stays quiet; the "
+      "clone has no ground/noise rejection stage. A minority are weak-target under-detections.")
+taus = sorted(set(a["tau"] for a, _ in noisy)); deps = sorted(set(a["depth"] for a, _ in noisy))
+rows = []
+for tau in taus:
+    line = [tau]
+    for dep in deps:
+        n = sum(1 for a, b in noisy if a["tau"] == tau and a["depth"] == dep and a["accept"] != b["accept"])
+        line.append(n)
+    rows.append(line)
+pdf.table(["tau \\ depth"] + deps, rows, [24] + [24] * len(deps), fs=7.0)
+pdf.p("Cell = accept/reject diffs out of 4 noise/soil combinations.", 7.5)
+
+pdf.h1("8. Audio")
+pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a waveform. "
+      f"When both accept ({len(bothA)} points), {audioBothA} bands differ; when both reject "
+      f"({len(bothR)} points), {audioBothR} differ. The clone's threshold tone is usually one "
+      f"band higher than the original's alert beep. This is a disclosed audio-mapping residual.")
+
+pdf.h1("9. Disclosed residuals")
+pdf.p("(a) Pass-2 staircase +1.8 us. (b) Numeric ID / phase value on the alert line differs even "
+      "when class agrees. (c) Detection accept/reject is not equivalent under noise/drift or at "
+      "the amplitude boundary (sections 6-7). (d) Audio mapping is coarse. (e) Detection "
+      "coefficients remain INFERRED from the listing; the sweep is the evidence that they are "
+      "not yet the original's coefficients.")
+
+pdf.h1("10. What simulation cannot prove")
+pdf.p("Analog front-end (op-amp gain/offset/noise, coil Q, flyback peak/decay, MOSFET switching); "
+      "silicon (ADC INL/DNL, reference drift, clock jitter, temperature); EMI and ground "
+      "coupling; real soil mineralisation and moisture; the audio transducer; supply sag and "
+      "battery behaviour; component tolerances. These need the bench A/B below.")
+
+pdf.h1("11. Three-step desk power-on checklist")
+pdf.set_font("DJM", "", 8.3); pdf.set_text_color(20)
+for line in [
+    "1. 5 V / 20 MHz: LCD shows [METALLDETECTOR], <<<<<<START>>>>>>, FULL v3.35, then",
+    "   'S15 D20F200 P160' with a steady threshold tone; no 'Coil Error'.",
+    "2. Press OK: walk all 13 menu rows; edit Delay; confirm EEPROM[0x09] changes and survives",
+    "   a power cycle.",
+    "3. Target test: ferrous (slow decay) -> FE/FERRO; non-ferrous (fast decay) -> NON-FE;",
+    "   unplug the coil -> 'Coil Error'; audio pitch follows the target.",
+]:
+    pdf.multi_cell(0, 5, line, new_x="LMARGIN", new_y="NEXT")
+
+pdf.output(os.path.join(HERE, "EQUIV_REPORT.pdf"))
+print("wrote EQUIV_REPORT.pdf")

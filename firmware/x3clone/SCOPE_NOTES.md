@@ -86,3 +86,13 @@ original's steady-state window shows only pass 2 (`9.90 .. 30.70 us`).
 Pass 1 matches at +0.20 us; pass 2 is +1.8 us late. Both use the same
 1.6 us step, the same 14-phase index and the same `echoIdx = 6`
 (original `0x0620 = 6`). The residual +1.8 us is disclosed, not hidden.
+
+## No-field equivalence (`EQUIV_REPORT.pdf`)
+
+A 192-point sweep (tau x depth x noise x soil-drift) in the same avr8js
+runtime shows: acquisition timing, coil index/pass/error, EEPROM layout and
+the 13-row LCD key-walk are equivalent; detection accept/reject is not
+(63 diffs, 0 class diffs; 39/48 clean points, 90/144 noisy/drift points).
+The clone lacks the original's ground/noise rejection and fast-decay gate,
+and its fixed threshold of 18 counts is too high for weak slow targets.
+The report lists the exact diff rows and the sim-cannot-prove items.
