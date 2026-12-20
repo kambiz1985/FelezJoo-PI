@@ -264,7 +264,27 @@ There is **no** gold-index, viscosity, NS or soil-model stage in this image
 
 ---
 
-## 8. Clone design notes
+## 8. Clone vs original — measured
+
+Both binaries in the same avr8js harness, same stimulus, real FULL EEPROM
+(`sim/acceptance.js`):
+
+| quantity | original | clone | delta |
+|---|---|---|---|
+| pulse width | 159.95 us | 160.15 us | +0.20 us |
+| turn-off -> sample 1 | 9.90 .. 30.70 us | 2.10 .. 32.50 us | (phase-stepped) |
+| sample 1 -> sample 2 | 21.40 us | 21.70 us | +0.30 us |
+| frame period | 4995.60 us | 4995.50 us | -0.10 us |
+
+* menu walk: 13/13 rows byte identical (cursor glyph, scrolling window,
+  3-character value field);
+* coil check: same index (6) and the same displayed delay (13) as the original;
+* detection: screen class matches on all six test stimuli, alert magnitude
+  within 3-5 % (e.g. -361 vs -379);
+* EEPROM: identical layout and defaults, only the edited value bytes differ;
+* flash 7390 B of 32768 B (25 378 B margin), .data 54 B + .bss 253 B.
+
+## 9. Clone design notes
 
 The clone is a plain AVR C++ sketch (`x3clone.ino`) built with `avr-gcc` at
 20 MHz, with no Arduino core dependency beyond `avr/io.h` / `util/delay.h`. It

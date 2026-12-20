@@ -1,0 +1,467 @@
+{
+ "timing": {
+  "orig": {
+   "pw": 159.95,
+   "pwSd": 1.7337242752546445e-12,
+   "off2s1Min": 9.9,
+   "off2s1Max": 30.7,
+   "s1s2": 21.4,
+   "s1s2Sd": 2.2737367544323206e-13,
+   "period": 4995.6,
+   "nPulse": 600
+  },
+  "clone": {
+   "pw": 160.15,
+   "pwSd": 5.684341886080801e-13,
+   "off2s1Min": 2.1,
+   "off2s1Max": 32.5,
+   "s1s2": 21.7,
+   "s1s2Sd": 7.105427357601002e-15,
+   "period": 4995.5,
+   "nPulse": 440
+  }
+ },
+ "screens": {
+  "orig": [
+   {
+    "t": 25,
+    "f": [
+     "",
+     ""
+    ]
+   },
+   {
+    "t": 575,
+    "f": [
+     "[METALLDETECTOR]",
+     ""
+    ]
+   },
+   {
+    "t": 1575,
+    "f": [
+     "[METALLDETECTOR]",
+     "<"
+    ]
+   },
+   {
+    "t": 1600,
+    "f": [
+     "[METALLDETECTOR]",
+     "<<<<<<START>>>>>"
+    ]
+   },
+   {
+    "t": 2600,
+    "f": [
+     "[METALLDETECTOR]",
+     ""
+    ]
+   },
+   {
+    "t": 3600,
+    "f": [
+     "[METALLDETECTOR]",
+     "<<<<<<START>>>>>"
+    ]
+   },
+   {
+    "t": 4600,
+    "f": [
+     "[METALLDETECTOR]",
+     ""
+    ]
+   },
+   {
+    "t": 4625,
+    "f": [
+     "",
+     ""
+    ]
+   },
+   {
+    "t": 9875,
+    "f": [
+     "     Delay:",
+     ""
+    ]
+   },
+   {
+    "t": 9950,
+    "f": [
+     "     Delay:",
+     "    13 (+20)"
+    ]
+   },
+   {
+    "t": 10600,
+    "f": [
+     "S15 D20F200 P160",
+     ""
+    ]
+   },
+   {
+    "t": 10675,
+    "f": [
+     "S15 D20F200 P160",
+     "Balancing   16.5"
+    ]
+   },
+   {
+    "t": 11025,
+    "f": [
+     "S15 D20F200 P160",
+     "_           16.5"
+    ]
+   }
+  ],
+  "clone": [
+   {
+    "t": 25,
+    "f": [
+     "",
+     ""
+    ]
+   },
+   {
+    "t": 550,
+    "f": [
+     "[METALLDETECT",
+     ""
+    ]
+   },
+   {
+    "t": 575,
+    "f": [
+     "[METALLDETECTOR]",
+     ""
+    ]
+   },
+   {
+    "t": 1575,
+    "f": [
+     "[METALLDETECTOR]",
+     "<<<<<<START>"
+    ]
+   },
+   {
+    "t": 1600,
+    "f": [
+     "[METALLDETECTOR]",
+     "<<<<<<START>>>>>"
+    ]
+   },
+   {
+    "t": 2600,
+    "f": [
+     "[METALLDETECTOR]",
+     "           >>>>>"
+    ]
+   },
+   {
+    "t": 2625,
+    "f": [
+     "[METALLDETECTOR]",
+     ""
+    ]
+   },
+   {
+    "t": 3650,
+    "f": [
+     "[METALLDETECTOR]",
+     "<<<<<<STAR"
+    ]
+   },
+   {
+    "t": 3675,
+    "f": [
+     "[METALLDETECTOR]",
+     "<<<<<<START>>>>>"
+    ]
+   },
+   {
+    "t": 4675,
+    "f": [
+     "[METALLDETECTOR]",
+     "        ART>>>>>"
+    ]
+   },
+   {
+    "t": 4700,
+    "f": [
+     "[METALLDETECTOR]",
+     ""
+    ]
+   },
+   {
+    "t": 4725,
+    "f": [
+     "",
+     ""
+    ]
+   },
+   {
+    "t": 9875,
+    "f": [
+     "     Delay",
+     ""
+    ]
+   },
+   {
+    "t": 9900,
+    "f": [
+     "     Delay:",
+     ""
+    ]
+   },
+   {
+    "t": 9950,
+    "f": [
+     "     Delay:",
+     "    13 (+20)"
+    ]
+   },
+   {
+    "t": 10575,
+    "f": [
+     "S15 D20F200 P1",
+     ""
+    ]
+   },
+   {
+    "t": 10600,
+    "f": [
+     "S15 D20F200 P160",
+     ""
+    ]
+   },
+   {
+    "t": 10675,
+    "f": [
+     "S15 D20F200 P160",
+     "Balancing"
+    ]
+   },
+   {
+    "t": 11025,
+    "f": [
+     "S15 D20F200 P160",
+     "_  ancing"
+    ]
+   },
+   {
+    "t": 11050,
+    "f": [
+     "S15 D20F200 P160",
+     "_           16.5"
+    ]
+   }
+  ]
+ },
+ "menu": {
+  "orig": [
+   [
+    "\u0000Frequency   200",
+    " Pulse Width 160"
+   ],
+   [
+    " Frequency   200",
+    "\u0000Pulse Width 160"
+   ],
+   [
+    " Pulse Width 160",
+    "\u0000Delay       +20"
+   ],
+   [
+    " Delay       +20",
+    "\u0000Integ.W     44"
+   ],
+   [
+    " Integ.W     44",
+    "\u0000Ground      5"
+   ],
+   [
+    " Ground      5",
+    "\u0000Speed       7"
+   ],
+   [
+    " Speed       7",
+    "\u0000Iron Reject 14"
+   ],
+   [
+    " Iron Reject 14",
+    "\u0000BackLight   5"
+   ],
+   [
+    " BackLight   5",
+    "\u0000Contrast    17"
+   ],
+   [
+    " Contrast    17",
+    "\u0000Volume      2"
+   ],
+   [
+    " Volume      2",
+    "\u0000Tone        10"
+   ],
+   [
+    " Tone        10",
+    "\u0000Password    OFF"
+   ],
+   [
+    " Password    OFF",
+    "\u0000About       <!>"
+   ]
+  ],
+  "clone": [
+   [
+    "\u0000Frequency   200",
+    " Pulse Width 160"
+   ],
+   [
+    " Frequency   200",
+    "\u0000Pulse Width 160"
+   ],
+   [
+    " Pulse Width 160",
+    "\u0000Delay       +20"
+   ],
+   [
+    " Delay       +20",
+    "\u0000Integ.W     44"
+   ],
+   [
+    " Integ.W     44",
+    "\u0000Ground      5"
+   ],
+   [
+    " Ground      5",
+    "\u0000Speed       7"
+   ],
+   [
+    " Speed       7",
+    "\u0000Iron Reject 14"
+   ],
+   [
+    " Iron Reject 14",
+    "\u0000BackLight   5"
+   ],
+   [
+    " BackLight   5",
+    "\u0000Contrast    17"
+   ],
+   [
+    " Contrast    17",
+    "\u0000Volume      2"
+   ],
+   [
+    " Volume      2",
+    "\u0000Tone        10"
+   ],
+   [
+    " Tone        10",
+    "\u0000Password    OFF"
+   ],
+   [
+    " Password    OFF",
+    "\u0000About       <!>"
+   ]
+  ]
+ },
+ "eeprom": {},
+ "resources": {
+  "text": 7336,
+  "data": 54,
+  "bss": 253
+ },
+ "detect": {
+  "orig": [
+   {
+    "name": "no target",
+    "f": [
+     "S15 D20F200 P160",
+     "_           16.5"
+    ]
+   },
+   {
+    "name": "amp 10 tau 20 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -7   16.5"
+    ]
+   },
+   {
+    "name": "amp 30 tau 40 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -69  16.5"
+    ]
+   },
+   {
+    "name": "amp 60 tau 200 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -361 16.5"
+    ]
+   },
+   {
+    "name": "amp 120 tau 400 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -782 16.5"
+    ]
+   },
+   {
+    "name": "amp 30 tau 40 -",
+    "f": [
+     "ID:82 NON-FE:-62",
+     "\u0001\u0002\u0003\u0004\u0005\u0006  301 16.5"
+    ]
+   }
+  ],
+  "clone": [
+   {
+    "name": "no target",
+    "f": [
+     "S15 D20F200 P160",
+     "_           16.5"
+    ]
+   },
+   {
+    "name": "amp 10 tau 20 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -10  16.5"
+    ]
+   },
+   {
+    "name": "amp 30 tau 40 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -71  16.5"
+    ]
+   },
+   {
+    "name": "amp 60 tau 200 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -379 16.5"
+    ]
+   },
+   {
+    "name": "amp 120 tau 400 +",
+    "f": [
+     "S15 D20F200 P160",
+     "!      -792 16.5"
+    ]
+   },
+   {
+    "name": "amp 30 tau 40 -",
+    "f": [
+     "ID:179 NON-FE:17",
+     "\u0001\u0002\u0003\u0004\u0005\u0006  444 16.5"
+    ]
+   }
+  ]
+ }
+}

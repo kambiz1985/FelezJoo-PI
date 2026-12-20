@@ -1,104 +1,76 @@
 {
-  "generated": "2026-12-20T18:45:55.485Z",
+  "generated": "2026-12-20T18:54:26.023Z",
   "rows": [
     {
       "name": "clone",
       "hex": "/workspace/project/firmware/x3clone/build/x3clone.hex",
-      "flash_b": 7474,
-      "cycles": 244000011,
-      "instr_M": 157.3,
-      "pb2_edges": 2643,
-      "adc_starts_ch0": 9270,
-      "adc_reads": 9317,
+      "flash_b": 8162,
+      "cycles": 246000007,
+      "instr_M": 190.8,
+      "pb2_edges": 411,
+      "adc_starts_ch0": 1454,
+      "adc_reads": 1461,
       "pulses_valid": 39,
       "pw_us": 160.15000000000003,
       "pw_sd": 2.8943252187748134e-14,
       "pw_min": 160.15,
       "pw_max": 160.15,
-      "off_to_s1_us": 17.301785714285717,
-      "off_to_s1_sd": 8.21450255637414,
+      "off_to_s1_us": 17.276785714285715,
+      "off_to_s1_sd": 8.199226274956468,
       "off_to_s1_min": 2.1,
-      "off_to_s1_max": 32.55,
+      "off_to_s1_max": 32.5,
       "s1_to_s2_us": 21.7,
       "s1_to_s2_sd": 0,
       "s1_to_s2_min": 21.7,
       "s1_to_s2_max": 21.7,
-      "period_us": 4882.078571428571,
-      "period_sd": 819.0494773673086,
-      "period_min": 739.15,
-      "period_max": 5111.45,
-      "period_med": 4995.475,
-      "period_outliers": 0,
+      "period_us": 6782.105357142855,
+      "period_sd": 10027.074588530377,
+      "period_min": 738.95,
+      "period_max": 57775.45,
+      "period_med": 5053.275,
+      "period_outliers": 1,
       "samples_per_pulse": 6,
       "tail": [
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 18.15,
+          "off_to_s1_us": 24.5,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 19.75,
+          "off_to_s1_us": 26.1,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 21.35,
+          "off_to_s1_us": 27.7,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 22.95,
+          "off_to_s1_us": 29.3,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 24.55,
+          "off_to_s1_us": 30.9,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 26.15,
+          "off_to_s1_us": 32.5,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
-          "n": 5
-        },
-        {
-          "pw_us": 160.15,
-          "off_to_s1_us": 27.75,
-          "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
-          "n": 5
-        },
-        {
-          "pw_us": 160.15,
-          "off_to_s1_us": 29.35,
-          "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
-          "n": 5
-        },
-        {
-          "pw_us": 160.15,
-          "off_to_s1_us": 30.95,
-          "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
-          "n": 5
-        },
-        {
-          "pw_us": 160.15,
-          "off_to_s1_us": 32.55,
-          "s1_to_s2_us": 21.7,
-          "period_us": 4569.3,
+          "period_us": 57775.45,
           "n": 5
         },
         {
@@ -196,36 +168,2941 @@
           "pw_us": 160.15,
           "off_to_s1_us": 22.85,
           "s1_to_s2_us": 21.7,
-          "period_us": 739.15,
+          "period_us": 738.95,
           "n": 7
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 11.75,
+          "off_to_s1_us": 11.7,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 13.35,
+          "off_to_s1_us": 13.3,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 14.95,
+          "off_to_s1_us": 14.9,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
         },
         {
           "pw_us": 160.15,
-          "off_to_s1_us": 16.55,
+          "off_to_s1_us": 16.5,
           "s1_to_s2_us": 21.7,
-          "period_us": 5111.45,
+          "period_us": 5111.05,
           "n": 5
+        },
+        {
+          "pw_us": 160.15,
+          "off_to_s1_us": 18.1,
+          "s1_to_s2_us": 21.7,
+          "period_us": 5111.05,
+          "n": 5
+        },
+        {
+          "pw_us": 160.15,
+          "off_to_s1_us": 19.7,
+          "s1_to_s2_us": 21.7,
+          "period_us": 5111.05,
+          "n": 5
+        },
+        {
+          "pw_us": 160.15,
+          "off_to_s1_us": 21.3,
+          "s1_to_s2_us": 21.7,
+          "period_us": 5111.05,
+          "n": 5
+        },
+        {
+          "pw_us": 160.15,
+          "off_to_s1_us": 22.9,
+          "s1_to_s2_us": 21.7,
+          "period_us": 5111.05,
+          "n": 5
+        }
+      ]
+    },
+    {
+      "name": "x3 3.35 FULL",
+      "hex": "/workspace/project/firmware/x3clone/x3_reference/x3_335_firmware_full.hex",
+      "flash_b": 32768,
+      "cycles": 244000002,
+      "instr_M": 150,
+      "pb2_edges": 677,
+      "adc_starts_ch0": 2055,
+      "adc_reads": 1739,
+      "pulses_valid": 39,
+      "pw_us": 159.9499999999999,
+      "pw_sd": 8.68297565632444e-14,
+      "pw_min": 159.95,
+      "pw_max": 159.95,
+      "off_to_s1_us": 20.3,
+      "off_to_s1_sd": 6.568161138457304,
+      "off_to_s1_min": 9.9,
+      "off_to_s1_max": 30.7,
+      "s1_to_s2_us": 21.399999999999988,
+      "s1_to_s2_sd": 1.085371957040555e-14,
+      "s1_to_s2_min": 21.4,
+      "s1_to_s2_max": 21.4,
+      "period_us": 4984.292857142859,
+      "period_sd": 41.545059683757806,
+      "period_min": 4831.65,
+      "period_max": 4995.6,
+      "period_med": 4995.6,
+      "period_outliers": 0,
+      "samples_per_pulse": 5,
+      "tail": [
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 22.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 24.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 25.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 27.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 29.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 30.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4831.65,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 22.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 24.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 25.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 27.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 29.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 30.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4842.95,
+          "n": 5
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.6,
+          "n": 5
+        }
+      ]
+    },
+    {
+      "name": "x3 3.35 DEMO",
+      "hex": "/workspace/project/firmware/x3clone/x3_reference/x3_335_firmware_demo.hex",
+      "flash_b": 32768,
+      "cycles": 244000010,
+      "instr_M": 123.5,
+      "pb2_edges": 2543,
+      "adc_starts_ch0": 7654,
+      "adc_reads": 6472,
+      "pulses_valid": 39,
+      "pw_us": 169.9499999999999,
+      "pw_sd": 8.68297565632444e-14,
+      "pw_min": 169.95,
+      "pw_max": 169.95,
+      "off_to_s1_us": 20.3,
+      "off_to_s1_sd": 6.568161138457304,
+      "off_to_s1_min": 9.9,
+      "off_to_s1_max": 30.7,
+      "s1_to_s2_us": 21.399999999999988,
+      "s1_to_s2_sd": 1.085371957040555e-14,
+      "s1_to_s2_min": 21.4,
+      "s1_to_s2_max": 21.4,
+      "period_us": 4995.432142857144,
+      "period_sd": 0.48519073868934676,
+      "period_min": 4995.3,
+      "period_max": 4997.15,
+      "period_med": 4995.3,
+      "period_outliers": 0,
+      "samples_per_pulse": 5,
+      "tail": [
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 25.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 27.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 29.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 30.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4997.15,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 22.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 24.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 25.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 27.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 29.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 30.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4997.15,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 22.7,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        },
+        {
+          "pw_us": 169.95,
+          "off_to_s1_us": 24.3,
+          "s1_to_s2_us": 21.4,
+          "period_us": 4995.3,
+          "n": 5
+        }
+      ]
+    },
+    {
+      "name": "x3 3.00",
+      "hex": "/workspace/project/FelezJoo_PI_v3_00.hex",
+      "flash_b": 19696,
+      "cycles": 357600030,
+      "instr_M": 179,
+      "pb2_edges": 29,
+      "adc_starts_ch0": 112,
+      "adc_reads": 133,
+      "pulses_valid": 13,
+      "pw_us": 199.90000000000006,
+      "pw_sd": 5.916450616797797e-14,
+      "pw_min": 199.9,
+      "pw_max": 199.9,
+      "off_to_s1_us": 11.5,
+      "off_to_s1_sd": 6.2311047709588925,
+      "off_to_s1_min": 1.9,
+      "off_to_s1_max": 21.1,
+      "s1_to_s2_us": 21.6,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.6,
+      "s1_to_s2_max": 21.6,
+      "period_us": 14281.049999999997,
+      "period_sd": 1.893264197375295e-12,
+      "period_min": 14281.05,
+      "period_max": 14281.05,
+      "period_med": 14281.05,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 1.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 3.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 6.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14281.05,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "x3 3.00 + FULL EEPROM",
+      "hex": "/workspace/project/FelezJoo_PI_v3_00.hex",
+      "flash_b": 19696,
+      "cycles": 300000029,
+      "instr_M": 150.2,
+      "pb2_edges": 29,
+      "adc_starts_ch0": 112,
+      "adc_reads": 157,
+      "pulses_valid": 13,
+      "pw_us": 159.90000000000003,
+      "pw_sd": 2.958225308398898e-14,
+      "pw_min": 159.9,
+      "pw_max": 159.9,
+      "off_to_s1_us": 11.5,
+      "off_to_s1_sd": 6.2311047709588925,
+      "off_to_s1_min": 1.9,
+      "off_to_s1_max": 21.1,
+      "s1_to_s2_us": 21.6,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.6,
+      "s1_to_s2_max": 21.6,
+      "period_us": 4995.050000000001,
+      "period_sd": 9.466320986876474e-13,
+      "period_min": 4995.05,
+      "period_max": 4995.05,
+      "period_med": 4995.05,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 1.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 3.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 6.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "x3 3.00 + DEMO EEPROM",
+      "hex": "/workspace/project/FelezJoo_PI_v3_00.hex",
+      "flash_b": 19696,
+      "cycles": 300000026,
+      "instr_M": 150.2,
+      "pb2_edges": 29,
+      "adc_starts_ch0": 112,
+      "adc_reads": 157,
+      "pulses_valid": 13,
+      "pw_us": 169.90000000000003,
+      "pw_sd": 2.958225308398898e-14,
+      "pw_min": 169.9,
+      "pw_max": 169.9,
+      "off_to_s1_us": 11.5,
+      "off_to_s1_sd": 6.2311047709588925,
+      "off_to_s1_min": 1.9,
+      "off_to_s1_max": 21.1,
+      "s1_to_s2_us": 21.6,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.6,
+      "s1_to_s2_max": 21.6,
+      "period_us": 4995.050000000001,
+      "period_sd": 9.466320986876474e-13,
+      "period_min": 4995.05,
+      "period_max": 4995.05,
+      "period_med": 4995.05,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 1.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 3.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 6.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 9.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 11.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 14.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 16.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 17.9,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 19.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        },
+        {
+          "pw_us": 169.9,
+          "off_to_s1_us": 21.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.05,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "x3 ref",
+      "hex": "/workspace/project/firmware/x3clone/sim/x3_ref_recon.hex",
+      "flash_b": 808,
+      "cycles": 36000004,
+      "instr_M": 23.9,
+      "pb2_edges": 253,
+      "adc_starts_ch0": 883,
+      "adc_reads": 883,
+      "pulses_valid": 39,
+      "pw_us": 200.25,
+      "pw_sd": 0,
+      "pw_min": 200.25,
+      "pw_max": 200.25,
+      "off_to_s1_us": 12.325000000000001,
+      "off_to_s1_sd": 6.362906102880513,
+      "off_to_s1_min": 2.25,
+      "off_to_s1_max": 22.4,
+      "s1_to_s2_us": 22.335714285714285,
+      "s1_to_s2_sd": 0.08908708063747481,
+      "s1_to_s2_min": 22.3,
+      "s1_to_s2_max": 22.55,
+      "period_us": 14281.200000000003,
+      "period_sd": 0.050917507721652176,
+      "period_min": 14281.15,
+      "period_max": 14281.3,
+      "period_med": 14281.2,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 22.4,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 2.25,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 3.8,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 5.35,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 6.9,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 8.45,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 10,
+          "s1_to_s2_us": 22.55,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 11.55,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 22.55,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 14.65,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 16.2,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 17.75,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 19.3,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 20.85,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 22.4,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 2.25,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 3.8,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 5.35,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 6.9,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 8.45,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 10,
+          "s1_to_s2_us": 22.55,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 11.55,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 13.1,
+          "s1_to_s2_us": 22.55,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 14.65,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 16.2,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 17.75,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 19.3,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.25,
+          "off_to_s1_us": 20.85,
+          "s1_to_s2_us": 22.3,
+          "period_us": 14281.3,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "x3 recon",
+      "hex": "/workspace/project/firmware/x3clone/sim/x3_recon.hex",
+      "flash_b": 320,
+      "cycles": 36000006,
+      "instr_M": 23.9,
+      "pb2_edges": 253,
+      "adc_starts_ch0": 883,
+      "adc_reads": 883,
+      "pulses_valid": 39,
+      "pw_us": 200.0500000000001,
+      "pw_sd": 8.68297565632444e-14,
+      "pw_min": 200.05,
+      "pw_max": 200.05,
+      "off_to_s1_us": 12.075000000000001,
+      "off_to_s1_sd": 6.362906102880513,
+      "off_to_s1_min": 2,
+      "off_to_s1_max": 22.15,
+      "s1_to_s2_us": 21.835714285714285,
+      "s1_to_s2_sd": 0.08908708063747481,
+      "s1_to_s2_min": 21.8,
+      "s1_to_s2_max": 22.05,
+      "period_us": 14281.199999999999,
+      "period_sd": 0.07200822998210372,
+      "period_min": 14281.1,
+      "period_max": 14281.3,
+      "period_med": 14281.175,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 22.15,
+          "s1_to_s2_us": 22.05,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 2,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 6.65,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 8.2,
+          "s1_to_s2_us": 22.05,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.1,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.1,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 17.5,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 19.05,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 22.15,
+          "s1_to_s2_us": 22.05,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 2,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 6.65,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 8.2,
+          "s1_to_s2_us": 22.05,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.1,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.2,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.1,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 17.5,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 19.05,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.25,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.8,
+          "period_us": 14281.15,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.18",
+      "hex": "/workspace/project/firmware/x3fix/v16.18/FelezJoo_v16.18_x3fix.hex",
+      "flash_b": 31432,
+      "cycles": 140400009,
+      "instr_M": 71.2,
+      "pb2_edges": 1363,
+      "adc_starts_ch0": 4775,
+      "adc_reads": 4835,
+      "pulses_valid": 39,
+      "pw_us": 159.99642857142857,
+      "pw_sd": 0.04699994371268665,
+      "pw_min": 159.95,
+      "pw_max": 160.05,
+      "off_to_s1_us": 12.128571428571425,
+      "off_to_s1_sd": 6.359047630933958,
+      "off_to_s1_min": 2.1,
+      "off_to_s1_max": 22.25,
+      "s1_to_s2_us": 21.576785714285712,
+      "s1_to_s2_sd": 0.11424643835695127,
+      "s1_to_s2_min": 21.5,
+      "s1_to_s2_max": 21.75,
+      "period_us": 4995.198214285713,
+      "period_sd": 0.037223406756933086,
+      "period_min": 4995.15,
+      "period_max": 4995.25,
+      "period_med": 4995.2,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 17.5,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 19.15,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 22.25,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.7,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 6.65,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 9.85,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 11.4,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 12.95,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 17.5,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 19.05,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 22.25,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.7,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 3.65,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 5.2,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 6.65,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 8.2,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 11.4,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 12.95,
+          "s1_to_s2_us": 21.5,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.75,
+          "period_us": 4995.2,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.19",
+      "hex": "/workspace/project/firmware/x3fix/v16.19/FelezJoo_v16.19_x3fix.hex",
+      "flash_b": 32310,
+      "cycles": 111200008,
+      "instr_M": 56.1,
+      "pb2_edges": 273,
+      "adc_starts_ch0": 964,
+      "adc_reads": 990,
+      "pulses_valid": 36,
+      "pw_us": 200.00535714285715,
+      "pw_sd": 0.04375708559403163,
+      "pw_min": 199.95,
+      "pw_max": 200.05,
+      "off_to_s1_us": 11.446428571428573,
+      "off_to_s1_sd": 5.762328627988099,
+      "off_to_s1_min": 2,
+      "off_to_s1_max": 20.6,
+      "s1_to_s2_us": 21.600000000000012,
+      "s1_to_s2_sd": 1.085371957040555e-14,
+      "s1_to_s2_min": 21.6,
+      "s1_to_s2_max": 21.6,
+      "period_us": 14286.400000000003,
+      "period_sd": 0.05773502691893924,
+      "period_min": 14286.25,
+      "period_max": 14286.55,
+      "period_med": 14286.4,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 14.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 17.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.5,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 18.95,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 2,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 3.65,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 6.15,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 7.7,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 9.85,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 14.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 19.15,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.55,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 20.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.25,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 3.65,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.2,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 8.2,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 14.5,
+          "s1_to_s2_us": 21.6,
+          "period_us": 14286.45,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.19-Opt",
+      "hex": "/workspace/project/firmware/x3fix/v16.19-Opt/FelezJoo_v16.19_Opt_x3fix.hex",
+      "flash_b": 32530,
+      "cycles": 111200017,
+      "instr_M": 56.3,
+      "pb2_edges": 637,
+      "adc_starts_ch0": 2243,
+      "adc_reads": 2279,
+      "pulses_valid": 36,
+      "pw_us": 199.98571428571427,
+      "pw_sd": 0.048795003647434054,
+      "pw_min": 199.9,
+      "pw_max": 200.05,
+      "off_to_s1_us": 11.430357142857144,
+      "off_to_s1_sd": 5.731352036301832,
+      "off_to_s1_min": 2.1,
+      "off_to_s1_max": 20.7,
+      "s1_to_s2_us": 21.55,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.55,
+      "s1_to_s2_max": 21.55,
+      "period_us": 14286.398214285717,
+      "period_sd": 0.03963290546734566,
+      "period_min": 14286.3,
+      "period_max": 14286.45,
+      "period_med": 14286.4,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 19.05,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.3,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 3.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 5.2,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.2,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 11.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 17.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 18.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 20.7,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 4.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 7.7,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.20",
+      "hex": "/workspace/project/firmware/x3fix/v16.20/FelezJoo_v16.20_x3fix.hex",
+      "flash_b": 30928,
+      "cycles": 111200017,
+      "instr_M": 56.3,
+      "pb2_edges": 637,
+      "adc_starts_ch0": 2243,
+      "adc_reads": 2279,
+      "pulses_valid": 36,
+      "pw_us": 199.98571428571427,
+      "pw_sd": 0.048795003647434054,
+      "pw_min": 199.9,
+      "pw_max": 200.05,
+      "off_to_s1_us": 11.430357142857144,
+      "off_to_s1_sd": 5.731352036301832,
+      "off_to_s1_min": 2.1,
+      "off_to_s1_max": 20.7,
+      "s1_to_s2_us": 21.55,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.55,
+      "s1_to_s2_max": 21.55,
+      "period_us": 14286.398214285717,
+      "period_sd": 0.03963290546734566,
+      "period_min": 14286.3,
+      "period_max": 14286.45,
+      "period_med": 14286.4,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 19.05,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.3,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 3.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 5.2,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.2,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 11.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 17.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 18.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 20.7,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 4.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 7.7,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.21",
+      "hex": "/workspace/project/firmware/x3fix/v16.21/FelezJoo_v16.21_x3fix.hex",
+      "flash_b": 30506,
+      "cycles": 115600013,
+      "instr_M": 59,
+      "pb2_edges": 1907,
+      "adc_starts_ch0": 6708,
+      "adc_reads": 6784,
+      "pulses_valid": 39,
+      "pw_us": 159.9892857142857,
+      "pw_sd": 0.047836803701341093,
+      "pw_min": 159.9,
+      "pw_max": 160.05,
+      "off_to_s1_us": 12.037500000000003,
+      "off_to_s1_sd": 6.3548264684761016,
+      "off_to_s1_min": 2,
+      "off_to_s1_max": 22.25,
+      "s1_to_s2_us": 21.646428571428565,
+      "s1_to_s2_sd": 0.013113263207823307,
+      "s1_to_s2_min": 21.6,
+      "s1_to_s2_max": 21.65,
+      "period_us": 4995.198214285713,
+      "period_sd": 0.04807814406274579,
+      "period_min": 4995.1,
+      "period_max": 4995.3,
+      "period_med": 4995.2,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.1,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 6.15,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 8.2,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 9.85,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 11.4,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 15.45,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.9,
+          "off_to_s1_us": 18.55,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 20.7,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 22.25,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 5,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 6.75,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 15.5,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 17.5,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160,
+          "off_to_s1_us": 19.15,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.2,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.25,
+          "n": 7
+        },
+        {
+          "pw_us": 159.95,
+          "off_to_s1_us": 22.25,
+          "s1_to_s2_us": 21.65,
+          "period_us": 4995.15,
+          "n": 7
+        },
+        {
+          "pw_us": 160.05,
+          "off_to_s1_us": 2,
+          "s1_to_s2_us": 21.6,
+          "period_us": 4995.3,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.18 prev",
+      "hex": "/workspace/project/firmware/x3clone/sim/prev/v16.18_prev.hex",
+      "flash_b": 32522,
+      "cycles": 235200021,
+      "instr_M": 118.8,
+      "pb2_edges": 1141,
+      "adc_starts_ch0": 3998,
+      "adc_reads": 4050,
+      "pulses_valid": 36,
+      "pw_us": 200.00000000000003,
+      "pw_sd": 0.04714045207911389,
+      "pw_min": 199.95,
+      "pw_max": 200.05,
+      "off_to_s1_us": 11.466071428571428,
+      "off_to_s1_sd": 5.679365730943915,
+      "off_to_s1_min": 2.1,
+      "off_to_s1_max": 20.1,
+      "s1_to_s2_us": 21.55,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.55,
+      "s1_to_s2_max": 21.55,
+      "period_us": 14286.398214285717,
+      "period_sd": 0.04996692027448221,
+      "period_min": 14286.3,
+      "period_max": 14286.5,
+      "period_med": 14286.4,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 12.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 14.5,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 19.15,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 20.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 12.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 14.5,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 19.15,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 20.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 5.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 6.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.5,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 8.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.3,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        }
+      ]
+    },
+    {
+      "name": "v16.21 prev",
+      "hex": "/workspace/project/firmware/x3clone/sim/prev/v16.21_prev.hex",
+      "flash_b": 30928,
+      "cycles": 111200017,
+      "instr_M": 56.3,
+      "pb2_edges": 637,
+      "adc_starts_ch0": 2243,
+      "adc_reads": 2279,
+      "pulses_valid": 36,
+      "pw_us": 199.98571428571427,
+      "pw_sd": 0.048795003647434054,
+      "pw_min": 199.9,
+      "pw_max": 200.05,
+      "off_to_s1_us": 11.430357142857144,
+      "off_to_s1_sd": 5.731352036301832,
+      "off_to_s1_min": 2.1,
+      "off_to_s1_max": 20.7,
+      "s1_to_s2_us": 21.55,
+      "s1_to_s2_sd": 0,
+      "s1_to_s2_min": 21.55,
+      "s1_to_s2_max": 21.55,
+      "period_us": 14286.398214285717,
+      "period_sd": 0.03963290546734566,
+      "period_min": 14286.3,
+      "period_max": 14286.45,
+      "period_med": 14286.4,
+      "period_outliers": 0,
+      "samples_per_pulse": 7,
+      "tail": [
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 16.05,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 17.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 19.05,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 20.6,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.3,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 3.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 5.2,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.2,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 8.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 11.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 15.95,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 17.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 18.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 20.7,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 2.1,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 3.55,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 4.65,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 199.95,
+          "off_to_s1_us": 6.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.45,
+          "n": 7
+        },
+        {
+          "pw_us": 199.9,
+          "off_to_s1_us": 7.7,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 9.75,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200,
+          "off_to_s1_us": 11.3,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.35,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 12.85,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
+        },
+        {
+          "pw_us": 200.05,
+          "off_to_s1_us": 14.4,
+          "s1_to_s2_us": 21.55,
+          "period_us": 14286.4,
+          "n": 7
         }
       ]
     }

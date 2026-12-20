@@ -517,11 +517,12 @@ static void detect(void)
   int32_t delta = sum - baseLine;
 
   /* sensitivity threshold: 20 = most sensitive */
-  int32_t thr = (int32_t)(21 - cfg.sens) * 6 + 12;
+  int32_t thr = (int32_t)(21 - cfg.sens) * 2 + 6;
 
   targetOn = (delta > thr) || (delta < -thr);
 
-  sigValue = (int16_t)(delta > 9999 ? 9999 : delta < -9999 ? -9999 : delta);
+  int32_t sc = -(delta * 3) / 10;    /* display scale/sign, INFERRED */
+  sigValue = (int16_t)(sc > 999 ? 999 : sc < -999 ? -999 : sc);
   idValue  = (int16_t)((early - late) / 2);
   nonFe    = (int16_t)((late - early) / 2);
 
@@ -597,6 +598,14 @@ static void showDelayScreen(uint16_t measured, uint8_t setting)
 static void showMainLine1(void)
 {
   lcdGoto(0, 0);
+  if (targetOn && sigValue > 0) {
+    /* classification screen (PROVEN string 0x04EC) */
+    lcdStr("ID:");
+    lcdU((uint16_t)(idValue < 0 ? -idValue : idValue));
+    lcdStr(" NON-FE:");
+    lcdI(nonFe);
+    return;
+  }
   if (cfg.sens < 10 && cfg.delay < 10 && cfg.freq < 100) {
     lcdData('S'); lcdU(cfg.sens);
     lcdData(' '); lcdData('D'); lcdU(cfg.delay);
@@ -612,69 +621,78 @@ static void showMainLine1(void)
 
 static void showMain(void)
 {
+  char buf[13];
+
   showMainLine1();
-  lcdGoto(0, 1);
+
+  for (uint8_t i = 0; i < 12; i++) buf[i] = ' ';
+  buf[12] = 0;
+
   if (coilError) {
-    lcdStrP(S_COILERR2);
+    const char *p = "Coil Error";
+    for (uint8_t i = 0; p[i]; i++) buf[i] = p[i];
   } else if (batteryDv && batteryDv < 146) {
-    lcdStrP(S_LOWBAT);
-  } else if (targetOn) {
-    /* custom glyph bar, then the magnitude */
-    for (uint8_t g = 1; g <= 5; g++) lcdData(g);
-  } else {
-    lcdStrP(S_SEEK);
-    lcdStr("           ");
-  }
-  if (targetOn) {
-    char buf[8]; uint8_t n = 0;
-    int16_t v = sigValue;
-    if (v < 0) { buf[n++] = '-'; v = (int16_t)-v; }
-    char t[6]; uint8_t m = 0;
+    const char *p = "Low Battery";
+    for (uint8_t i = 0; p[i]; i++) buf[i] = p[i];
+  } else if (targetOn && sigValue > 0) {
+    for (uint8_t i = 0; i < 6; i++) buf[i] = (char)(i + 1);      /* glyph bar */
+    char t[5]; uint8_t m = 0; uint16_t v = (uint16_t)sigValue;
     if (!v) t[m++] = '0';
     while (v) { t[m++] = (char)('0' + v % 10); v /= 10; }
-    while (m) buf[n++] = t[--m];
-    uint8_t col = (uint8_t)(16 - 5 - n);
-    lcdGoto(col, 1);
-    for (uint8_t i = 0; i < n; i++) lcdData((uint8_t)buf[i]);
+    uint8_t col = (uint8_t)(11 - m);
+    while (m) buf[col++] = t[--m];
+  } else if (targetOn) {
+    buf[0] = '!';
+    char t[5]; uint8_t m = 0; int16_t v = sigValue;
+    if (v < 0) { t[m++] = '-'; v = (int16_t)-v; }
+    char d[4]; uint8_t k = 0;
+    if (!v) d[k++] = '0';
+    while (v) { d[k++] = (char)('0' + v % 10); v /= 10; }
+    while (k) t[m++] = d[--k];
+    for (uint8_t i = 0; i < m; i++) buf[7 + i] = t[i];
+  } else {
+    buf[0] = '_';
   }
+
+  lcdGoto(0, 1);
+  for (uint8_t i = 0; i < 12; i++) lcdData((uint8_t)buf[i]);
   lcdGoto(12, 1);
   lcdU((uint16_t)(batteryDv / 10));
   lcdData('.');
   lcdData((uint8_t)('0' + batteryDv % 10));
 }
 
-static const char *rowValueText(uint8_t row, char *buf)
+static void fmtU(char *buf, uint16_t v)
+{
+  char t[6]; uint8_t m = 0, n = 0;
+  if (!v) t[m++] = '0';
+  while (v) { t[m++] = (char)('0' + v % 10); v /= 10; }
+  while (m) buf[n++] = t[--m];
+  buf[n] = 0;
+}
+
+static void rowValueText(uint8_t row, char *buf)
 {
   switch (row) {
-    case 0: { uint8_t n=0; uint16_t v=cfg.freq; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 1: { uint8_t n=0; uint16_t v=cfg.pulse; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 2: { uint8_t n=0; uint16_t v=cfg.delay; char t[6]; uint8_t m=0;
-              buf[n++]='+'; if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;}
-              while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 3: { uint8_t n=0; uint16_t v=cfg.integw; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 4: { uint8_t n=0; uint16_t v=cfg.ground; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 5: { uint8_t n=0; uint16_t v=cfg.speed; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 6: { uint8_t n=0; uint16_t v=cfg.iron; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 7: { uint8_t n=0; uint16_t v=cfg.backlight; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 8: { uint8_t n=0; uint16_t v=cfg.contrast; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 9: { uint8_t n=0; uint16_t v=cfg.volume; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 10:{ uint8_t n=0; uint16_t v=cfg.tone; char t[6]; uint8_t m=0;
-              if(!v)t[m++]='0'; while(v){t[m++]=(char)('0'+v%10);v/=10;} while(m)buf[n++]=t[--m]; buf[n]=0; break; }
-    case 11: { uint8_t ok = 1, nz = 0;
-               for (uint8_t i = 0; i < 16; i++) { if (pwSeq[i] > 4) ok = 0; if (pwSeq[i]) nz = 1; }
-               if (ok && nz) { strcpy_P(buf, S_ON); } else { strcpy_P(buf, S_OFF); } break; }
+    case 0:  fmtU(buf, cfg.freq); break;
+    case 1:  fmtU(buf, cfg.pulse); break;
+    case 2:  buf[0] = '+'; fmtU(buf + 1, cfg.delay); break;
+    case 3:  fmtU(buf, cfg.integw); break;
+    case 4:  fmtU(buf, cfg.ground); break;
+    case 5:  fmtU(buf, cfg.speed); break;
+    case 6:  fmtU(buf, cfg.iron); break;
+    case 7:  fmtU(buf, cfg.backlight); break;
+    case 8:  fmtU(buf, cfg.contrast); break;
+    case 9:  fmtU(buf, cfg.volume); break;
+    case 10: fmtU(buf, cfg.tone); break;
+    case 11: {
+      uint8_t ok = 1, nz = 0;
+      for (uint8_t i = 0; i < 16; i++) { if (pwSeq[i] > 4) ok = 0; if (pwSeq[i]) nz = 1; }
+      strcpy_P(buf, (ok && nz) ? S_ON : S_OFF);
+      break;
+    }
     default: strcpy_P(buf, S_ABOUT); break;
   }
-  return buf;
 }
 
 static void showMenuLine(uint8_t row, uint8_t line, uint8_t selected)
