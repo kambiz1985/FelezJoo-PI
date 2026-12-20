@@ -62,6 +62,16 @@ const X3STIM = {
 
 const BUILDS = [
   {
+    name: 'clone',
+    x3: true,
+    hex: path.join(HERE, '..', 'build', 'x3clone.hex'),
+    symbols: path.join(HERE, 'symbols_clone.json'),
+    eeprom: realEeprom('full'),
+    skipDataSeed: false,
+    bootMs: 12000,
+    stim: X3STIM,
+  },
+  {
     name: 'x3 3.35 FULL',
     x3: true,
     hex: path.join(HERE, '..', 'x3_reference', 'x3_335_firmware_full.hex'),
