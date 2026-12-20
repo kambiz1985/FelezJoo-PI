@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T19:26:41.196Z",
+ "generated": "2026-12-20T21:50:44.309Z",
  "quick": false,
  "timing": {
   "orig": {
@@ -13,12 +13,12 @@
   },
   "clone": {
    "pw": 160.15,
-   "off2s1Min": 2.1,
-   "off2s1Max": 32.5,
+   "off2s1Min": 9.9,
+   "off2s1Max": 30.7,
    "s1s2": 21.7,
-   "period": 4995.5,
+   "period": 5111.4,
    "samplesPerPulse": 7,
-   "pulses": 440
+   "pulses": 590
   }
  },
  "coil": {
@@ -3490,12 +3490,12 @@
     "amp": 140,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 1,
+    "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 191,
-    "audioBucket": 1,
-    "l2": "!      -13  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 14,
@@ -3506,12 +3506,12 @@
     "amp": 80.3,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 1,
+    "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 175,
-    "audioBucket": 1,
-    "l2": "!           16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 15,
@@ -3589,9 +3589,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 201,
-    "audioBucket": 1,
-    "l2": "!           16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 20,
@@ -3602,12 +3602,12 @@
     "amp": 80.3,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 126,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   36 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.5"
    },
    {
     "i": 21,
@@ -3621,9 +3621,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   25 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 22,
@@ -3637,9 +3637,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   17 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 23,
@@ -3653,9 +3653,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 200,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   11 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 24,
@@ -3669,9 +3669,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 104,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006    7 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 25,
@@ -3685,9 +3685,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 298,
-    "audioBucket": 1,
-    "l2": "!      -    16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      12   16.5"
    },
    {
     "i": 26,
@@ -3701,9 +3701,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -14  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.5"
    },
    {
     "i": 27,
@@ -3714,12 +3714,12 @@
     "amp": 46.1,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 52,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   45 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      20   16.5"
    },
    {
     "i": 28,
@@ -3730,12 +3730,12 @@
     "amp": 26.4,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   33 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.5"
    },
    {
     "i": 29,
@@ -3746,12 +3746,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   25 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.5"
    },
    {
     "i": 30,
@@ -3765,9 +3765,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   17 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 31,
@@ -3781,9 +3781,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -161 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      184  16.5"
    },
    {
     "i": 32,
@@ -3797,9 +3797,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -102 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      16   16.5"
    },
    {
     "i": 33,
@@ -3813,9 +3813,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "! \u0003\u0004\u0005\u0006   66 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      15   16.5"
    },
    {
     "i": 34,
@@ -3826,12 +3826,12 @@
     "amp": 26.4,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 98,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   58 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 35,
@@ -3842,12 +3842,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   43 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 36,
@@ -3858,12 +3858,12 @@
     "amp": 8.7,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   30 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      16   16.5"
    },
    {
     "i": 37,
@@ -3877,9 +3877,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -597 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      215  16.5"
    },
    {
     "i": 38,
@@ -3893,9 +3893,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "! \u0003\u0004\u0005\u0006  101 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 39,
@@ -3909,9 +3909,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -96  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      145  16.5"
    },
    {
     "i": 40,
@@ -3925,9 +3925,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -25  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      14   16.5"
    },
    {
     "i": 41,
@@ -3938,12 +3938,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 141,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   76 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 42,
@@ -3954,12 +3954,12 @@
     "amp": 8.7,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   55 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.5"
    },
    {
     "i": 43,
@@ -3973,9 +3973,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!  \u0004\u0005\u0006   40 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      341  16.5"
    },
    {
     "i": 44,
@@ -3989,9 +3989,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -439 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      195  16.5"
    },
    {
     "i": 45,
@@ -4005,9 +4005,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -173 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      1    16.5"
    },
    {
     "i": 46,
@@ -4021,9 +4021,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -52  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      136  16.5"
    },
    {
     "i": 47,
@@ -4034,12 +4034,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 46,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006  126 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.5"
    },
    {
     "i": 48,
@@ -4050,12 +4050,12 @@
     "amp": 8.7,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   96 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      12   16.5"
    },
    {
     "i": 49,
@@ -4069,9 +4069,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 189,
-    "audioBucket": 1,
-    "l2": "!      -153 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      19   16.5"
    },
    {
     "i": 50,
@@ -4085,9 +4085,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -37  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      37   16.5"
    },
    {
     "i": 51,
@@ -4101,9 +4101,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -75  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 52,
@@ -4117,9 +4117,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -951 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      19   16.5"
    },
    {
     "i": 53,
@@ -4133,9 +4133,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -126 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      37   16.5"
    },
    {
     "i": 54,
@@ -4149,9 +4149,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 190,
-    "audioBucket": 1,
-    "l2": "!      -152 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 55,
@@ -4165,9 +4165,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -33  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      19   16.5"
    },
    {
     "i": 56,
@@ -4181,9 +4181,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!   \u0005\u0006   61 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      41   16.5"
    },
    {
     "i": 57,
@@ -4197,9 +4197,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -97  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 58,
@@ -4213,9 +4213,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -126 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 59,
@@ -4229,9 +4229,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 189,
-    "audioBucket": 1,
-    "l2": "!      -151 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      41   16.5"
    },
    {
     "i": 60,
@@ -4245,9 +4245,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -29  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 61,
@@ -4261,9 +4261,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -762 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 62,
@@ -4277,9 +4277,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -99  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      41   16.5"
    },
    {
     "i": 63,
@@ -4293,9 +4293,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -124 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 64,
@@ -4309,9 +4309,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 189,
-    "audioBucket": 1,
-    "l2": "!           16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      21   16.5"
    },
    {
     "i": 65,
@@ -4325,9 +4325,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!   \u0005\u0006   68 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      41   16.5"
    },
    {
     "i": 66,
@@ -4341,9 +4341,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -54  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 67,
@@ -4357,9 +4357,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -334 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 68,
@@ -4373,9 +4373,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -125 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      50   16.5"
    },
    {
     "i": 69,
@@ -4389,9 +4389,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!    \u0006    9 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      15   16.5"
    },
    {
     "i": 70,
@@ -4405,9 +4405,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      - 82 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      28   16.5"
    },
    {
     "i": 71,
@@ -4421,9 +4421,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -42  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      49   16.5"
    },
    {
     "i": 72,
@@ -4437,9 +4437,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -80  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      15   16.5"
    },
    {
     "i": 73,
@@ -4453,9 +4453,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -77  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      23   16.5"
    },
    {
     "i": 74,
@@ -4469,9 +4469,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!   \u0005\u0006  110 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      34   16.5"
    },
    {
     "i": 75,
@@ -4485,9 +4485,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -9   16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      37   16.5"
    },
    {
     "i": 76,
@@ -4501,9 +4501,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -32  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      50   16.5"
    },
    {
     "i": 77,
@@ -4517,9 +4517,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -72  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      15   16.5"
    },
    {
     "i": 78,
@@ -4533,9 +4533,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!        55 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      25   16.5"
    },
    {
     "i": 79,
@@ -4549,9 +4549,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -516 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      134  16.5"
    },
    {
     "i": 80,
@@ -4565,9 +4565,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -85  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      21   16.5"
    },
    {
     "i": 81,
@@ -4581,9 +4581,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -55  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 82,
@@ -4597,9 +4597,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!   \u0005\u0006  103 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      49   16.5"
    },
    {
     "i": 83,
@@ -4613,9 +4613,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -75  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      49   16.5"
    },
    {
     "i": 84,
@@ -4629,9 +4629,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -107 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 85,
@@ -4645,9 +4645,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -589 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      71   16.5"
    },
    {
     "i": 86,
@@ -4661,9 +4661,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -290 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      72   16.5"
    },
    {
     "i": 87,
@@ -4677,9 +4677,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -167 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      108  16.5"
    },
    {
     "i": 88,
@@ -4693,9 +4693,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -120 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      14   16.5"
    },
    {
     "i": 89,
@@ -4709,9 +4709,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -122 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      27   16.5"
    },
    {
     "i": 90,
@@ -4725,9 +4725,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "! \u0003\u0004\u0005\u0006   18 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      34   16.5"
    },
    {
     "i": 91,
@@ -4741,9 +4741,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!    \u0006  107 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      229  16.5"
    },
    {
     "i": 92,
@@ -4757,9 +4757,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -519 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      163  16.5"
    },
    {
     "i": 93,
@@ -4773,9 +4773,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -26  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      132  16.5"
    },
    {
     "i": 94,
@@ -4789,9 +4789,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -24  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      155  16.5"
    },
    {
     "i": 95,
@@ -4805,9 +4805,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!         6 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      32   16.5"
    },
    {
     "i": 96,
@@ -4821,9 +4821,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -138 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      45   16.5"
    },
    {
     "i": 97,
@@ -4837,9 +4837,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006  141 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.4"
    },
    {
     "i": 98,
@@ -4848,14 +4848,14 @@
     "tau": 2,
     "depth": 5,
     "amp": 80.3,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   93 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 99,
@@ -4869,9 +4869,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   55 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.4"
    },
    {
     "i": 100,
@@ -4882,12 +4882,12 @@
     "amp": 26.4,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   33 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.4"
    },
    {
     "i": 101,
@@ -4898,12 +4898,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   29 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.6"
    },
    {
     "i": 102,
@@ -4912,14 +4912,14 @@
     "tau": 2,
     "depth": 25,
     "amp": 8.7,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   17 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.5"
    },
    {
     "i": 103,
@@ -4930,12 +4930,12 @@
     "amp": 140,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 269,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   10 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      15   16.6"
    },
    {
     "i": 104,
@@ -4946,12 +4946,12 @@
     "amp": 80.3,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 116,
-    "audioBucket": 1,
-    "l2": "_           16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      17   16.5"
    },
    {
     "i": 105,
@@ -4965,9 +4965,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 75,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006    9 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 106,
@@ -4978,12 +4978,12 @@
     "amp": 26.4,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 1,
+    "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 212,
-    "audioBucket": 1,
-    "l2": "!      -115 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.4"
    },
    {
     "i": 107,
@@ -4994,12 +4994,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 116,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006    8 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.6"
    },
    {
     "i": 108,
@@ -5010,12 +5010,12 @@
     "amp": 8.7,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
     "audioHz": 0,
     "audioBucket": 0,
-    "l2": "_           16.4"
+    "l2": "!      13   16.4"
    },
    {
     "i": 109,
@@ -5026,12 +5026,12 @@
     "amp": 140,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 1,
+    "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 268,
-    "audioBucket": 1,
-    "l2": "!      -    16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 110,
@@ -5042,12 +5042,12 @@
     "amp": 80.3,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 1,
+    "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -203 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 111,
@@ -5058,12 +5058,12 @@
     "amp": 46.1,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   24 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.6"
    },
    {
     "i": 112,
@@ -5077,9 +5077,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   17 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.4"
    },
    {
     "i": 113,
@@ -5090,12 +5090,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 190,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006    9 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.6"
    },
    {
     "i": 114,
@@ -5104,14 +5104,14 @@
     "tau": 5,
     "depth": 25,
     "amp": 8.7,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 154,
-    "audioBucket": 1,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006    8 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      12   16.4"
    },
    {
     "i": 115,
@@ -5125,9 +5125,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -45  16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      13   16.5"
    },
    {
     "i": 116,
@@ -5138,12 +5138,12 @@
     "amp": 80.3,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 1,
+    "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -225 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_           16.5"
    },
    {
     "i": 117,
@@ -5154,12 +5154,12 @@
     "amp": 46.1,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   27 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.4"
    },
    {
     "i": 118,
@@ -5173,9 +5173,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -92  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.6"
    },
    {
     "i": 119,
@@ -5186,12 +5186,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   31 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 120,
@@ -5202,12 +5202,12 @@
     "amp": 8.7,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   16 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.6"
    },
    {
     "i": 121,
@@ -5216,14 +5216,14 @@
     "tau": 12,
     "depth": 0,
     "amp": 140,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -465 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      12   16.6"
    },
    {
     "i": 122,
@@ -5237,9 +5237,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!\u0002\u0003\u0004\u0005\u0006   55 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.4"
    },
    {
     "i": 123,
@@ -5253,9 +5253,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -69  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      28   16.5"
    },
    {
     "i": 124,
@@ -5264,14 +5264,14 @@
     "tau": 12,
     "depth": 15,
     "amp": 26.4,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   56 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.4"
    },
    {
     "i": 125,
@@ -5282,12 +5282,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   39 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.6"
    },
    {
     "i": 126,
@@ -5301,9 +5301,9 @@
     "accept": 0,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   25 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "_      15   16.6"
    },
    {
     "i": 127,
@@ -5317,9 +5317,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -432 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      40   16.4"
    },
    {
     "i": 128,
@@ -5333,9 +5333,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!        32 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      92   16.5"
    },
    {
     "i": 129,
@@ -5349,9 +5349,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -11  16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      24   16.6"
    },
    {
     "i": 130,
@@ -5362,12 +5362,12 @@
     "amp": 26.4,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   72 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      47   16.5"
    },
    {
     "i": 131,
@@ -5378,12 +5378,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   58 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.4"
    },
    {
     "i": 132,
@@ -5394,12 +5394,12 @@
     "amp": 8.7,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   45 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      24   16.5"
    },
    {
     "i": 133,
@@ -5413,9 +5413,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -146 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      120  16.5"
    },
    {
     "i": 134,
@@ -5429,9 +5429,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -112 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      254  16.5"
    },
    {
     "i": 135,
@@ -5445,9 +5445,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -92  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      76   16.6"
    },
    {
     "i": 136,
@@ -5461,9 +5461,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -17  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      95   16.4"
    },
    {
     "i": 137,
@@ -5474,12 +5474,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   89 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      40   16.5"
    },
    {
     "i": 138,
@@ -5488,14 +5488,14 @@
     "tau": 35,
     "depth": 25,
     "amp": 8.7,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006   65 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      16   16.4"
    },
    {
     "i": 139,
@@ -5509,9 +5509,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -827 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      705  16.5"
    },
    {
     "i": 140,
@@ -5525,9 +5525,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -435 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      190  16.4"
    },
    {
     "i": 141,
@@ -5541,9 +5541,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -156 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      285  16.5"
    },
    {
     "i": 142,
@@ -5557,9 +5557,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!    \u0006  175 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      103  16.6"
    },
    {
     "i": 143,
@@ -5570,12 +5570,12 @@
     "amp": 15.2,
     "preAlert": false,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006  144 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      15   16.5"
    },
    {
     "i": 144,
@@ -5584,14 +5584,14 @@
     "tau": 60,
     "depth": 25,
     "amp": 8.7,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
-    "accept": 0,
+    "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "\u0001\u0002\u0003\u0004\u0005\u0006  103 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.4"
    },
    {
     "i": 145,
@@ -5600,14 +5600,14 @@
     "tau": 2,
     "depth": 0,
     "amp": 140,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -111 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      17   16.5"
    },
    {
     "i": 146,
@@ -5621,9 +5621,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!\u0002\u0003\u0004\u0005\u0006    6 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      8    16.4"
    },
    {
     "i": 147,
@@ -5637,9 +5637,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!  \u0004\u0005\u0006   71 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      30   16.6"
    },
    {
     "i": 148,
@@ -5653,9 +5653,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -54  16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 149,
@@ -5669,9 +5669,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -85  16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.5"
    },
    {
     "i": 150,
@@ -5685,9 +5685,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -110 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 151,
@@ -5696,14 +5696,14 @@
     "tau": 3,
     "depth": 0,
     "amp": 140,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -115 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      14   16.5"
    },
    {
     "i": 152,
@@ -5717,9 +5717,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!        78 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      51   16.4"
    },
    {
     "i": 153,
@@ -5733,9 +5733,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -48  16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      18   16.5"
    },
    {
     "i": 154,
@@ -5749,9 +5749,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -83  16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      23   16.6"
    },
    {
     "i": 155,
@@ -5760,14 +5760,14 @@
     "tau": 3,
     "depth": 20,
     "amp": 15.2,
-    "preAlert": false,
+    "preAlert": true,
     "preCls": "NONE",
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!\u0002\u0003\u0004\u0005\u0006   37 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 156,
@@ -5781,9 +5781,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -  7 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      28   16.5"
    },
    {
     "i": 157,
@@ -5797,9 +5797,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -327 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 158,
@@ -5813,9 +5813,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -27  16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      30   16.6"
    },
    {
     "i": 159,
@@ -5829,9 +5829,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -50  16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      18   16.6"
    },
    {
     "i": 160,
@@ -5845,9 +5845,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!   \u0005\u0006   55 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 161,
@@ -5861,9 +5861,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -126 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      21   16.6"
    },
    {
     "i": 162,
@@ -5877,9 +5877,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 188,
-    "audioBucket": 1,
-    "l2": "!      -150 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.5"
    },
    {
     "i": 163,
@@ -5893,9 +5893,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -285 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      45   16.4"
    },
    {
     "i": 164,
@@ -5909,9 +5909,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!\u0002\u0003\u0004\u0005\u0006   85 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      2    16.4"
    },
    {
     "i": 165,
@@ -5925,9 +5925,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      - 78 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.5"
    },
    {
     "i": 166,
@@ -5941,9 +5941,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -114 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      51   16.4"
    },
    {
     "i": 167,
@@ -5957,9 +5957,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -134 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      25   16.4"
    },
    {
     "i": 168,
@@ -5973,9 +5973,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -18  16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      14   16.4"
    },
    {
     "i": 169,
@@ -5989,9 +5989,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!  \u0004\u0005\u0006   45 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      34   16.5"
    },
    {
     "i": 170,
@@ -6005,9 +6005,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -301 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      11   16.5"
    },
    {
     "i": 171,
@@ -6021,9 +6021,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -213 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      35   16.6"
    },
    {
     "i": 172,
@@ -6037,9 +6037,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -121 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      10   16.4"
    },
    {
     "i": 173,
@@ -6053,9 +6053,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 188,
-    "audioBucket": 1,
-    "l2": "!           16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.6"
    },
    {
     "i": 174,
@@ -6069,9 +6069,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!        85 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      14   16.4"
    },
    {
     "i": 175,
@@ -6085,9 +6085,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -175 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      150  16.6"
    },
    {
     "i": 176,
@@ -6101,9 +6101,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -59  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      49   16.4"
    },
    {
     "i": 177,
@@ -6117,9 +6117,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -9   16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      25   16.6"
    },
    {
     "i": 178,
@@ -6133,9 +6133,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!   \u0005\u0006  135 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      52   16.6"
    },
    {
     "i": 179,
@@ -6149,9 +6149,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -28  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      19   16.4"
    },
    {
     "i": 180,
@@ -6165,9 +6165,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -68  16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      9    16.5"
    },
    {
     "i": 181,
@@ -6181,9 +6181,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -558 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      133  16.5"
    },
    {
     "i": 182,
@@ -6197,9 +6197,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -249 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!           16.6"
    },
    {
     "i": 183,
@@ -6213,9 +6213,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -189 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      94   16.6"
    },
    {
     "i": 184,
@@ -6229,9 +6229,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!      -56  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      29   16.5"
    },
    {
     "i": 185,
@@ -6245,9 +6245,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -69  16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      80   16.4"
    },
    {
     "i": 186,
@@ -6261,9 +6261,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!\u0002\u0003\u0004\u0005\u0006   60 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      45   16.4"
    },
    {
     "i": 187,
@@ -6277,9 +6277,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!  \u0004\u0005\u0006  104 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      456  16.4"
    },
    {
     "i": 188,
@@ -6293,9 +6293,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -441 16.4"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      481  16.5"
    },
    {
     "i": 189,
@@ -6309,9 +6309,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -202 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      117  16.4"
    },
    {
     "i": 190,
@@ -6325,9 +6325,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 305,
-    "audioBucket": 2,
-    "l2": "!      -130 16.5"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      167  16.4"
    },
    {
     "i": 191,
@@ -6341,9 +6341,9 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 304,
-    "audioBucket": 2,
-    "l2": "!    \u0006   57 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      63   16.4"
    },
    {
     "i": 192,
@@ -6357,65 +6357,21 @@
     "accept": 1,
     "cls": "NONE",
     "coil": 0,
-    "audioHz": 306,
-    "audioBucket": 2,
-    "l2": "!      -102 16.6"
+    "audioHz": 0,
+    "audioBucket": 0,
+    "l2": "!      20   16.5"
    }
   ]
  },
  "summary": {
   "points": 192,
-  "acceptDiff": 63,
+  "acceptDiff": 75,
   "clsDiff": 0,
-  "audioDiff": 132,
+  "audioDiff": 93,
   "coilDiff": 0,
-  "preDiff": 0,
-  "totalDiff": 144,
+  "preDiff": 10,
+  "totalDiff": 140,
   "diffs": [
-   {
-    "i": 12,
-    "tau": 5,
-    "depth": 0,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 140,
-    "accept": [
-     0,
-     1
-    ],
-    "audio": [
-     0,
-     1
-    ]
-   },
-   {
-    "i": 13,
-    "tau": 5,
-    "depth": 5,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 80.3,
-    "accept": [
-     0,
-     1
-    ],
-    "audio": [
-     0,
-     1
-    ]
-   },
-   {
-    "i": 18,
-    "tau": 8,
-    "depth": 0,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 140,
-    "audio": [
-     0,
-     1
-    ]
-   },
    {
     "i": 19,
     "tau": 8,
@@ -6423,113 +6379,9 @@
     "noise": 0,
     "soil": "flat",
     "amp": 80.3,
-    "audio": [
-     0,
-     1
-    ]
-   },
-   {
-    "i": 20,
-    "tau": 8,
-    "depth": 10,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 46.1,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 21,
-    "tau": 8,
-    "depth": 15,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 26.4,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 22,
-    "tau": 8,
-    "depth": 20,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 15.2,
-    "audio": [
-     0,
-     1
-    ]
-   },
-   {
-    "i": 23,
-    "tau": 8,
-    "depth": 25,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 8.7,
-    "audio": [
-     0,
-     1
-    ]
-   },
-   {
-    "i": 24,
-    "tau": 12,
-    "depth": 0,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 140,
-    "audio": [
-     0,
-     1
-    ]
-   },
-   {
-    "i": 25,
-    "tau": 12,
-    "depth": 5,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 80.3,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 26,
-    "tau": 12,
-    "depth": 10,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 46.1,
     "accept": [
-     1,
-     0
-    ],
-    "audio": [
      0,
      1
-    ]
-   },
-   {
-    "i": 27,
-    "tau": 12,
-    "depth": 15,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 26.4,
-    "accept": [
-     1,
-     0
-    ],
-    "audio": [
-     0,
-     2
     ]
    },
    {
@@ -6539,89 +6391,9 @@
     "noise": 0,
     "soil": "flat",
     "amp": 15.2,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 29,
-    "tau": 12,
-    "depth": 25,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 8.7,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 30,
-    "tau": 20,
-    "depth": 0,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 140,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 31,
-    "tau": 20,
-    "depth": 5,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 80.3,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 32,
-    "tau": 20,
-    "depth": 10,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 46.1,
-    "audio": [
-     0,
-     2
-    ]
-   },
-   {
-    "i": 33,
-    "tau": 20,
-    "depth": 15,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 26.4,
     "accept": [
-     1,
-     0
-    ],
-    "audio": [
      0,
      1
-    ]
-   },
-   {
-    "i": 34,
-    "tau": 20,
-    "depth": 20,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 15.2,
-    "accept": [
-     1,
-     0
-    ],
-    "audio": [
-     0,
-     2
     ]
    },
    {
@@ -6631,25 +6403,9 @@
     "noise": 0,
     "soil": "flat",
     "amp": 8.7,
-    "accept": [
+    "audio": [
      1,
      0
-    ],
-    "audio": [
-     1,
-     2
-    ]
-   },
-   {
-    "i": 36,
-    "tau": 35,
-    "depth": 0,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 140,
-    "audio": [
-     0,
-     2
     ]
    },
    {
@@ -6661,7 +6417,7 @@
     "amp": 80.3,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6673,7 +6429,7 @@
     "amp": 46.1,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6685,7 +6441,7 @@
     "amp": 26.4,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6695,7 +6451,7 @@
     "noise": 0,
     "soil": "flat",
     "amp": 15.2,
-    "accept": [
+    "audio": [
      1,
      0
     ]
@@ -6707,9 +6463,13 @@
     "noise": 0,
     "soil": "flat",
     "amp": 8.7,
+    "accept": [
+     0,
+     1
+    ],
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6721,19 +6481,7 @@
     "amp": 140,
     "audio": [
      1,
-     2
-    ]
-   },
-   {
-    "i": 43,
-    "tau": 60,
-    "depth": 5,
-    "noise": 0,
-    "soil": "flat",
-    "amp": 80.3,
-    "audio": [
-     0,
-     2
+     0
     ]
    },
    {
@@ -6745,7 +6493,7 @@
     "amp": 46.1,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6757,7 +6505,7 @@
     "amp": 26.4,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6767,7 +6515,7 @@
     "noise": 0,
     "soil": "flat",
     "amp": 15.2,
-    "accept": [
+    "audio": [
      1,
      0
     ]
@@ -6779,21 +6527,13 @@
     "noise": 0,
     "soil": "flat",
     "amp": 8.7,
-    "audio": [
-     1,
-     2
-    ]
-   },
-   {
-    "i": 48,
-    "tau": 2,
-    "depth": 0,
-    "noise": 0,
-    "soil": "drift",
-    "amp": 140,
-    "audio": [
+    "accept": [
      0,
      1
+    ],
+    "audio": [
+     1,
+     0
     ]
    },
    {
@@ -6805,7 +6545,7 @@
     "amp": 80.3,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6817,7 +6557,7 @@
     "amp": 46.1,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6829,7 +6569,7 @@
     "amp": 26.4,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6841,7 +6581,19 @@
     "amp": 15.2,
     "audio": [
      1,
-     2
+     0
+    ]
+   },
+   {
+    "i": 53,
+    "tau": 2,
+    "depth": 25,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 8.7,
+    "audio": [
+     1,
+     0
     ]
    },
    {
@@ -6853,7 +6605,7 @@
     "amp": 140,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6865,7 +6617,7 @@
     "amp": 80.3,
     "audio": [
      1,
-     2
+     0
     ]
    },
    {
@@ -6877,7 +6629,235 @@
     "amp": 46.1,
     "audio": [
      1,
-     2
+     0
+    ]
+   },
+   {
+    "i": 59,
+    "tau": 3,
+    "depth": 25,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 8.7,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 60,
+    "tau": 5,
+    "depth": 0,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 140,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 61,
+    "tau": 5,
+    "depth": 5,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 80.3,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 62,
+    "tau": 5,
+    "depth": 10,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 46.1,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 63,
+    "tau": 5,
+    "depth": 15,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 26.4,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 64,
+    "tau": 5,
+    "depth": 20,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 15.2,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 65,
+    "tau": 5,
+    "depth": 25,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 8.7,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 66,
+    "tau": 8,
+    "depth": 0,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 140,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 67,
+    "tau": 8,
+    "depth": 5,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 80.3,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 68,
+    "tau": 8,
+    "depth": 10,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 46.1,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 69,
+    "tau": 8,
+    "depth": 15,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 26.4,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 70,
+    "tau": 8,
+    "depth": 20,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 15.2,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 71,
+    "tau": 8,
+    "depth": 25,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 8.7,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 72,
+    "tau": 12,
+    "depth": 0,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 140,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 73,
+    "tau": 12,
+    "depth": 5,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 80.3,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 74,
+    "tau": 12,
+    "depth": 10,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 46.1,
+    "audio": [
+     1,
+     0
+    ]
+   },
+   {
+    "i": 75,
+    "tau": 12,
+    "depth": 15,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 26.4,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 76,
+    "tau": 12,
+    "depth": 20,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 15.2,
+    "audio": [
+     2,
+     0
+    ]
+   },
+   {
+    "i": 77,
+    "tau": 12,
+    "depth": 25,
+    "noise": 0,
+    "soil": "drift",
+    "amp": 8.7,
+    "audio": [
+     2,
+     0
     ]
    }
   ]

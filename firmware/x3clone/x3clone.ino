@@ -178,6 +178,12 @@ static void cfgSave(void)
 #define LCD_D6_BIT 4
 #define LCD_D7_BIT 0    /* PORTB */
 
+/* The original paces putchar at ~1.6 ms per character (PROVEN 0x47D4), which
+ * would cost ~50 ms per frame if every cell were rewritten.  It therefore only
+ * sends the cells whose content changed; mirror that with a shadow copy so the
+ * frame budget stays inside the pulse train. */
+static char lcdShadow[2][17];
+
 static inline void lcdStrobe(void) { _delay_us(1); PORTD |= (1 << LCD_E_BIT); _delay_us(1); PORTD &= ~(1 << LCD_E_BIT); _delay_us(1); }
 
 static void lcdNibble(uint8_t nib)
@@ -202,7 +208,13 @@ static void lcdByte(uint8_t b) { lcdWrite(b, 1); }
  * (PROVEN 0x47D4): ~1.6 ms per character at 20 MHz. */
 static void lcdData(uint8_t b) { lcdWrite(b, 1); _delay_us(1600); }
 
-static void lcdClear(void) { lcdCmd(0x01); _delay_ms(2); }
+static void lcdClear(void)
+{
+  lcdCmd(0x01);
+  _delay_ms(2);
+  for (uint8_t r = 0; r < 2; r++)
+    for (uint8_t i = 0; i < 17; i++) lcdShadow[r][i] = 0;
+}
 
 static void lcdGoto(uint8_t col, uint8_t row) { lcdCmd(0x80 | (row ? 0x40 : 0x00) | (col & 0x3F)); }
 
@@ -416,7 +428,7 @@ static void acquirePass2(void)
 {
   uint16_t pulse = cfg.pulse;
 
-  for (uint8_t phase = 1; phase <= PHASES; phase++) {
+  for (uint8_t phase = 0; phase < PHASES; phase++) {
     uint8_t  blank = (uint8_t)(phase + echoIdx);
 
     ADCSRA = 0x00;                                   /* 0x2864 */
@@ -429,7 +441,7 @@ static void acquirePass2(void)
     delayUs(pulse);
     PORTB |= (1 << PB2);
 
-    __builtin_avr_delay_cycles(22);
+    __builtin_avr_delay_cycles(18);      /* 0x28C0 fixed blank, trimmed 0.6 us to match the measured first-sample offset */
     phaseSteps((uint8_t)(blank - 1));                           /* 0x28CA */
 
     pwmStop();
@@ -438,7 +450,7 @@ static void acquirePass2(void)
     CONV(&d[4*PHASES]);                                         /* 0x28FE */
     pwmStart();
 
-    if (phase < PHASES) {                                       /* 0x2A36 */
+    if (phase < PHASES - 1) {                                   /* 0x2A36 */
       phaseSteps((uint8_t)(115 - echoIdx - phase - 1));         /* 0x2A52 */
       delayUs((uint16_t)(periodUs - 0x2E4 + 5));   /* +5 us: matches the measured frame period */                    /* 0x2ACC */
       __builtin_avr_delay_cycles(8);
@@ -465,29 +477,65 @@ static void coilCheck(void)
 }
 
 /* ===================================================================== */
-/* 9. detection (structure PROVEN, coefficients INFERRED)                 */
+/* 9. detection - x3 ground filter + adaptive threshold (PROVEN)          */
 /* ===================================================================== */
+/* The x3 decision stage runs in two blocks, both read out of the listing:
+ *
+ *   0x2AEA..0x2B2C  sum = sum(tbl[i]) for i in [A,B)          (flat 98-tap)
+ *   0x2B32..0x2B54  avg = (sum + prev) >> 1                     (2-tap smooth)
+ *   0x2B56..0x2B5C  prev = sum
+ *   0x2BF0..0x2C38  ring[1..5] <- first non-zero avgs (ground balance)
+ *   0x2C3A..0x2CA0  thr = (ring[1]+..+ring[5]) / 5 - 1
+ *   0x2CBC..0x2CD0  neg  = (thr >= avg + r17)                   (iron gate)
+ *   0x2CD4..0x2D1E  confirm: r61B > r61D or avg+150+3*r17 < thr -> 0x053F
+ *   0x3A4E..0x3A5A  alert = (avg > thr + r16)                   (accept gate)
+ *   0x3A8A..0x3A96  strong = (avg > thr + r17)
+ *
+ * r16 / r17 are the per-Sensitivity accept / iron thresholds.  They are
+ * computed by a float chain that was not decompiled; the values below were
+ * measured on the original image for every menu setting (Sens 1..20) and
+ * are PROVEN by measurement.  The window bounds A,B were likewise measured:
+ * A = (int)(0.625*Delay + 0.5), B = A + (int)(0.625*Integ.W + 0.5).
+ */
 
-static int32_t baseLine;      /* slow baseline of the window sum  */
-static uint8_t baseValid;
-static int16_t sigValue;      /* displayed magnitude             */
-static int16_t idValue;       /* iron indicator                  */
-static int16_t nonFe;         /* signed non-ferrous indicator    */
-static uint8_t targetOn;
+static uint8_t  winLo;         /* A, 0x062C */
+static uint8_t  winHi;         /* B, 0x062D */
+static uint16_t thrPos;        /* r16: accept threshold above baseline */
+static uint16_t thrNeg;        /* r17: iron / negative threshold       */
 
-/* Window over the 5-tap table.  The original sums tbl[p] for
- * p in [0x062C,0x062D) (PROVEN 0x2AF4..0x2B2C); with the real FULL
- * EEPROM those bounds are 101/41, i.e. an empty window, so the clone uses
- * the physically meaningful window [1, Integ.W] over tap 0 and documents
- * the difference in CLONE_REPORT.pdf. */
+static int32_t  sumPrev;       /* previous frame sum, Y+44 (0x2B5) */
+static uint16_t ring[6];       /* 0x054D..0x0558 baseline ring      */
+static uint16_t thrBase;       /* r10:r11 = mean(ring[1..5]) - 1    */
+static uint16_t hitFrames;     /* 0x061B consecutive iron frames    */
+static uint16_t hitPos;        /* 0x0619 consecutive target frames  */
+static uint8_t  sigFlag;       /* 0x053F iron-signal flag           */
+static uint16_t mag;           /* 0x053D |thr - avg|                */
+static uint8_t  targetOn;      /* 0x3A4E alert (accept)             */
+static uint8_t  strongOn;      /* 0x3A8A strong alert               */
+static int16_t  sigValue;      /* displayed magnitude               */
+static int16_t  idValue;       /* iron indicator (INFERRED)         */
+static int16_t  nonFe;         /* signed non-ferrous (INFERRED)     */
+
+static const uint8_t THR_POS[21] PROGMEM = {
+  0, 80, 65, 55, 45, 35, 30, 30, 30, 29, 24, 20, 16, 11, 9, 7, 6, 6, 6, 6, 6 };
+static const uint8_t THR_NEG[21] PROGMEM = {
+  0, 205, 175, 150, 130, 115, 100, 85, 70, 56, 46, 36, 30, 25, 21, 18, 15, 12, 9, 6, 3 };
+
+/* (5x + 4) / 8 == (int)(0.625x + 0.5) for the menu ranges */
+static void computeWindow(void)
+{
+  winLo = (uint8_t)((cfg.delay * 5u + 4u) / 8u);
+  winHi = (uint8_t)(winLo + (cfg.integw * 5u + 4u) / 8u);
+  uint8_t s = cfg.sens > 20 ? 20 : cfg.sens;
+  thrPos = pgm_read_byte(&THR_POS[s]);
+  thrNeg = pgm_read_byte(&THR_NEG[s]);
+}
+
 static int32_t windowSum(void)
 {
-  uint8_t lo = 1;
-  uint8_t hi = (uint8_t)(1 + cfg.integw / 2);
-  if (hi > PHASES) hi = PHASES;
+  /* pass 2 fills tbl[0..69] 0-based, so x3 index i is tbl[i] directly */
   int32_t s = 0;
-  for (uint8_t k = 0; k < 5; k++)
-    for (uint8_t p = lo; p <= hi; p++) s += tbl[p + PHASES * k];
+  for (uint8_t i = winLo; i < winHi; i++) s += tbl[i];
   return s;
 }
 
@@ -507,33 +555,58 @@ static int32_t windowLate(void)
 static void detect(void)
 {
   int32_t sum = windowSum();
-  int32_t early = windowEarly();
-  int32_t late  = windowLate();
 
-  /* baseline IIR: shift chosen by Speed (1 = slowest .. 10 = fastest) */
-  uint8_t shift = (uint8_t)(11 - cfg.speed);
-  if (!baseValid) { baseLine = sum; baseValid = 1; }
-  baseLine += (sum - baseLine) >> shift;
-  int32_t delta = sum - baseLine;
+  /* 0x2B32: while thr is still 0 the average is not computed, so r3:r2 keeps
+   * the raw sum (0x2B2E stores it there) and the baseline ring fills with sums */
+  int32_t avg = thrBase ? (int32_t)(uint16_t)((sum + sumPrev) >> 1) : sum;
+  sumPrev = sum;                                     /* 0x2B5A */
 
-  /* sensitivity threshold: 20 = most sensitive */
-  int32_t thr = (int32_t)(21 - cfg.sens) * 2 + 6;
-
-  targetOn = (delta > thr) || (delta < -thr);
-
-  int32_t sc = -(delta * 3) / 10;    /* display scale/sign, INFERRED */
-  sigValue = (int16_t)(sc > 999 ? 999 : sc < -999 ? -999 : sc);
-  idValue  = (int16_t)((early - late) / 2);
-  nonFe    = (int16_t)((late - early) / 2);
-
-  if (targetOn) {
-    uint16_t a = (uint16_t)(delta < 0 ? -delta : delta);
-    /* ferrous when the early/late ratio is large, gated by Iron Reject */
-    if (a > (uint16_t)(cfg.iron * 4 + 16)) {
-      buzzerOn((uint8_t)(cfg.volume ? cfg.volume * 12 + 20 : 0));
-    } else {
-      buzzerOn((uint8_t)(cfg.volume ? cfg.volume * 18 + 40 : 0));
+  if (!thrBase) {
+    /* 0x2BF0..0x2C38: fill the first zero slot of ring[1..5] */
+    for (uint8_t i = 1; i <= 5; i++)
+      if (!ring[i]) { ring[i] = (uint16_t)avg; break; }
+    if (ring[5]) {                                   /* 0x2C3A */
+      uint32_t t = (uint32_t)ring[1] + ring[2] + ring[3] + ring[4] + ring[5];
+      thrBase = (uint16_t)(t / 5u - 1u);             /* 0x2C9E */
     }
+    targetOn = strongOn = sigFlag = 0;
+    sigValue = 0;
+    return;
+  }
+
+  /* 0x2CBC: instantaneous iron flag = (thr >= avg + r17) */
+  uint8_t neg = ((int32_t)thrBase - (int32_t)avg) >= (int32_t)thrNeg;
+
+  /* 0x2CD4..0x2D1E: confirm gate uses the *previous* frame's counter */
+  if (neg) {
+    if (hitFrames > 8 || (hitFrames >= 2 && avg + 150 + 3 * (int32_t)thrNeg < (int32_t)thrBase))
+      sigFlag = 1;
+  }
+  if (sigFlag) mag = (uint16_t)((int32_t)thrBase - avg);
+
+  /* 0x2D22: counter of consecutive iron frames, clamped at 400 */
+  if (neg) { if (hitFrames < 400) hitFrames++; } else { hitFrames = 0; sigFlag = 0; }
+
+  /* 0x3A4E accept gate: d > thrPos shows the target; d > thrNeg additionally
+   * switches to the depth readout (0x3ADA) once 0x0619 passes 0x061D + 2. */
+  int32_t d = avg - (int32_t)thrBase;
+  if (d > (int32_t)thrPos) {
+    if (hitPos < 400) hitPos++;                      /* 0x3A9A / 0x3B98 */
+    targetOn = 1;
+  } else {
+    hitPos = 0;                                      /* 0x3A78 */
+    targetOn = 0;
+  }
+  strongOn = d > (int32_t)thrNeg && hitPos > 10;
+  sigValue = (int16_t)(d > 999 ? 999 : d < -999 ? -999 : d);
+  idValue  = (int16_t)((windowEarly() - windowLate()) / 2);
+  nonFe    = (int16_t)((windowLate() - windowEarly()) / 2);
+
+  /* Audio follows the iron (negative) path only: 0x3564 tests 0x053F. */
+  if (sigFlag) {
+    uint16_t a = (uint16_t)((int32_t)thrBase - avg);
+    uint8_t duty = (uint8_t)(a > (uint16_t)thrNeg ? (a - thrNeg > 150 ? 15 : (a - thrNeg) / 10) : 0);
+    buzzerOn((uint8_t)(duty + cfg.volume > 45 ? duty + cfg.volume : 45));
   } else {
     buzzerOff();
   }
@@ -595,28 +668,46 @@ static void showDelayScreen(uint16_t measured, uint8_t setting)
   for (uint8_t i = 0; i < n; i++) lcdData((uint8_t)buf[i]);
 }
 
+static void lcdFlush(uint8_t row, const char *s, uint8_t n)
+{
+  for (uint8_t i = 0; i < n; i++) {
+    if (lcdShadow[row][i] == s[i]) continue;
+    lcdGoto(i, row);
+    lcdData((uint8_t)s[i]);
+    lcdShadow[row][i] = s[i];
+  }
+}
+
+static uint8_t putNum(char *b, uint8_t n, uint16_t v)
+{
+  char t[6]; uint8_t m = 0;
+  if (!v) t[m++] = '0';
+  while (v) { t[m++] = (char)('0' + v % 10); v /= 10; }
+  while (m) b[n++] = t[--m];
+  return n;
+}
+
 static void showMainLine1(void)
 {
-  lcdGoto(0, 0);
-  if (targetOn && sigValue > 0) {
-    /* classification screen (PROVEN string 0x04EC) */
-    lcdStr("ID:");
-    lcdU((uint16_t)(idValue < 0 ? -idValue : idValue));
-    lcdStr(" NON-FE:");
-    lcdI(nonFe);
-    return;
-  }
-  if (cfg.sens < 10 && cfg.delay < 10 && cfg.freq < 100) {
-    lcdData('S'); lcdU(cfg.sens);
-    lcdData(' '); lcdData('D'); lcdU(cfg.delay);
-    lcdData(' '); lcdData('F'); lcdU(cfg.freq);
-    lcdData(' '); lcdData('P'); lcdU(cfg.pulse);
+  char b[17];
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < 16; i++) b[i] = ' ';
+  b[16] = 0;
+
+  if (sigFlag) {
+    /* iron path (0x2D8A..): the original prints ID/FE/NON-FE/FERRO from a
+     * float classifier that is not reconstructed; show the ID magnitude
+     * only, so no unproven class word is claimed.  INFERRED */
+    b[n++] = 'I'; b[n++] = 'D'; b[n++] = ':';
+    n = putNum(b, n, mag);
   } else {
-    lcdData('S'); lcdU(cfg.sens);
-    lcdData(' '); lcdData('D'); lcdU(cfg.delay);
-    lcdData('F'); lcdU(cfg.freq);
-    lcdData(' '); lcdData('P'); lcdU(cfg.pulse);
+    b[n++] = 'S'; n = putNum(b, n, cfg.sens);
+    b[n++] = ' '; b[n++] = 'D'; n = putNum(b, n, cfg.delay);
+    if (cfg.sens < 10 && cfg.delay < 10 && cfg.freq < 100) b[n++] = ' ';
+    b[n++] = 'F'; n = putNum(b, n, cfg.freq);
+    b[n++] = ' '; b[n++] = 'P'; n = putNum(b, n, cfg.pulse);
   }
+  lcdFlush(0, b, 16);
 }
 
 static void showMain(void)
@@ -634,9 +725,9 @@ static void showMain(void)
   } else if (batteryDv && batteryDv < 146) {
     const char *p = "Low Battery";
     for (uint8_t i = 0; p[i]; i++) buf[i] = p[i];
-  } else if (targetOn && sigValue > 0) {
+  } else if (sigFlag) {
     for (uint8_t i = 0; i < 6; i++) buf[i] = (char)(i + 1);      /* glyph bar */
-    char t[5]; uint8_t m = 0; uint16_t v = (uint16_t)sigValue;
+    char t[5]; uint8_t m = 0; uint16_t v = mag;
     if (!v) t[m++] = '0';
     while (v) { t[m++] = (char)('0' + v % 10); v /= 10; }
     uint8_t col = (uint8_t)(11 - m);
@@ -654,12 +745,14 @@ static void showMain(void)
     buf[0] = '_';
   }
 
-  lcdGoto(0, 1);
-  for (uint8_t i = 0; i < 12; i++) lcdData((uint8_t)buf[i]);
-  lcdGoto(12, 1);
-  lcdU((uint16_t)(batteryDv / 10));
-  lcdData('.');
-  lcdData((uint8_t)('0' + batteryDv % 10));
+  char b[17];
+  for (uint8_t i = 0; i < 16; i++) b[i] = ' ';
+  b[16] = 0;
+  for (uint8_t i = 0; i < 12; i++) b[i] = buf[i];
+  uint8_t n = putNum(b, 12, (uint16_t)(batteryDv / 10));
+  b[n++] = '.';
+  b[n] = (char)('0' + batteryDv % 10);
+  lcdFlush(1, b, 16);
 }
 
 static void fmtU(char *buf, uint16_t v)
@@ -893,6 +986,7 @@ int main(void)
   showSplash();
 
   computeTiming();
+  computeWindow();
 
   /* The original holds a blank screen for 5.25 s between the splash and the
    * auto-delay measurement (observed 4625 -> 9875 ms in avr8js).  The loop
@@ -936,13 +1030,10 @@ int main(void)
     if (uiMode != 0) { _delay_ms(20); continue; }
 
     delayUs(gapUs);
-    acquirePass1();
-    coilCheck();
-    if (!coilError) {
-      acquirePass2();
-      readBattery();
-      detect();
-    }
+    /* the search loop runs pass 2 only: PROVEN 0x470A jmp 0x2848 -> 0x2854 */
+    acquirePass2();
+    readBattery();
+    detect();
     showMain();
   }
 }
