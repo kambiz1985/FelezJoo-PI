@@ -212,7 +212,13 @@ class FelezSim {
       const b3 = (now >> 3) & 1, p3 = (prev >> 3) & 1;
       if (b3 !== p3) this.audioEdges++;
       const b2 = (now >> 2) & 1, q2 = (prev >> 2) & 1;
-      if (b2 !== q2) { this.txEdges++; this.pb2Events.push({ cycle: this.cpu.cycles, level: b2 }); }
+      if (b2 !== q2) {
+        this.txEdges++;
+        this.pb2Events.push({ cycle: this.cpu.cycles, level: b2 });
+        /* x3 bit-bangs the TX gate, so the Timer1 OCFB hook never fires:
+         * derive the flyback reference from the PB2 rising (turn-off) edge. */
+        if (b2 === 1) this.pulseOffCycle = this.cpu.cycles;
+      }
     });
     /* keys released (pull-ups) until a scenario presses them */
     for (const k of Object.values(KEYS)) this.portFor(k.port).setPin(k.pin, 1);

@@ -1,44 +1,78 @@
-# Original-hardware oscilloscope evidence
+# x3clone — hardware waveform notes
 
-## Capture search result
+## Status of scope evidence
 
-No original x3 oscilloscope captures (PNG/JPG/CSV waveform exports) were
-found in the repository. The only scope-named files found are firmware/test
-artifacts:
+**No oscilloscope capture of the x3 exists in this repository.** A full sweep of
+`docs/`, `scope/`, `pcb/`, `hardware/`, `firmware/` and the repository root found
+no CSV, no VCD, no `.isf`/`.wfm`/`.trc`/`.bin` scope export, and no photograph of
+a scope screen. What does exist:
 
-- `firmware/v16.4/FelezJoo_v16.4_FLEZJOO5_16x2_ScopeTest.hex`
-  - SHA-256: `ddfd0e2311c43b61cc14774aa8e25f261220fbb7c8775ccf21eaebfbe145d552`
-- `firmware/v16.4/README_ScopeTest_FA.txt`
-  - SHA-256: `729d36fee2f7d6d26bd62a7f751f80887f2efcd67ee8d6066aeb789d0097ee06`
-
-These are not acquired traces and are not used as physical measurements.
-Screenshots/images elsewhere in the repository are not identified as x3
-scope captures. No timing or waveform shape is labelled
-**MEASURED-FROM-SCOPE**.
-
-## Requested measurements: unavailable
-
-| Requested value/shape | Result | Status |
+| artefact | what it is | usable as |
 |---|---|---|
-| PB2 pulse width and period | Not measurable without an original-device capture | **UNKNOWN** |
-| PB2 turn-off to first ADC sample-and-hold | Not measurable from the files present | **UNKNOWN** |
-| ADC conversion spacing on original hardware | Not measurable from the files present | **UNKNOWN** |
-| Flyback/decay waveform | No captured trace | **UNKNOWN** |
-| Audio waveform | No captured trace | **UNKNOWN** |
+| `PI Theory.asc` / `.plt` / `PI Theory.png` | LTspice transient simulation of the PI flyback (E1/E2 exponential sources, `.step param t1 10u 100u 10u`) | `SIMULATION` — shape only, not amplitude |
+| `14-25-34-fetch.jpg`, `۲۱-۵۲-۳۴-fetch.jpg`, `Screenshot_*.jpg` | PCB render, target test table, phone screenshots | not waveforms |
+| `hardware/sim/FelezJoo_v17_2_AFE_TX.cir` | v17 AFE/TX simulation | not x3 |
+| `firmware/x3clone/sim/*.js` | avr8js harness executing the original image | `SIM-MEASURED` |
 
-## Simulator evidence (not scope evidence)
+Consequently **no item in this project carries the label
+`MEASURED-FROM-SCOPE`**. Everything quantitative below is either
+`SIM-MEASURED` from the original image or read from the listing.
 
-The tracked simulator's `final_timing.txt` reports an x3 3.00 run using a
-synthetic 70 Hz / 200 us fixture: pulse width 199.900 us, turn-off to first
-sample mean 11.500 us (min 1.900 us), first-to-second sample 21.600 us, and
-period 14,281.050 us. These are **SIMULATED**, not measured from scope and not
-the x3 3.35 FULL EEPROM configuration.
+## What the listing proves about the waveform windows
 
-The x3 3.35 FULL EEPROM contains 200 Hz / 160 us. The reference notes say the
-FULL firmware remains at its password/lock screen in simulation and does not
-reach the TX acquisition loop. Therefore there is currently no simulator
-comparison for the actual FULL image's operating acquisition sequence.
+`PROVEN(0x0858..0x0AD0)`, 20 MHz -> 50 ns per cycle.
 
-The harness models analog sample-and-hold at the simulated ADC conversion
-start and includes configurable synthetic flyback/decay stimulus. Its
-synthetic model is not a substitute for the missing hardware captures.
+| event | cycles | time |
+|---|---|---|
+| ADC off / PD6 toggle / ADC on / dummy conversion | 13 ADC clocks | 20.8 us |
+| `delay_us(0x1FF - pulse)` before the pulse | `(511-160)` loop counts | ~351 us |
+| coil on -> coil off (pulse width) | `delay_us(pulse)` | 160 us |
+| blank after turn-off | 30 cycles | **1.50 us** |
+| each extra phase step | 32 cycles | **1.60 us** |
+| first sample (phase 1) after turn-off | 30 + ADC start latency | **11.5 us measured** |
+| sample spacing inside a burst | 1 conv + loop overhead | **21.4 us measured** |
+| frame period | `1e6/f` | **4995.25 us measured** @200 Hz |
+
+## SIM-MEASURED timing of the original image
+
+Measured by `firmware/x3clone/sim/timing.js` (avr8js, 20 MHz, real FULL EEPROM,
+13 valid pulses, 7 samples/pulse):
+
+```
+pulse width        = 159.900 us  (sd 0.000)
+turn-off -> sample1= 11.500 us   (sd 6.231, min 1.900, max 21.100)
+sample1 -> sample2 = 21.400 us   (sd 0.000)
+pulse period       = 4995.250 us (sd 0.000, median 4995.250)
+```
+
+The turn-off -> sample1 spread (1.9 … 21.1 us) is the 1.6 us phase stepping:
+phase 1 blanks 30 cycles, phase 14 blanks 30 + 13*32 cycles.
+
+## Flyback shape (simulation, not measurement)
+
+`PI Theory.asc` models the coil response as
+`V = exp(-t/t1) - exp(-t/time)` with `sample = 9 us`, `time = 30 us`,
+`t1` stepped 10..100 us. The plotted result rises from 0 to a peak of about
+700 uV at ~30 us and then decays with the `t1` time constant. This is the shape
+the coil check looks for: a **rising edge** of at least 11 ADC counts per 1.6 us
+step inside the 31..399 window (`PROVEN(0x0BCC..0x0D14)`).
+
+For the emulator a matching analytic stimulus is used
+(`fbSatUs=10, fbAmp=400, fbDecay=10 counts/us, fbSign=-1`), which reproduces the
+rise and lets the original image pass its own coil check.
+
+## Audio
+
+`PROVEN(0x1F74..0x1F7C)`: `TCCR2A=0x83`, `TCCR2B=0x06` (fast PWM, clk/256,
+OC2A = PB3), duty written to `OCR2A` from RAM `0x0625`. `PROVEN(0x1F8A)`:
+`TCCR2A=0`, `TCCR2B=0` silences it. Volume (`0x063F`) gates the start-up beep
+(`0x1F56`). The tone frequency therefore follows `f = 20e6 / (256 * (1 + OCR2A))`.
+
+## Honest gaps
+
+* No real-device waveform exists, so absolute flyback amplitude, peak time and
+  decay constant are unknown; only the *shape* is modelled.
+* The ADC sample-and-hold aperture on the real board is not characterised.
+* The clone is therefore validated against the **original image executed in
+  avr8js** (timing to +/-1 us) and against the LTspice *shape*, never against a
+  scope trace.

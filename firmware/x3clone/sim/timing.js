@@ -53,7 +53,34 @@ function realEeprom(kind) {
   return Uint8Array.from(b);
 }
 
+const X3STIM = {
+  fbSatUs: +(process.env.X3_FB_SAT || 10),
+  fbAmp: +(process.env.X3_FB_AMP || 400),
+  fbDecay: +(process.env.X3_FB_DECAY || 10),
+  fbSign: +(process.env.X3_FB_SIGN || -1),
+};
+
 const BUILDS = [
+  {
+    name: 'x3 3.35 FULL',
+    x3: true,
+    hex: path.join(HERE, '..', 'x3_reference', 'x3_335_firmware_full.hex'),
+    symbols: path.join(HERE, 'symbols_x3.json'),
+    eeprom: realEeprom('full'),
+    skipDataSeed: true,
+    bootMs: 12000,
+    stim: X3STIM,
+  },
+  {
+    name: 'x3 3.35 DEMO',
+    x3: true,
+    hex: path.join(HERE, '..', 'x3_reference', 'x3_335_firmware_demo.hex'),
+    symbols: path.join(HERE, 'symbols_x3.json'),
+    eeprom: realEeprom('demo'),
+    skipDataSeed: true,
+    bootMs: 12000,
+    stim: X3STIM,
+  },
   {
     name: 'x3 3.00',
     x3: true,
@@ -190,11 +217,14 @@ function runBuild(b) {
     hex: b.hex, symbols: b.symbols, eeprom: b.eeprom, skipDataSeed: b.skipDataSeed,
   });
   if (b.x3) {
-    /* Slow enough flyback decay to cover the full 1.5..147 us x3 window,
-       so the original firmware does not stop on Coil Error. */
-    sim.stim.fbSatUs = 10;
-    sim.stim.fbAmp = 500;
-    sim.stim.fbDecay = 2;
+    if (b.stim) Object.assign(sim.stim, b.stim);
+    else {
+      /* Slow enough flyback decay to cover the full 1.5..147 us x3 window,
+         so the original firmware does not stop on Coil Error. */
+      sim.stim.fbSatUs = 10;
+      sim.stim.fbAmp = 500;
+      sim.stim.fbDecay = 2;
+    }
   }
 
   // Boot.  v16 may stop at "Press OK !" on a blank EEPROM; press it.
