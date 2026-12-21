@@ -491,14 +491,19 @@ static void acquirePass2(void)
 /* 8. coil check + auto delay (PROVEN 0x0BCC..0x0D14)                     */
 /* ===================================================================== */
 
+/* 0x0BCC..0x0C98: one-shot echo scan over the 98-entry auto-delay table.
+ * The two slope tests are unsigned: 0x0C3A is `sub/sbc` then `sbiw 0x0B` and
+ * `brcs`, so a falling run underflows to a large value and passes.  Only a
+ * rise of 0..10 fails.  Comparing signed silently skips every falling run and
+ * lands on a later candidate (echoIdx 6 instead of 2 with a target). */
 static void coilCheck(void)
 {
   echoIdx = 0;
   for (uint8_t p = 4; p <= 98; p++) {
     uint16_t v = tbl[p - 2];
     if (v < 31 || v >= 400) continue;
-    if ((int16_t)(tbl[p]     - tbl[p - 1]) < 11) continue;
-    if ((int16_t)(tbl[p - 1] - tbl[p - 2]) < 11) continue;
+    if ((uint16_t)(tbl[p]     - tbl[p - 1]) < 11) continue;
+    if ((uint16_t)(tbl[p - 1] - tbl[p - 2]) < 11) continue;
     echoIdx = (uint8_t)(p - 2);
     break;
   }

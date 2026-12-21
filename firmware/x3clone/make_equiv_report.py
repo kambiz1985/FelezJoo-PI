@@ -126,17 +126,17 @@ if cleanDiff:
         rows.append([a["tau"], a["depth"], a["amp"], a["accept"], b["accept"],
                      "clone over-accepts" if a["accept"] == 0 else "clone under-detects"])
     pdf.table(["tau us", "depth cm", "amp", "orig", "clone", "pattern"], rows, [22, 24, 22, 18, 20, 76])
-pdf.p("Every accept diff in this subset is clone-accepts / original-rejects. The gate is not the "
-      "cause (section 5b) and neither is the no-target magnitude any more (section 5c): with no "
-      "target the two tables are now bit-identical. The cause is the echo index. When a target is "
-      "present the original re-runs its auto-delay calibration once (the echo scan at 0x0BCC is "
-      "reached from 0x0934 only, and fires exactly once in 12 s, at t = 9.93 s after the target is "
-      "applied) and echoIdx moves 6 -> 2. echoIdx sets the pre-pulse staircase (blank = p + "
-      "echoIdx, 0x286A) and the post-sample staircase (115 - echoIdx - p, 0x2A3A), so four "
-      "staircase steps, 6.4 us, move every sample. The clone computes echoIdx once and never "
-      "re-runs it, so with a target its samples sit 6.4 us from the original's. Measured: "
-      "clone k=0 row == original k=0 row shifted by four phases, which is exactly the echoIdx 6 "
-      "vs 2 difference.", 8)
+pdf.p("Every accept diff in this subset is clone-accepts / original-rejects. It is not the "
+      "acquisition: with echoIdx matched, the 70-entry table is bit-identical at no target and "
+      "with an 80.3 / tau-8 target (0 of 70 differing both ways, section 5c). It is not the gate "
+      "rule (section 5b) and not the echo index (5e, now matching in both cases). It is the "
+      "baseline threshold. The original recomputes thr every frame from its 5-slot baseline ring "
+      "(0x2BF0 fill, 0x2C3A..0x2CA0 sum/5 - 1) and thr follows the signal: 12955 with no target, "
+      "12959 with an 80.3 / tau-8 target applied, back to 12959 after it is removed. The clone "
+      "assigns thrBase at exactly one site, inside `if (!thrBase)`, so after the start-up baseline "
+      "it never moves: 12954 in all three states, measured on the same timeline. The clone's "
+      "margin (sum - thr) is therefore 4+ counts wider than the original's whenever a target is "
+      "present, which is exactly a clone over-accept on the marginal points.", 8)
 
 pdf.h1("7. Detection sweep - noise and soil drift")
 pdf.p(f"{len(noisy)} points, {len(noisyDiff)} accept/reject diffs, 0 class diffs. The dominant "
@@ -205,6 +205,30 @@ pdf.p("Both arms converge on 0x2ACC (the period - 872 delay) and both run after 
       "state, not per phase, and reproducing the sweep needs *(Y) and *(Y-0x16E), which are stack "
       "locals that have not been identified. Disclosed rather than guessed.", 8)
 
+pdf.h1("5e. One-shot auto-delay calibration and the echo scan - PROVEN")
+pdf.p("The clone already runs the start-up auto-delay at the same point the original does. Measured "
+      "on the original: the routine at 0x0858 is entered exactly once per run, at 9.858 s after "
+      "reset, whether or not a target is present (12 s and 20 s runs, target on from t=0 and target "
+      "off: one entry each, same instant). It is not target-triggered. Its result does depend on the "
+      "signal at that instant: echoIdx 6 with no target, 2 with an 80.3 / tau-8 target.", 8)
+pdf.set_font("DJM", "", 7.6); pdf.set_text_color(20)
+for line in [
+    "0x0858  ADMUX=0x40; if (0x063F) TCNT1=0 else if (0x063E) OCR0A = 0x063E*14 - 142; r2:r3=0",
+    "0x089A  loop A: 16 phases, accumulate a Y-relative table into r2:r3",
+    "0x08D8  r8:r9 = pulse (measured 160) ; 0x08EC..0x0924 scan a flash table for 0xFF",
+    "0x0926  loop B: 14 phases, staircase = p (echoIdx is still 0), 7 conversions per phase",
+    "0x0BCC  echo scan over the 98-entry table, then echoIdx = p - 2",
+]:
+    pdf.multi_cell(0, 4.4, line, new_x="LMARGIN", new_y="NEXT")
+pdf.p("The echo scan's slope tests are unsigned. 0x0C3A is `sub r26,r30 / sbc r27,r31 / "
+      "sbiw r26,0x0B / brcs`, and 0x0C72..0x0C7A is the same against the next pair, so a falling "
+      "run underflows to a large value and passes; only a rise of 0..10 fails. The clone compared "
+      "signed, which silently skips every falling run and lands on a later candidate. With a "
+      "target that was echoIdx 6 against the original's 2. Now unsigned, and both sides read 6 "
+      "with no target and 2 with an 80.3 / tau-8 target.", 8)
+pdf.p("Upper bound is 400, not 144: 0x0C02 is `cpi r30,0x90 / ldi r26,1 / cpc r31,r26 / brcc`, "
+      "i.e. a 16-bit compare against 0x0190.", 8)
+
 pdf.h1("8. Audio")
 pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a waveform. "
       f"When both accept ({len(bothA)} points), {audioBothA} bands differ; when both reject "
@@ -212,13 +236,17 @@ pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a wave
       f"band higher than the original's alert beep. This is a disclosed audio-mapping residual.")
 
 pdf.h1("9. Disclosed residuals")
-pdf.p("(a) The auto-delay re-calibration is not implemented. The original re-runs it when a "
-      "target appears and echoIdx moves 6 -> 2; the clone keeps 6, so every sample is 6.4 us off "
-      "while a target is present. This is the cause of the 80 accept diffs in sections 6-7 and it "
-      "is the one thing left to port. (b) Numeric ID / phase value on the alert line differs even "
-      "when class agrees. (c) Audio mapping is coarse (93 band diffs); the 0x2A94 per-phase OCR2A "
-      "sweep (5d) is decoded but not implemented. (d) The window-sum offset reported last round "
-      "is closed - the tables are bit-identical at no target.")
+pdf.p("(a) The adaptive baseline threshold is not ported. The original's thr follows the signal "
+      "(12955 -> 12959 on an 80.3 / tau-8 target); the clone's thrBase is assigned once and frozen "
+      "at 12954. This is the measured cause of the 80 accept diffs in sections 6-7: every diff is "
+      "clone-accepts / original-rejects and the clone's margin is 4+ counts wider. The ring refresh "
+      "path that makes the original's thr move was not traced - the ring at 0x054D..0x0558 is only "
+      "written by the zero-slot fill at 0x2C24, so how thr tracks the signal is still open. "
+      "(b) Numeric ID / phase value on the alert line differs even when class agrees. (c) Audio "
+      "mapping is coarse (93 band diffs); the 0x2A94 per-phase OCR2A sweep (5d) is decoded but not "
+      "implemented. (d) Closed last round: the no-target window sum (12955 on both sides) and the "
+      "sample1 -> sample2 gap (21.4 us on both sides); closed this round: the echo scan and "
+      "echoIdx, which now match with and without a target.")
 
 pdf.h1("10. What simulation cannot prove")
 pdf.p("Analog front-end (op-amp gain/offset/noise, coil Q, flyback peak/decay, MOSFET switching); "
