@@ -101,8 +101,11 @@ rows = [
     ["samples / pulse", t["orig"].get("samplesPerPulse"), t["clone"].get("samplesPerPulse"), "0"],
 ]
 pdf.table(["row", "original", "clone", "delta"], rows, [55, 45, 45, 37])
-pdf.p("Pass 1 matches at +0.20 us. The 9.90..30.70 vs 2.10..32.50 row is the pass-1/pass-2 "
-      "window (echo index 6); pass 2 is +1.8 us late. Disclosed, not hidden.", 8)
+pdf.p("delayUs() at 0x0698 is now reproduced cycle for cycle (113 + 20*(n-6 & 0x7FFF) cycles, "
+      "measured against the original for n = 160, 351, 1525 and 4128), the phase tail uses the "
+      "original's own argument (period - 872, 0x2ACC), and the two fixed pads at 0x2996..0x2A20 "
+      "and 0x2A6E..0x2ACA are accounted for. The pass-2 staircase is therefore exact: "
+      "9.90..30.70 us on both sides, and the frame period lands on 4995.6 us.", 8)
 
 pdf.h1("5. Coil index, EEPROM and LCD")
 c = E["coil"]
@@ -123,14 +126,17 @@ if cleanDiff:
         rows.append([a["tau"], a["depth"], a["amp"], a["accept"], b["accept"],
                      "clone over-accepts" if a["accept"] == 0 else "clone under-detects"])
     pdf.table(["tau us", "depth cm", "amp", "orig", "clone", "pattern"], rows, [22, 24, 22, 18, 20, 76])
-pdf.p("Fast decay (tau 5) is accepted by the clone but ignored by the original. Weak slow targets "
-      "(tau >= 12 at depth >= 10) are accepted by the original but fall below the clone's fixed "
-      "threshold of 18 counts.", 8)
+pdf.p("Every accept diff in this subset is clone-accepts / original-rejects: the clone is "
+      "uniformly more sensitive. The gate itself is no longer a guess - see section 5b - so the "
+      "residual is a signal-magnitude residual, not a rule mismatch: with no target the clone's "
+      "28-sample window sum settles 35 counts above the original's (12990 vs 12955, ~1.25 counts "
+      "per sample), which is enough to cross thr+7 on the marginal points.", 8)
 
 pdf.h1("7. Detection sweep - noise and soil drift")
 pdf.p(f"{len(noisy)} points, {len(noisyDiff)} accept/reject diffs, 0 class diffs. The dominant "
-      "pattern is the clone false-alerting on noise + drift while the original stays quiet; the "
-      "clone has no ground/noise rejection stage. A minority are weak-target under-detections.")
+      "pattern is still the clone false-alerting on noise + drift while the original stays quiet. "
+      "The original's rejection is not a separate stage: it is the same thr+7 / thr+18 gate, which "
+      "a 35-count window-sum offset plus deterministic noise is enough to cross.")
 taus = sorted(set(a["tau"] for a, _ in noisy)); deps = sorted(set(a["depth"] for a, _ in noisy))
 rows = []
 for tau in taus:
@@ -142,6 +148,27 @@ for tau in taus:
 pdf.table(["tau \\ depth"] + deps, rows, [24] + [24] * len(deps), fs=7.0)
 pdf.p("Cell = accept/reject diffs out of 4 noise/soil combinations.", 7.5)
 
+pdf.h1("5b. Detection gate - decoded, PROVEN")
+pdf.set_font("DJM", "", 7.8); pdf.set_text_color(20)
+for line in [
+    "0x2CBC  r30:r31 = r17 + sum ; cp thr, r30      -> hit  = (thr - sum) >= 18   (r17 = 18 measured)",
+    "0x2CD4  if (0x061D < hitFrames)                 -> accept  (0x061D = 8, from integw 0x0657 = 7)",
+    "0x2CEA  else if (hitFrames >= 2 &&",
+    "        sum + 150 + 3*r17 < thr)                -> accept  (margin 204 counts)",
+    "0x2D06  0x053F = accept ? hit : 0 ;  0x053D = thr - sum",
+    "0x2D22  hitFrames = hit ? min(hitFrames+1, 144) : 0          (cpi 145)",
+    "0x3A4E  if (sum > thr + 7)                      -> alert field, else blank 0x043A",
+    "0x3A8A  if (sum > thr + 18)                     -> strong; Y+40++ (clamp 144)",
+    "0x3AC4  strong number shown only when Y+40 > 0x061D + 2 (= 10)",
+    "0x3ADA  number = min((sum - thr) / 3, 999), printed as '!      -%u' (0x04BA)",
+]:
+    pdf.multi_cell(0, 4.4, line, new_x="LMARGIN", new_y="NEXT")
+pdf.p("r16 = 7 and r17 = 18 were read from the register file at 0x3A4E / 0x2CBC in the simulator, "
+      "not guessed. The three addresses are reached by ordinary branches inside the single "
+      "inlined main loop at 0x2034 (0x2D5E from 0x2D50/0x2D5A, 0x3AC4 from 0x3AC2, 0x3ADA from "
+      "0x3AD6); there is no indirect dispatch - the seven ijmp sites in the image are all in the "
+      "printf/formatting code at 0x4996..0x4B4A.", 8)
+
 pdf.h1("8. Audio")
 pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a waveform. "
       f"When both accept ({len(bothA)} points), {audioBothA} bands differ; when both reject "
@@ -149,11 +176,12 @@ pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a wave
       f"band higher than the original's alert beep. This is a disclosed audio-mapping residual.")
 
 pdf.h1("9. Disclosed residuals")
-pdf.p("(a) Pass-2 staircase +1.8 us. (b) Numeric ID / phase value on the alert line differs even "
-      "when class agrees. (c) Detection accept/reject is not equivalent under noise/drift or at "
-      "the amplitude boundary (sections 6-7). (d) Audio mapping is coarse. (e) Detection "
-      "coefficients remain INFERRED from the listing; the sweep is the evidence that they are "
-      "not yet the original's coefficients.")
+pdf.p("(a) Window-sum offset: with no target the clone's 28-sample sum is 35 counts high "
+      "(12990 vs 12955), ~1.25 counts per sample, which is what drives the accept diffs in "
+      "sections 6-7. (b) sample1 -> sample2 is +0.30 us. (c) Numeric ID / phase value on the "
+      "alert line differs even when class agrees. (d) Audio mapping is coarse (93 band diffs). "
+      "(e) The 0x2A94 audio branch of the phase tail is not modelled; the clone always spends the "
+      "no-target 0x2ABE path, so its period is the no-target period.")
 
 pdf.h1("10. What simulation cannot prove")
 pdf.p("Analog front-end (op-amp gain/offset/noise, coil Q, flyback peak/decay, MOSFET switching); "

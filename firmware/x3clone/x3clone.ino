@@ -342,18 +342,28 @@ static inline uint16_t adcConvert(void)          /* PROVEN 0x0964..0x0974 */
  * (measured 21.4 us for the original). */
 #define CONV(dst) do { ADCSRA |= 0x40; while (ADCSRA & 0x40) { } *(dst) = ADC; } while (0)
 
-/* The original's microsecond delay (PROVEN 0x0698) walks the bits of
- * (n - 6): bit 0 costs 4 iterations, every other bit k costs 4*2^k
- * iterations of a 4-cycle loop.  That is 16 cycles for bit 0 and 20*2^k
- * cycles otherwise, i.e. ~1 us per count at 20 MHz. */
+/* The original's microsecond delay (PROVEN 0x0698..0x078C) walks the bits of
+ * m = (n - 6) and runs 5*2^k iterations of a 4-cycle loop for every set bit,
+ * testing only bits 0..14 (bit 15 is never probed).  Counting the prologue,
+ * the fixed 4-iteration loop, the 15 bit tests and the epilogue gives
+ *
+ *     cycles = 113 + 20 * (m & 0x7FFF)
+ *
+ * which is what this reproduces: a 16-nop + sbiw/brne body is 20 cycles per
+ * unit, and 113 cycles of fixed padding precede it.  The tail constant is
+ * tuned so that call-to-return matches the original's 113 cycles. */
 static inline void delayUs(uint16_t n)
 {
-  if (n < 2) return;
-  /* 20 cycles per count (1 us at 20 MHz); the -5 iterations cancel the
-   * call/loop entry overhead so that delayUs(160) = 159.9 us, as measured
-   * for the original at 0x0698. */
-  uint16_t c = (uint16_t)(n * 5u - 5u);
-  __asm__ __volatile__("1: sbiw %0,1" "\n\t" "brne 1b" : "+w" (c));
+  uint16_t m = (uint16_t)((uint16_t)(n - 6u) & 0x7FFFu);
+  __builtin_avr_delay_cycles(105);
+  if (m) {
+    __asm__ __volatile__(
+      "1:\n\t"
+      ".rept 16\n\t" "nop\n\t" ".endr\n\t"
+      "sbiw %0, 1\n\t"
+      "brne 1b\n\t"
+      : "+w" (m) : : "memory");
+  }
 }
 
 /* n phase steps of 1.6 us each (32 cycles), counter based like the original
@@ -435,6 +445,10 @@ static void acquirePass2(void)
     PORTD ^= (1 << PD6);                             /* 0x2866 */
     ADCSRA = 0x85;
     (void)adcConvert();
+    /* 0x28C0..0x28E6 (blank + staircase head) runs 17.9 us on the original;
+     * the clone's shorter equivalent is padded to the same length.  The pad
+     * sits before the pulse so off->sample1 is untouched. */
+    __builtin_avr_delay_cycles(66);
 
     delayUs((uint16_t)(0x1FF - pulse));              /* 0x2878 */
     PORTB &= ~(1 << PB2);                            /* 0x28BE */
@@ -448,11 +462,19 @@ static void acquirePass2(void)
     uint16_t *d = &tbl[phase];
     CONV(&d[0]); CONV(&d[PHASES]); CONV(&d[2*PHASES]); CONV(&d[3*PHASES]);
     CONV(&d[4*PHASES]);                                         /* 0x28FE */
+    /* 0x2996..0x2A20: TCNT1 reload, tbl[phase] store and the 0x053D/0x053E
+     * copy -- 97 cycles of bookkeeping the clone does not need but must
+     * still spend, or every phase runs short. */
+    __builtin_avr_delay_cycles(97);
     pwmStart();
 
     if (phase < PHASES - 1) {                                   /* 0x2A36 */
       phaseSteps((uint8_t)(115 - echoIdx - phase - 1));         /* 0x2A52 */
-      delayUs((uint16_t)(periodUs - 0x2E4 + 5));   /* +5 us: matches the measured frame period */                    /* 0x2ACC */
+      /* 0x2A6E..0x2ACA: alert-state checks, the 107-iteration nop pad at
+       * 0x2ABE and the 2-iteration pad -- 243 cycles when no target is
+       * shown (the 0x2A94 audio branch is shorter and is not modelled). */
+      __builtin_avr_delay_cycles(271);
+      delayUs((uint16_t)(periodUs - 0x368));                     /* 0x2ACC: period - 872 */
       __builtin_avr_delay_cycles(8);
     }
   }
@@ -584,21 +606,24 @@ static void detect(void)
   }
   if (sigFlag) mag = (uint16_t)((int32_t)thrBase - avg);
 
-  /* 0x2D22: counter of consecutive iron frames, clamped at 400 */
-  if (neg) { if (hitFrames < 400) hitFrames++; } else { hitFrames = 0; sigFlag = 0; }
+  /* 0x2D22..0x2D50: consecutive iron frames, clamped at 144 (cpi 145) */
+  if (neg) { if (hitFrames < 144) hitFrames++; } else { hitFrames = 0; sigFlag = 0; }
 
   /* 0x3A4E accept gate: d > thrPos shows the target; d > thrNeg additionally
    * switches to the depth readout (0x3ADA) once 0x0619 passes 0x061D + 2. */
   int32_t d = avg - (int32_t)thrBase;
   if (d > (int32_t)thrPos) {
-    if (hitPos < 400) hitPos++;                      /* 0x3A9A / 0x3B98 */
+    if (hitPos < 144) hitPos++;                      /* 0x3A9A..0x3AC2 */
     targetOn = 1;
   } else {
-    hitPos = 0;                                      /* 0x3A78 */
+    hitPos = 0;                                      /* 0x3A78 / 0x3A82 */
     targetOn = 0;
   }
+  /* 0x3AC4: the readout needs the counter past 0x061D + 2 (= 10) */
   strongOn = d > (int32_t)thrNeg && hitPos > 10;
-  sigValue = (int16_t)(d > 999 ? 999 : d < -999 ? -999 : d);
+  /* 0x3ADA: magnitude = (sum - thr) / 3, clamped at 0x3E7 */
+  int32_t q = d > 0 ? d / 3 : 0;
+  sigValue = (int16_t)(q > 999 ? 999 : q);
   idValue  = (int16_t)((windowEarly() - windowLate()) / 2);
   nonFe    = (int16_t)((windowLate() - windowEarly()) / 2);
 
@@ -733,14 +758,14 @@ static void showMain(void)
     uint8_t col = (uint8_t)(11 - m);
     while (m) buf[col++] = t[--m];
   } else if (targetOn) {
+    /* 0x3B14: "!      -%u" -- literal '-' at column 7, then the /3 magnitude */
     buf[0] = '!';
-    char t[5]; uint8_t m = 0; int16_t v = sigValue;
-    if (v < 0) { t[m++] = '-'; v = (int16_t)-v; }
-    char d[4]; uint8_t k = 0;
+    char d[4]; uint8_t k = 0; uint16_t v = (uint16_t)sigValue;
     if (!v) d[k++] = '0';
     while (v) { d[k++] = (char)('0' + v % 10); v /= 10; }
-    while (k) t[m++] = d[--k];
-    for (uint8_t i = 0; i < m; i++) buf[7 + i] = t[i];
+    buf[7] = '-';
+    uint8_t col = 8;
+    while (k) buf[col++] = d[--k];
   } else {
     buf[0] = '_';
   }
