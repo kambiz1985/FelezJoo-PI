@@ -101,11 +101,11 @@ rows = [
     ["samples / pulse", t["orig"].get("samplesPerPulse"), t["clone"].get("samplesPerPulse"), "0"],
 ]
 pdf.table(["row", "original", "clone", "delta"], rows, [55, 45, 45, 37])
-pdf.p("delayUs() at 0x0698 is now reproduced cycle for cycle (113 + 20*(n-6 & 0x7FFF) cycles, "
-      "measured against the original for n = 160, 351, 1525 and 4128), the phase tail uses the "
-      "original's own argument (period - 872, 0x2ACC), and the two fixed pads at 0x2996..0x2A20 "
-      "and 0x2A6E..0x2ACA are accounted for. The pass-2 staircase is therefore exact: "
-      "9.90..30.70 us on both sides, and the frame period lands on 4995.6 us.", 8)
+pdf.p("Every row now matches. delayUs() at 0x0698 is reproduced cycle for cycle "
+      "(113 + 20*((n-6) & 0x7FFF) cycles, verified for n = 160, 351, 1525, 4128), the phase tail "
+      "uses the original's own argument (period - 872, 0x2ACC), and the pads at 0x2996..0x2A20 and "
+      "0x2A6E..0x2ACA are reproduced. sample1 -> sample2 was the last hold-out at +0.30 us and is "
+      "now exact: see 5c.", 8)
 
 pdf.h1("5. Coil index, EEPROM and LCD")
 c = E["coil"]
@@ -126,11 +126,17 @@ if cleanDiff:
         rows.append([a["tau"], a["depth"], a["amp"], a["accept"], b["accept"],
                      "clone over-accepts" if a["accept"] == 0 else "clone under-detects"])
     pdf.table(["tau us", "depth cm", "amp", "orig", "clone", "pattern"], rows, [22, 24, 22, 18, 20, 76])
-pdf.p("Every accept diff in this subset is clone-accepts / original-rejects: the clone is "
-      "uniformly more sensitive. The gate itself is no longer a guess - see section 5b - so the "
-      "residual is a signal-magnitude residual, not a rule mismatch: with no target the clone's "
-      "28-sample window sum settles 35 counts above the original's (12990 vs 12955, ~1.25 counts "
-      "per sample), which is enough to cross thr+7 on the marginal points.", 8)
+pdf.p("Every accept diff in this subset is clone-accepts / original-rejects. The gate is not the "
+      "cause (section 5b) and neither is the no-target magnitude any more (section 5c): with no "
+      "target the two tables are now bit-identical. The cause is the echo index. When a target is "
+      "present the original re-runs its auto-delay calibration once (the echo scan at 0x0BCC is "
+      "reached from 0x0934 only, and fires exactly once in 12 s, at t = 9.93 s after the target is "
+      "applied) and echoIdx moves 6 -> 2. echoIdx sets the pre-pulse staircase (blank = p + "
+      "echoIdx, 0x286A) and the post-sample staircase (115 - echoIdx - p, 0x2A3A), so four "
+      "staircase steps, 6.4 us, move every sample. The clone computes echoIdx once and never "
+      "re-runs it, so with a target its samples sit 6.4 us from the original's. Measured: "
+      "clone k=0 row == original k=0 row shifted by four phases, which is exactly the echoIdx 6 "
+      "vs 2 difference.", 8)
 
 pdf.h1("7. Detection sweep - noise and soil drift")
 pdf.p(f"{len(noisy)} points, {len(noisyDiff)} accept/reject diffs, 0 class diffs. The dominant "
@@ -169,6 +175,36 @@ pdf.p("r16 = 7 and r17 = 18 were read from the register file at 0x3A4E / 0x2CBC 
       "0x3AD6); there is no indirect dispatch - the seven ijmp sites in the image are all in the "
       "printf/formatting code at 0x4996..0x4B4A.", 8)
 
+pdf.h1("5c. No-target magnitude - closed, PROVEN")
+pdf.p("Per-sample comparison of the 70-entry acquisition table at no target, original vs clone, "
+      "was 70 of 70 differing before this round and is 0 of 70 now (max delta 0). The window sum "
+      "over flat indices 13..40 settles at 12955 on both sides (was 12990 vs 12955).", 8)
+pdf.set_font("DJM", "", 7.6); pdf.set_text_color(20)
+pdf.multi_cell(0, 4.4, "before  clone-orig per index: 0 x13, +3 x13 (indices 14..26), 0 x44\n"
+                      "after   clone-orig per index: 0 x70", new_x="LMARGIN", new_y="NEXT")
+pdf.p("The whole offset sat in sample 2 of every phase (k=1, flat 14..26), +3 counts, which is "
+      "exactly the +0.30 us sample1 -> sample2 gap. Cause (PROVEN): at 0x28FE the original reads "
+      "sample 1 into r12:r13 and does not write it to the table until 0x2996, after all five "
+      "conversions; the clone stored it immediately, which put a pointer update and a sts between "
+      "the read and the 0x2906 start of conversion 2 - six cycles. Deferring the store (d[0] = s0 "
+      "after conversion 5, as at 0x29A8) removed the six cycles and the three counts with them.", 8)
+
+pdf.h1("5d. Phase-tail audio branch 0x2A94 - decoded, and why it cannot move samples")
+pdf.set_font("DJM", "", 7.6); pdf.set_text_color(20)
+for line in [
+    "0x2A6E  if (0x053F != 0 && (0x0654 == 9 || 0x0654 == 10) && 0x063F != 0 && r19 == 0)",
+    "0x2A94        OCR2A = ((0x061F + 1) * *(Y)) / 14 + *(Y - 0x16E)   [0x5136 mul, 0x5166 div]",
+    "              then rjmp 0x2ACC",
+    "0x2ABE  else: 107-iteration nop pad + 2-iteration pad, then falls into 0x2ACC",
+]:
+    pdf.multi_cell(0, 4.4, line, new_x="LMARGIN", new_y="NEXT")
+pdf.p("Both arms converge on 0x2ACC (the period - 872 delay) and both run after the five "
+      "conversions of the phase. The branch is a per-phase OCR2A volume sweep, not a sampling "
+      "change: it cannot move a sample, and modelling it does not change the table or the window "
+      "sum. It is decoded here but not implemented - the clone's buzzer is driven from the alert "
+      "state, not per phase, and reproducing the sweep needs *(Y) and *(Y-0x16E), which are stack "
+      "locals that have not been identified. Disclosed rather than guessed.", 8)
+
 pdf.h1("8. Audio")
 pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a waveform. "
       f"When both accept ({len(bothA)} points), {audioBothA} bands differ; when both reject "
@@ -176,12 +212,13 @@ pdf.p(f"Audio was compared as a coarse band (presence + pitch range), not a wave
       f"band higher than the original's alert beep. This is a disclosed audio-mapping residual.")
 
 pdf.h1("9. Disclosed residuals")
-pdf.p("(a) Window-sum offset: with no target the clone's 28-sample sum is 35 counts high "
-      "(12990 vs 12955), ~1.25 counts per sample, which is what drives the accept diffs in "
-      "sections 6-7. (b) sample1 -> sample2 is +0.30 us. (c) Numeric ID / phase value on the "
-      "alert line differs even when class agrees. (d) Audio mapping is coarse (93 band diffs). "
-      "(e) The 0x2A94 audio branch of the phase tail is not modelled; the clone always spends the "
-      "no-target 0x2ABE path, so its period is the no-target period.")
+pdf.p("(a) The auto-delay re-calibration is not implemented. The original re-runs it when a "
+      "target appears and echoIdx moves 6 -> 2; the clone keeps 6, so every sample is 6.4 us off "
+      "while a target is present. This is the cause of the 80 accept diffs in sections 6-7 and it "
+      "is the one thing left to port. (b) Numeric ID / phase value on the alert line differs even "
+      "when class agrees. (c) Audio mapping is coarse (93 band diffs); the 0x2A94 per-phase OCR2A "
+      "sweep (5d) is decoded but not implemented. (d) The window-sum offset reported last round "
+      "is closed - the tables are bit-identical at no target.")
 
 pdf.h1("10. What simulation cannot prove")
 pdf.p("Analog front-end (op-amp gain/offset/noise, coil Q, flyback peak/decay, MOSFET switching); "

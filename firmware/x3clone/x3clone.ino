@@ -460,12 +460,19 @@ static void acquirePass2(void)
 
     pwmStop();
     uint16_t *d = &tbl[phase];
-    CONV(&d[0]); CONV(&d[PHASES]); CONV(&d[2*PHASES]); CONV(&d[3*PHASES]);
-    CONV(&d[4*PHASES]);                                         /* 0x28FE */
+    /* 0x28FE: sample 1 is read into r12:r13 and only written to the table at
+     * 0x2996, after all five conversions.  Storing it here instead costs six
+     * cycles before the second start and pushes sample 2 down the decay by
+     * 3 counts on every phase. */
+    uint16_t s0;
+    ADCSRA |= 0x40; while (ADCSRA & 0x40) { } s0 = ADC;
+    CONV(&d[PHASES]); CONV(&d[2*PHASES]); CONV(&d[3*PHASES]);
+    CONV(&d[4*PHASES]);
     /* 0x2996..0x2A20: TCNT1 reload, tbl[phase] store and the 0x053D/0x053E
      * copy -- 97 cycles of bookkeeping the clone does not need but must
      * still spend, or every phase runs short. */
-    __builtin_avr_delay_cycles(97);
+    d[0] = s0;                                                  /* 0x29A8 */
+    __builtin_avr_delay_cycles(98);
     pwmStart();
 
     if (phase < PHASES - 1) {                                   /* 0x2A36 */
