@@ -548,6 +548,7 @@ static uint8_t  targetOn;      /* 0x3A4E alert (accept)             */
 static uint8_t  strongOn;      /* 0x3A8A strong alert               */
 static int16_t  sigValue;      /* displayed magnitude               */
 static int16_t  idValue;       /* iron indicator (INFERRED)         */
+static uint16_t lastSum;       /* window sum, shown on the debug page */
 static int16_t  nonFe;         /* signed non-ferrous (INFERRED)     */
 
 static const uint8_t THR_POS[21] PROGMEM = {
@@ -589,6 +590,7 @@ static int32_t windowLate(void)
 static void detect(void)
 {
   int32_t sum = windowSum();
+  lastSum = (uint16_t)sum;
 
   /* 0x2B32: while thr is still 0 the average is not computed, so r3:r2 keeps
    * the raw sum (0x2B2E stores it there) and the baseline ring fills with sums */
@@ -747,11 +749,9 @@ static void showMainLine1(void)
   lcdFlush(0, b, 16);
 }
 
-static void showMain(void)
+static void showMainLine2(void)
 {
   char buf[13];
-
-  showMainLine1();
 
   for (uint8_t i = 0; i < 12; i++) buf[i] = ' ';
   buf[12] = 0;
@@ -790,6 +790,54 @@ static void showMain(void)
   b[n++] = '.';
   b[n] = (char)('0' + batteryDv % 10);
   lcdFlush(1, b, 16);
+}
+
+static void showMain(void)
+{
+  showMainLine1();
+  showMainLine2();
+}
+
+/* Main-screen page ring (0x0622).  UP walks main -> window sum -> main and
+ * DOWN inserts the Delay page; the original's A/B/C page is not reconstructed
+ * here because its three source values were not traced. */
+static uint8_t pageMode;      /* 0 main, 1 Delay, 2 window sum */
+
+static void showSumPage(void)
+{
+  char b[17];
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < 16; i++) b[i] = ' ';
+  b[16] = 0;
+  b[n++] = 0;                  /* custom glyph 0, as the original writes */
+  b[n++] = '=';
+  n = putNum(b, n, lastSum);
+  lcdFlush(0, b, 16);
+  showMainLine2();
+}
+
+static void showPage(void)
+{
+  if (pageMode == 2) { showSumPage(); return; }
+
+  char l1[17], l2[17];
+  uint8_t n = 0, m = 0;
+  char t[6];
+  uint16_t v;
+  for (uint8_t i = 0; i < 16; i++) { l1[i] = ' '; l2[i] = ' '; }
+  l1[16] = l2[16] = 0;
+  for (uint8_t i = 0; i < 11; i++) l1[i] = (char)pgm_read_byte(&S_DELAY[i]);
+  l2[n++] = ' '; l2[n++] = ' '; l2[n++] = ' '; l2[n++] = ' ';
+  v = (uint16_t)(echoIdx * 2 + 1);
+  while (v) { t[m++] = (char)('0' + v % 10); v /= 10; }
+  while (m) l2[n++] = t[--m];
+  l2[n++] = ' '; l2[n++] = '('; l2[n++] = '+';
+  m = 0; v = cfg.delay;
+  while (v) { t[m++] = (char)('0' + v % 10); v /= 10; }
+  while (m) l2[n++] = t[--m];
+  l2[n++] = ')';
+  lcdFlush(0, l1, 16);
+  lcdFlush(1, l2, 16);
 }
 
 static void fmtU(char *buf, uint16_t v)
@@ -951,8 +999,8 @@ static void uiMainKey(uint8_t k)
     case KEV_OK:    uiMode = 1; showMenu(); break;
     case KEV_LEFT:  uiMode = 2; cfg.sens = (cfg.sens > 1) ? (uint8_t)(cfg.sens - 1) : 1; showSensitivity(); break;
     case KEV_RIGHT: uiMode = 2; cfg.sens = (cfg.sens < 20) ? (uint8_t)(cfg.sens + 1) : 20; showSensitivity(); break;
-    case KEV_UP:    if (cfg.sens > 1) cfg.sens--; showMain(); break;
-    case KEV_DOWN:  showMain(); break;
+    case KEV_UP:    pageMode = (pageMode == 0) ? 2 : 0; if (pageMode) showPage(); else showMain(); break;
+    case KEV_DOWN:  pageMode = (pageMode == 0) ? 1 : 0; if (pageMode) showPage(); else showMain(); break;
     default: break;
   }
 }
@@ -1071,6 +1119,6 @@ int main(void)
     acquirePass2();
     readBattery();
     detect();
-    showMain();
+    if (pageMode) showPage(); else showMain();
   }
 }

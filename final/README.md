@@ -12,7 +12,7 @@ Two files. Flash both. Nothing else is needed.
 ## Hex identity
 
 ```
-SHA-256  8fcf291e82d357f441612d68dcc9ef564441f13d3680c38a6aa8429530558292
+SHA-256  102dcee193a3dbe6a1168a6f2b97cff8cd6bf2affdde6559bb012ed07d4fe084
 size     22248 bytes
 avr-size text 7900   data 0   bss 309
 ```
@@ -53,3 +53,87 @@ Effect: the clone's decision margin is a few counts wider whenever a target is p
 1. Power the clone board with no target and let it settle past about 10 s. The auto-delay line should match the original's, and `echoIdx` should read 6.
 2. Power-cycle with a ferrous target held against the coil. `echoIdx` should read 2, matching the original. The scan runs only at boot, so the target must be present at power-on to see this.
 3. Sweep the accept/reject boundary against the original on weak targets. Expect the clone to accept marginally earlier on all of them — that is the frozen threshold described above, not a sampling difference.
+
+## Field report: four defects, what is fixed and what is not
+
+Verified against the original FULL image `x3_335_firmware_full.hex`
+`f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc` with
+`x3_335_eeprom_full.hex` `e3e10185e502ed1d2b0768d1a17a537f7c648de09bc5b35de2160e1b89a2df90`.
+
+### 1. UP / DOWN, balance, debug page — PARTLY FIXED
+
+Cause: missing dispatch, not the pin map. The original's scan at `0x127A` reads
+`PINC2` (DOWN) and `PINC4` (UP) via `sbic 0x06,2` / `sbic 0x06,4`, and `0x06` is
+PINC on the ATmega328P, so the clone's pin map was already correct. What was
+missing is the main-screen page ring the original drives from `0x0622`.
+
+Before, clone vs original after one UP press:
+
+```
+orig   \0=12955          _           16.5
+clone  S14 D20F200 P160   _           16.5      (UP decremented sensitivity)
+```
+
+After:
+
+```
+orig   \0=12955          _           16.5
+clone  \0=12955          _           16.5
+orig         Delay:               13 (+20)
+clone        Delay:               13 (+20)
+```
+
+UP now walks main -> window sum -> main and DOWN inserts the Delay page. The sum
+shown is the live window sum and agrees with the original (12955).
+
+Not fixed: the original's third page (` A183 B431 C472 `) and its `Balancing`
+screen. The three A/B/C source values were not traced, so they are left out
+rather than filled with invented numbers.
+
+### 2. Right-side discrimination readout — NOT FIXED
+
+Real. With a slow-decay ferrous target the original shows
+
+```
+ID:62     FE:-71
+```
+
+and the clone shows
+
+```
+ID:982
+```
+
+with no discrimination field at all. The clone's `showMainLine1` deliberately
+prints only `ID:<mag>`; the classifier was never reconstructed. Decoded for the
+next pass: the line is `ID:             ` (`0x047E`) with the ID at column 3,
+then a 7-character class label at column 6 (`    FE:` `0x048F`, `NON-FE:`
+`0x0497`, ` FERRO:` `0x049F`), then the signed value at column 13. `0x3ADA`
+computes `(sum - thr) / 3` clamped to 999 as the magnitude, but the source of
+the sign and the FERRO threshold were not traced.
+
+### 3. Iron reject — NOT FIXED
+
+Real, and the same root cause as 2: with no classifier there is no FERRO
+decision, so the clone behaves all-metal. The `ID:62 / FE:-71` case above is
+accepted by the clone and rejected by the original.
+
+### 4. LCD freeze on sensitivity keys — NOT REPRODUCED IN SIM
+
+Measured, clone vs original, holding LEFT on the main screen for 300 ms:
+
+```
+orig    first LCD change 56 ms, still updating at 261 ms, sens 15 -> 13
+clone   first LCD change 69 ms, settled at 96 ms,          sens 15 -> 14
+```
+
+The clone is not slower; it does not auto-repeat while a key is held, so after
+the first step the value stops changing. If the freeze is that "stops
+responding" feel, the fix is key repeat. If it is a genuine stall, it did not
+show up here and needs a scope trace on the real board.
+
+### Regression check after these changes
+
+192-point sweep unchanged: accept 80, class 0, audio 93, coil 0, carryover 14.
+Timing still matches (pulse 160 vs 159.95 us, period 4995.8 vs 4995.6 us).
+Menu 13/13 equal, EEPROM equal, coil check equal.
