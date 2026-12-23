@@ -285,3 +285,97 @@ of `0x3402`/`0x342c` was one of several and not the ID line.
 Nothing from the nine-item spec was implemented. Tracing r17 and the print path
 consumed the session, and the premise it rested on turned out to be false. No
 firmware change, no hex change.
+
+## Session 7: ID print site FOUND (0x31ac); source load unresolved - OPEN
+
+Charter note first: the charter said "ID number printed on line 1 (value at col
+13)". In `ID:62     FE:-68` the ID is at **col 3-4** and col 13 holds the FE
+value. I traced both; the ID site is below.
+
+### Harness gate (passed, after fixing the charter's address)
+
+`pcWatch` keys are WORD addresses. The charter's gate `0x23ab>>1` fires **zero**
+times. The observed pc at an LCD write is 0x23ab (word) = byte 0x4756, so the
+correct key for that hot site is `0x23ab` - which fires 238 times in 500 ms.
+Recorded: a zero-fire trace here is a wiring error, not evidence.
+
+### Print sites, from static enumeration of all 24 `call 0x4b68`
+
+Each site loads its value into r31:r30 immediately before the call, so the source
+is visible statically. Hooked all 24 and captured column (r24) + value:
+
+```
+tau 35  "ID:43     FE:-73"
+   0x31ac col=4 values=[43]        <- ID          (col 4)
+   0x342c col=8 values=[72,73]     <- FE value
+   0x39c4 col=4 values=[184]       <- magnitude (line 2)
+tau 60  "ID:62     FE:-68"
+   0x31ac col=4 values=[62]        <- ID
+   0x342c col=8 values=[68,69]     <- FE value
+   0x39c4 col=4 values=[324]       <- magnitude
+```
+
+So **the ID is printed by `0x31ac`**, and only that site prints the ID value. This
+is the site to work from - not `0x3402`/`0x342c` (which is the FE value) and not
+`0x0543`.
+
+### The source load, and why it does not reconcile - OPEN
+
+```
+3188: push 0x0643            ; dest buffer
+3190: push 0x03DE            ; format "%u "
+3198: movw r30,r28
+319a: subi r30,0x8D ; sbci r31,0xFE   ; Z = Y - 0x0173
+319e: ld   r30,Z                      ; <-- the ID byte
+31a0: eor  r31,r31
+31a6: call 0x51ec                     ; push value
+31aa: ldi  r24,4                      ; column 4
+31ac: call 0x4b68
+```
+
+Runtime at `0x31ac` gives r30 = 43 / 62 / 90 (the displayed IDs) - so the value
+does reach the call. But at `0x319e` the same pass shows Y=0x285, address
+Y-0x173 = **0x0112**, and the byte there is **60 in all three runs**, not 43/62/90.
+
+So either the effective Z differs from my reconstruction, or the byte is written
+between the load and the print, or the `call 0x51ec` at 0x31a6 supplies the
+printed value from the stack rather than r30. I did not resolve which, so I am
+not naming a source cell. **No provenance claim is made for the ID.**
+
+### Status
+
+Table edges established: col-4 digits <- `0x31ac` (DYNAMIC, log
+`trace/t2_all.js`) <- `ld r30,Z` at `0x319e` (STATIC). Missing: the
+`0x319e`-to-call edge, which fails reconciliation above. No firmware change, no
+hex change; oracle and sweep untouched.
+
+### OPEN item resolved: the ID is a byte at a VARYING address
+
+Hooking the instruction *after* the load (`0x31a0`) instead of the load itself
+settles it:
+
+```
+tau 35   r30 = 43   r31 = 3   -> Z was 0x032B, value 43  = displayed ID
+tau 60   r30 = 62   r31 = 3   -> Z was 0x033E, value 62  = displayed ID
+```
+
+So the `ld r30,Z` at `0x319e` does supply the printed ID, and my earlier
+"Y - 0x0173 = 0x0112, byte 60" reconstruction was wrong: the effective Z is not
+Y-0x173 in the path that actually prints. The address **varies with the target**
+(0x032B at tau 35, 0x033E at tau 60 - 19 bytes apart), which is why every fixed
+cell I tried (0x0543, 0x0112) failed and why a value-match search could never
+have found it.
+
+Provenance so far, tagged:
+
+```
+col-4 digits  <- 0x31ac (call 0x4b68, col 4)          DYNAMIC  trace/t2_all.js
+              <- ld r30,Z at 0x319e                    STATIC   .lst
+              <- Z = 0x032B / 0x033E (varies)          DYNAMIC  /tmp/id3.js
+              <- ?  index computation                  MISSING
+```
+
+The remaining link is the index that selects 0x032B vs 0x033E. The addresses
+differ by 19 for a tau difference of 25, so it is not a plain per-unit table
+stride; the index expression needs tracing from the code that writes those
+bytes. Not guessed, not implemented.
