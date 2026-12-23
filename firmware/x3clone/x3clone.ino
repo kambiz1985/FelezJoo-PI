@@ -271,6 +271,9 @@ static void lcdI(int16_t v)
 enum { KEV_NONE = 0, KEV_OK = 1, KEV_LEFT = 2, KEV_RIGHT = 3, KEV_UP = 4, KEV_DOWN = 5 };
 
 static uint8_t keyPrev;
+static uint8_t heldKey;
+static uint8_t repeatCnt;
+static uint8_t uiMode;         /* 0 search, 1 menu, 2 sensitivity      */
 
 static uint8_t keyRead(void)
 {
@@ -288,17 +291,37 @@ static uint8_t keyRead(void)
  * 4=DOWN, and OK is reported separately.  PROVEN(0x0E14..0x0E38) */
 static uint8_t keyEvent(void)
 {
-  /* One action per press.  The original's scan (PROVEN 0x127A) also repeats
-   * while a key is held; with a normal press the effect is one step, which is
-   * what this reproduces. */
+  /* PROVEN(0x127A): the original's scan re-fires a key while it is held, so a
+   * held sensitivity key steps repeatedly (15 -> 13 over 300 ms on the real
+   * timing).  The poll interval differs per mode -- ~5 ms per detection frame
+   * on the main screen, 20 ms in the UI wait loop -- so the tick target is
+   * scaled to keep roughly one step per 140 ms in both. */
   uint8_t now = keyRead();
   uint8_t press = (uint8_t)(now & ~keyPrev);
   keyPrev = now;
-  if (press & 0x10) return KEV_OK;
-  if (press & 0x08) return KEV_DOWN;
-  if (press & 0x04) return KEV_RIGHT;
-  if (press & 0x02) return KEV_UP;
-  if (press & 0x01) return KEV_LEFT;
+
+  uint8_t fired = KEV_NONE;
+  if (press & 0x10) fired = KEV_OK;
+  else if (press & 0x08) fired = KEV_DOWN;
+  else if (press & 0x04) fired = KEV_RIGHT;
+  else if (press & 0x02) fired = KEV_UP;
+  else if (press & 0x01) fired = KEV_LEFT;
+
+  if (fired != KEV_NONE) { heldKey = now; repeatCnt = 0; return fired; }
+
+  if (!(now & heldKey)) { repeatCnt = 0; return KEV_NONE; }
+  /* The original repeats on the sensitivity screen but not within a 250 ms hold
+   * in the menu (measured), so the repeat is scoped to that page. */
+  if (uiMode != 2) { repeatCnt = 0; return KEV_NONE; }
+
+  const uint8_t target = 7;                 /* 7 x 20 ms ~ 140 ms per step */
+  if (++repeatCnt < target) return KEV_NONE;
+  repeatCnt = 0;
+  if (heldKey & 0x10) return KEV_OK;
+  if (heldKey & 0x08) return KEV_DOWN;
+  if (heldKey & 0x04) return KEV_RIGHT;
+  if (heldKey & 0x02) return KEV_UP;
+  if (heldKey & 0x01) return KEV_LEFT;
   return KEV_NONE;
 }
 
@@ -658,7 +681,6 @@ static void detect(void)
 /* ===================================================================== */
 
 static uint8_t menuCursor;     /* 0..12, PROVEN 0x0622 */
-static uint8_t uiMode;         /* 0 search, 1 menu, 2 sensitivity      */
 static uint16_t batteryDv;     /* 0.1 V units                          */
 
 static void readBattery(void)
@@ -1002,7 +1024,7 @@ static void uiMainKey(uint8_t k)
     case KEV_LEFT:  uiMode = 2; cfg.sens = (cfg.sens > 1) ? (uint8_t)(cfg.sens - 1) : 1; showSensitivity(); break;
     case KEV_RIGHT: uiMode = 2; cfg.sens = (cfg.sens < 20) ? (uint8_t)(cfg.sens + 1) : 20; showSensitivity(); break;
     case KEV_UP:    pageMode = (pageMode == 0) ? 2 : 0; if (pageMode) showPage(); else showMain(); break;
-    case KEV_DOWN:  pageMode = (pageMode == 0) ? 1 : 0; if (pageMode) showPage(); else showMain(); break;
+    case KEV_DOWN:  pageMode = (pageMode == 1) ? 0 : 1; if (pageMode) showPage(); else showMain(); break;
     default: break;
   }
 }

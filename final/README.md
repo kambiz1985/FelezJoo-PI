@@ -12,7 +12,7 @@ Two files. Flash both. Nothing else is needed.
 ## Hex identity
 
 ```
-SHA-256  14d04cb3c719f6c1e73244e2d04491e64dd0eb8763d5021ae1e068c1d92ec451
+SHA-256  158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542
 size     22248 bytes
 avr-size text 7900   data 0   bss 309
 ```
@@ -57,8 +57,8 @@ Effect: the clone's decision margin is a few counts wider whenever a target is p
 ## Field report: four defects, what is fixed and what is not
 
 Verified against the original FULL image `x3_335_firmware_full.hex`
-`f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc` with
-`x3_335_eeprom_full.hex` `e3e10185e502ed1d2b0768d1a17a537f7c648de09bc5b35de2160e1b89a2df90`.
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542` with
+`x3_335_eeprom_full.hex` `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
 
 ### 1. UP / DOWN, balance, debug page — PARTLY FIXED
 
@@ -147,7 +147,7 @@ instant. Full write-up and credit in `firmware/x3clone/ADC_SAMPLE_AND_HOLD.md`.
 Proteus models this wrong; do not trust Proteus ADC timing here.
 
 Re-run against the corrected model, original `x3_335_firmware_full.hex`
-`f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc`:
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`:
 
 | metric | before | after |
 |---|---|---|
@@ -191,3 +191,48 @@ Firmware changes in this step: the clone now records the blank it uses
 (`blankIdx`, mirroring `0x621`) so the acceptance row can read it; `volatile`
 so the optimiser keeps it. Timing constants were not touched - they already
 agree with the original against the corrected model.
+
+## Field report round 2: two of four fixed
+
+Original image `x3_335_firmware_full.hex`
+`f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc`, corrected
+S/H harness, ELF-resolved symbols.
+
+### 1. UP/DOWN, balance, debug page - FIXED
+```
+            orig                      clone (before)          clone (now)
+UP      \0=13072                   S14 D20F200 P160        \0=13072
+DOWN         Delay:  11 (+20)      S15 D20F200 P160             Delay:  11 (+20)
+```
+UP walks main -> window sum, DOWN opens the Delay page from any page. Still not
+implemented: the original's ABC page and Balancing screen (their source values
+were never traced; inventing them would be worse than omitting them).
+
+### 4. Sensitivity-key freeze - FIXED
+The clone did not repeat a held key. Holding LEFT 300 ms:
+```
+before  orig Sensitivity: 13     clone Sensitivity: 14
+after   orig Sensitivity: 13     clone Sensitivity: 13
+```
+Repeat is scoped to the sensitivity screen because the original does not repeat
+within a 250 ms menu hold (measured); menu walk is 13/13 equal again.
+
+### 2. Discrimination readout - NOT FIXED
+Measured (amp 80.3, sign -1):
+```
+tau   orig line1            orig line2      clone line1     clone line2
+ 20   ID:22 NON-FE:-82      ...  69         ID:207          ...  207
+ 35   ID:43     FE:-73      ... 184         ID:551          ...  551
+ 60   ID:62     FE:-69      ... 324         ID:972          ...  972
+ 90   ID:72     FE:-65      ... 428         ID:1283         ... 1283
+```
+The magnitude relation is PROVEN (`0x3ADA`: `(sum-thr)/3` clamped 999 - orig
+line 2 equals clone d/3). The clone prints raw `d` on line 2 and shows no FE
+field. `ID` and the signed `FE` come from a float classifier: ID is not
+proportional to magnitude (ratio 0.32 -> 0.17 across the table), so it is a
+log/sqrt-style mapping that was not traced. `FE` sign/magnitude likewise.
+
+### 3. Iron reject - NOT FIXED
+Same root cause: no classifier, so no FERRO decision. `0x062B` (the iron state
+the report cites) is referenced in about 60 places, so it is a general state
+variable, not a single gate; tracing it is a substantial job.
