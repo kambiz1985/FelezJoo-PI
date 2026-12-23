@@ -601,3 +601,93 @@ passing at five targets, timeline order logged, table appended. Hex sha
 unchanged at `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
 
 Still open (NOT claimed): what fills A and B, and the FE/NON-FE/FERRO rule.
+
+## Session 11: A and B grounded - they are RMS of two channel accumulators
+
+### Writers named by address watch (trace/t15_ab_watch.js)
+
+```
+A = u16 @ 0x03EF  <- pc 0x3066
+B = u16 @ 0x03F1  <- pc 0x3046
+```
+
+Both fire at phase 5, immediately before the ID print.
+
+### What writes them (0x3002..0x3068)
+
+```
+301c: call 0x5170  (Y+32..35)  -> store at Y-0x16A
+303c: call 0x5170  (Y+28..31)  -> store at Y-0x168   == B
+305c: call 0x5170  (Y+24..27)  -> store at Y-0x166   == A
+```
+
+**`0x5170` is an integer square root**: `ldi r19,0x20` (32 iterations) with the
+classic shift-and-subtract loop (`add r26,r26 / adc ... / sub r0,r30 / brcc`).
+It takes a 32-bit value and returns a 16-bit root.
+
+So A and B are **sqrt of 32-bit accumulators**, i.e. RMS values:
+
+```
+A = isqrt(acc1)   acc1 = 32-bit sum at Y+24..27
+B = isqrt(acc2)   acc2 = 32-bit sum at Y+28..31
+C = isqrt(acc3)   acc3 = 32-bit sum at Y+32..35   (third channel, not used by ID)
+```
+
+The three accumulators are built in the 20-phase loop at `0x2f52..0x2ffc`
+(`cpi r26,0x14` = 20 phases), each phase adding via `0x50c4` from per-phase
+tables at `Y-0x0EE`, `Y-0x116`, `Y-0x13E`. That is the three-channel structure.
+
+### Reconciliation note
+
+A and B are **not** sums of the 13 addends at `0x0493` that I logged in session
+10 - those belong to the unrelated accumulator. Summing them gives 5917 at tau
+35 while A=113, B=257. The correct reconciliation is the one above: A and B are
+`isqrt` of separate 20-phase 32-bit accumulators. Recorded so nobody re-tries
+the 0x0493 subset-sum route.
+
+### Out-of-sample verification (trace/t17_oos2.js) - PASSES
+
+Held-out targets, not used to derive anything:
+
+```
+tau   A     B    pred   printed   match
+ 45  182   340    53      53       yes
+120  512   649    78      78       yes
+200  657   759    86      86       yes
+ 15  (no ID yet - below detection threshold)
+```
+
+### FE chain: writers named, semantics NOT claimed
+
+Address watch on `0x062B` (the FE value printed by `0x342c`) names three writers:
+
+```
+0x062B <- pc 0x2cd0, 0x33ca, 0x387e
+```
+
+Values seen are u16 in the thousands (3334, 3396), and `0x33ea` applies
+`0x062B := 99 - 0x062B` elsewhere, so the cell is transformed more than once per
+frame and the printed `-68` is not its raw value. Per charter I stop at naming
+the writers and do **not** claim FE semantics.
+
+### Static audit / firmware risk list (no new claims)
+
+1. `A`, `B` are `isqrt` of 32-bit sums, so each is 0..65535. A firmware
+   reimplementation must use the same 32-bit accumulation and the same integer
+   `isqrt`, or the ratio drifts by a count at the boundaries.
+2. `ID = trunc(100*A/B)` is a **truncation**, not a rounding. Near an exact
+   boundary (e.g. ratio 0.42999) a reimplementation using rounding will print a
+   different number than the original. Use trunc.
+3. `min(ID, 99)` binds whenever `A >= B` (ratio >= 1). At tau 300 A=744, B=822
+   so it does not bind, but at very long decays it will: everything above 99
+   collapses to 99 and the display cannot distinguish those targets.
+4. Division by `B`: if B = 0 (no signal at all) the original's behaviour is
+   determined by the float divide - a reimplementation must match it rather than
+   special-case it, or it will diverge on the no-target screen.
+
+### Status
+
+Definition of done **met** for A/B: writers named, reconciliation exact (via
+`isqrt`, not subset-sum), out-of-sample passing at three held-out targets, FE
+writer named without semantic claims. Hex sha unchanged at
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
