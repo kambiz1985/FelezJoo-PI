@@ -379,3 +379,82 @@ The remaining link is the index that selects 0x032B vs 0x033E. The addresses
 differ by 19 for a tau difference of 25, so it is not a plain per-unit table
 stride; the index expression needs tracing from the code that writes those
 bytes. Not guessed, not implemented.
+
+## Session 8: the ID chain is closed to the display; last edge OPEN
+
+### Errata (as required by the charter)
+
+1. **"col 13" was wrong.** In `ID:62     FE:-68` the ID digits are at **row 1,
+   col 3-4**. Col 13 holds the FE value, which is printed by a different call
+   (`0x342c`, format `%c%u` at `0x04A7`, value from `0x062B`).
+2. **The harness gate key is WORD `0x23ab`, not `0x23ab>>1`.** `0x23ab>>1` fires
+   0 times; `0x23ab` fires 238 times in 500 ms. `cpu.pc` is word-addressed, and
+   the observed pc at an LCD data write is `0x23ab` (word) = byte `0x4756`.
+3. **Retraction of my own session-7 claim that "Z varies" (0x032B/0x033E).** I
+   read `r31:r30` *after* the `ld`, so the low byte was already the loaded value.
+   Read before the load, **Z = 0x03F8 in every run**. The address does not vary.
+   Session 6's observation that `0x0543` tracked the ID was also closer to the
+   truth than my retraction of it.
+
+### The chain (each edge tagged)
+
+```
+0x0543                       (u16, accumulated per phase)
+  |  clamp to 99
+  v
+0x3120: lds r26,0x0543 ; lds r27,0x0544
+0x3128: cpi r26,0x64 ; cpc r27,0    ; >= 100 ?
+0x3130: ldi r30,0x63                ;   yes -> 99
+0x3134: lds r30,0x0543              ;   no  -> low byte
+0x313e: st X,r30                    ; frame slot == 0x03F8      STATIC
+  |
+  v
+0x03F8                       (byte)                            DYNAMIC (t4_writer)
+  |  0x3198: movw r30,r28 ; 0x319a: subi/sbci -> Z = 0x03F8
+  |  0x319e: ld r30,Z
+  v
+r30 -> 0x31a6 call 0x51ec (push) -> 0x31aa ldi r24,4 -> 0x31ac call 0x4b68
+  |  format "%u " at 0x03DE, column 4                            DYNAMIC (t2_all)
+  v
+row 1, col 3-4 digits
+```
+
+Verified end-to-end at three targets, at every ID print event:
+
+```
+tau 35   printed 43   0x0543 = 43   0x03F8 = 43
+tau 60   printed 62   0x0543 = 62   0x03F8 = 62
+tau 300  printed 90   0x0543 = 90   0x03F8 = 90
+```
+
+Covariance holds: the printed digits, `0x0543` and `0x03F8` agree at every event,
+and all three change together when the target changes.
+
+### OPEN: what fills 0x0543 (the last edge)
+
+`0x0543` is accumulated in a 13-phase loop, and it is written 125 times inside a
+single 600 ms window, so it is a live running sum rather than a settled value:
+
+```
+2db8: 0x061F = 0                        ; phase
+2dc6: pointer = 0x046F + 2*phase ; call 0x51dc ; 0x0541 += value
+2df0: pointer = 2*phase - 0x0493 ; call 0x51dc ; 0x0543 += value
+2e16: pointer = 2*phase - 0x04B7 ; call 0x51dc ; 0x0545 += value
+```
+
+Captured at runtime (tau 60): the pointer passed to the `0x0543` accumulator is
+**120, 190, 278, 384, 507, 648, 806** for phases 0..6 - deltas 70, 88, 106, 123,
+141, 158, i.e. growing, not a 2-byte stride - and the addends are 355, 372, 389,
+407, 424, 441, 458 (step 17). My static reading of the pointer arithmetic
+(`2*phase - 0x0493`) is therefore wrong: it yields a negative address.
+
+So the addend source is **not resolved**, and the printed value being 62 while the
+accumulator later reaches 351+ means the print samples the sum mid-accumulation.
+No claim is made about the formula that produces the ID, and nothing is
+implemented.
+
+### Status
+
+Definition of done **not met**: one edge (0x0543's addend) lacks evidence. No
+firmware change, no hex change; hex sha still
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
