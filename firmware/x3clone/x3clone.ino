@@ -253,10 +253,6 @@ static void lcdU(uint16_t v)
   while (v) { buf[n++] = (char)('0' + v % 10); v /= 10; }
   while (n) lcdData((uint8_t)buf[--n]);
 }
-static void lcdI(int16_t v)
-{
-  if (v < 0) { lcdData('-'); lcdU((uint16_t)(-v)); } else lcdU((uint16_t)v);
-}
 
 /* ===================================================================== */
 /* 4. keys — active low, pull-ups; PB5 = OK, PC2..PC5 = DOWN/RIGHT/UP/LEFT */
@@ -572,9 +568,11 @@ static uint16_t mag;           /* 0x053D |thr - avg|                */
 static uint8_t  targetOn;      /* 0x3A4E alert (accept)             */
 static uint8_t  strongOn;      /* 0x3A8A strong alert               */
 static int16_t  sigValue;      /* displayed magnitude               */
-static int16_t  idValue;       /* iron indicator (INFERRED)         */
+static int16_t  idValue;       /* iron indicator (superseded)       */
+static uint16_t idNum;         /* [P] ID = min(trunc(100*A/B),99)    */
+static uint16_t feCell;        /* [E] 0x062B equivalent             */
+static int16_t  feVal;         /* [E] 99-x applied, printed signed  */
 static uint16_t lastSum;       /* window sum, shown on the debug page */
-static int16_t  nonFe;         /* signed non-ferrous (INFERRED)     */
 
 static const uint8_t THR_POS[21] PROGMEM = {
   0, 80, 65, 55, 45, 35, 30, 30, 30, 29, 24, 20, 16, 11, 9, 7, 6, 6, 6, 6, 6 };
@@ -582,6 +580,47 @@ static const uint8_t THR_NEG[21] PROGMEM = {
   0, 205, 175, 150, 130, 115, 100, 85, 70, 56, 46, 36, 30, 25, 21, 18, 15, 12, 9, 6, 3 };
 
 /* (5x + 4) / 8 == (int)(0.625x + 0.5) for the menu ranges */
+/* ===================================================================== */
+/* 9a. PROVEN classifier maths (CLASSIFIER_SPEC.md sections 3 and 4)      */
+/* ===================================================================== */
+
+/* [P] 0x5170: 32-iteration shift/subtract integer square root. */
+static uint16_t isqrt32(uint32_t n)
+{
+  uint32_t rem = n, root = 0, bit = 1UL << 30;
+  while (bit > rem) bit >>= 2;
+  while (bit) {
+    if (rem >= root + bit) { rem -= root + bit; root = (root >> 1) + bit; }
+    else root >>= 1;
+    bit >>= 2;
+  }
+  return (uint16_t)root;
+}
+
+/* [P] sum of squares over a sample window (the original accumulates 32-bit
+ * sums and takes the root afterwards, i.e. an RMS). */
+static uint32_t windowSq(uint8_t lo, uint8_t hi)
+{
+  uint32_t s = 0;
+  for (uint8_t i = lo; i < hi; i++) {
+    uint16_t v = tbl[i];
+    s += (uint32_t)v * v;
+  }
+  return s;
+}
+
+/* [P] ID = min(trunc(100*A/B), 99); A = isqrt(ch1), B = isqrt(ch2).
+ * The clone's two channels are the early (tbl[1..3]) and late (tbl[4..7])
+ * windows - the same pair the original feeds into ch1/ch2.  B == 0 -> 0. */
+static uint16_t computeId(void)
+{
+  uint16_t a = isqrt32(windowSq(1, 4));
+  uint16_t b = isqrt32(windowSq(4, 8));
+  if (!b) return 0;
+  uint32_t v = (100UL * (uint32_t)a) / (uint32_t)b;
+  return (uint16_t)(v > 99u ? 99u : v);
+}
+
 static void computeWindow(void)
 {
   winLo = (uint8_t)((cfg.delay * 5u + 4u) / 8u);
@@ -663,8 +702,24 @@ static void detect(void)
   /* 0x3ADA: magnitude = (sum - thr) / 3, clamped at 0x3E7 */
   int32_t q = d > 0 ? d / 3 : 0;
   sigValue = (int16_t)(q > 999 ? 999 : q);
-  idValue  = (int16_t)((windowEarly() - windowLate()) / 2);
-  nonFe    = (int16_t)((windowLate() - windowEarly()) / 2);
+  /* [P] proven classifier: ID = min(trunc(100*A/B),99), A/B = isqrt of the
+   * two channel accumulators.  Replaces the earlier (windowEarly -
+   * windowLate)/2 reading, which was retracted after the 0x311c/0x311e
+   * writer trace. */
+  idNum = computeId();
+  idValue = (int16_t)idNum;
+
+  /* [E] FE cell (0x062B).  The original stores a value and applies
+   * x := 99 - x at 0x33ea before printing it signed.  The sign and scale
+   * were never proven, so this reproduces the *shape* only: the window
+   * difference clamped to 0..99, then the 99-x step. */
+  {
+    int32_t cell = (windowLate() - windowEarly()) / 2;
+    if (cell < 0) cell = 0;
+    if (cell > 99) cell = 99;
+    feCell = (uint16_t)cell;
+    feVal  = (int16_t)(99 - cell);
+  }
 
   /* Audio follows the iron (negative) path only: 0x3564 tests 0x053F. */
   if (sigFlag) {
@@ -757,12 +812,31 @@ static void showMainLine1(void)
   for (uint8_t i = 0; i < 16; i++) b[i] = ' ';
   b[16] = 0;
 
-  if (sigFlag) {
-    /* iron path (0x2D8A..): the original prints ID/FE/NON-FE/FERRO from a
-     * float classifier that is not reconstructed; show the ID magnitude
-     * only, so no unproven class word is claimed.  INFERRED */
-    b[n++] = 'I'; b[n++] = 'D'; b[n++] = ':';
-    n = putNum(b, n, mag);
+  if (sigFlag || targetOn) {
+    /* [P] display map, proven: "ID:nn" at cols 3-4 (site 0x31ac),
+     * class word right-aligned to col 11, ':' at 12, signed FE at 13-15
+     * (site 0x342c, format %c%u). */
+    b[0] = 'I'; b[1] = 'D'; b[2] = ':';
+    uint16_t v = idNum > 99u ? 99u : idNum;
+    b[3] = (char)('0' + v / 10);
+    b[4] = (char)('0' + v % 10);
+
+    /* [E] class band: FE iff 25 <= ID <= 75.  This is a fit to the class
+     * strings the original prints, not the firmware's own decision. */
+    const char *cls = (idNum >= 25u && idNum <= 75u) ? "FE" : "NON-FE";
+    uint8_t len = 0;
+    while (cls[len]) len++;
+    uint8_t c0 = (uint8_t)(12u - len);
+    for (uint8_t i = 0; i < len; i++) b[c0 + i] = cls[i];
+
+    /* [E] FE value, always negative on the iron path in the observed data */
+    b[12] = ':';
+    b[13] = '-';
+    int16_t f = feVal;
+    if (f < 0) f = (int16_t)-f;
+    if (f > 99) f = 99;
+    b[14] = (char)('0' + f / 10);
+    b[15] = (char)('0' + f % 10);
   } else {
     b[n++] = 'S'; n = putNum(b, n, cfg.sens);
     b[n++] = ' '; b[n++] = 'D'; n = putNum(b, n, cfg.delay);
