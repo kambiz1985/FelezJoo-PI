@@ -99,13 +99,17 @@ function measure(sim, fromMs, toMs) {
 function decision(sim) {
   const g = sim.lcdText();
   const l1 = (g[0] || '').trim(), l2 = g[1] || '';
+  const both = l1 + '\u0000' + l2;
   const coil = l1.includes('Coil Error');
+  /* The original prints ID / FE / NON-FE / FERRO on line 1 (see
+   * CLASSIFIER_FINDINGS.md); older versions of this parser scanned line 2 only,
+   * so "class diffs 0" was comparing NONE against NONE.  Scan both lines. */
   let cls = 'NONE';
-  if (l2.includes('NON-FE')) cls = 'NON-FE';
-  else if (l2.includes('FERRO')) cls = 'FERRO';
-  else if (/\bFE\b|FE:/.test(l2)) cls = 'FE';
+  if (/NON-FE/.test(both)) cls = 'NON-FE';
+  else if (/FERRO/.test(both)) cls = 'FERRO';
+  else if (/(^|\s)FE:/.test(both)) cls = 'FE';
   const alert = l2.trimStart().startsWith('!') || cls !== 'NONE';
-  const nums = (l2.match(/-?\d+/g) || []).map(Number);
+  const nums = (both.match(/-?\d+/g) || []).map(Number);
   return { cls, alert, coil, l1, l2, nums };
 }
 

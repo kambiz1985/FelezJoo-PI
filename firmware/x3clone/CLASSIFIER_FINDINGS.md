@@ -80,3 +80,88 @@ but the original prints the ID/FE line on **line 1**. So the sweep's
 "class diffs 0" never actually compared a class - it compared two NONE values.
 That number should not be trusted, and the check needs fixing before it is used
 as evidence again.
+
+## Update: parser fixed, oracle rebuilt, structure found (still not derived)
+
+### The old "class diffs 0" is retracted, with numbers
+
+`equiv.js` `decision()` now scans both LCD lines. Re-running the 192-point
+sweep against the original `f22364bc...accffc`:
+
+| metric | reported before | TRUE value |
+|---|---|---|
+| class diffs | 0 | **154 / 192** |
+| accept diffs | 64 | **22** |
+| carryover diffs | 2 | **151** |
+| audio diffs | 89 | 89 |
+| coil diffs | 0 | 0 |
+
+The class number was vacuous; the clone genuinely misclassifies most of the
+grid. Accept and carryover also moved because `alert` depends on the class.
+
+### The oracle, rebuilt correctly
+
+`classifier_oracle.json` is now 36 rows: sign {-1,+1} x amp {26.4,46.1,80.3} x
+tau {20,35,60,90,150,300}, sampled at a pinned frame (900 ms) with a second
+sample 50 ms later to expose the +/-1 jitter band.
+
+### What the structure actually is
+
+**ID is a function of decay shape alone, saturating near 100.** Identical across
+amplitude at each tau:
+
+| tau | amp 26.4 | amp 46.1 | amp 80.3 |
+|---|---|---|---|
+| 20 | - | 22 | 22 |
+| 35 | 43 | 43 | 43 |
+| 60 | 61 | 61 | 62 |
+| 90 | 71 | 72 | 73 |
+| 150 | 81 | 82 | 82 |
+| 300 | 90 | 90 | 90 |
+
+Extending tau to 1500 drives ID to 97, so ID is bounded by ~100 - which matches
+the "1..100" range in the field report. It is a shape index, not a strength.
+
+**FE / NON-FE is a band in tau, not a monotone split.** At amp 80.3:
+
+```
+tau  20 -> NON-FE   tau  35 -> FE   tau  60 -> FE   tau  90 -> FE
+tau 150 -> NON-FE   tau 300 -> NON-FE
+```
+
+Both a very fast decay and a very slow decay read NON-FE; only the middle reads
+FE. That is phase-angle style discrimination, and it means any implementation
+must reproduce the *band*, not a threshold.
+
+**FERRO is still unreachable.** No row in 36 (or in the earlier 120, or at tau
+up to 1500) produced FERRO.
+
+**Non-ferrous targets produce no ID at all.** Every sign +1 row has `id: null`
+and class NONE. So the clone's "all-metal" behaviour has no oracle to match on
+this axis: the original simply does not report a non-ferrous target under this
+stimulus model.
+
+### Why no closed form was shipped
+
+Fitting ID against tau, best achievable:
+
+| form | max error | mean error |
+|---|---|---|
+| A - B*exp(-t/T) | 4.15 | 2.51 |
+| 100*(1-exp(-(t/T)^p)) | 5.26 | 3.60 |
+| 100*t/(t+K) | 6.63 | 3.70 |
+| a*ln(t)+b | 36.87 | 21.81 |
+
+Nothing reproduces the oracle within the one-count band, so ID is not a function
+of tau alone - it is computed from the actual window samples, and the exact
+expression lives in the float routine that has still not been located. Shipping
+the best fit would fail the stated bar, so it was not shipped.
+
+### Named blocker
+
+The magnitude is PROVEN (`0x3ADA`, `(sum-thr)/3` clamped 999). ID, the signed FE
+value and the FE/NON-FE/FERRO band are computed elsewhere and were not found in
+this session. The next attempt should locate the routine that writes the ID
+digits - the display path is known (`0x3B1C` prints `0x0547`; the ID/FE line is
+built from `0x047E` + label at col 6 + value at col 13), so instrumenting that
+print site to dump its input registers is the shortest route to the formula.
