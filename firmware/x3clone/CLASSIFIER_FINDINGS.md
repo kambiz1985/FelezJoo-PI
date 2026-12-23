@@ -511,3 +511,93 @@ nothing about the chain above `0x0543`, which is still unknown.
 Definition of done **not met**: the addend source is identified, but the ID's own
 writer is not. No firmware change, no hex change; hex sha still
 `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
+
+## Session 10: ID FORMULA FOUND AND VERIFIED - `ID = trunc(100 * A / B)`
+
+Address watch (full-pc trap, never pc enumeration) on `0x0543` and `0x03F8` over
+600 ms at tau 60 gave the frame timeline directly:
+
+```
+w543 pc=0x2e0e/0x2e12  ... 0 -> 5236     (13-phase accumulator, 0x0493+2p)
+w543 pc=0x311c  5236 -> 5182             <-- low byte of the ID
+w543 pc=0x311e  5182 -> 62               <-- high byte  => 0x0543 = 62
+PRINT pc=0x31ac  printed=62
+w543 pc=0x33ae  62 -> 68
+w543 pc=0x2880  68 -> 95
+w543 pc=0x2884  95 -> 351                (511 - r9:r8, unrelated to the ID)
+w543 pc=0x2da8/0x2dac  351 -> 256 -> 0   (reset)
+w543 pc=0x2e0e  0 -> 99 ...              (next frame's accumulator)
+```
+
+**The ID writer is `0x311c`/`0x311e`.** The 13-phase accumulator and the
+`511 - r9:r8` write are *both* unrelated: they reuse the same cell later in the
+frame. That is why every earlier attempt to attribute `0x0543` to them failed.
+
+### The computation at 0x30c8..0x311e
+
+```
+30c8: Z = ...        ; 30ce/30d0: ld A  (u16)          A = u16 @ 0x03EF
+30d8: call 0x4e42    ; int -> float        (A as float)
+30e0: Z = ...        ; 30e6/30e8: ld B  (u16)          B = u16 @ 0x03F1
+30f0: call 0x4e42    ; int -> float        (B as float)
+30f4: call 0x4ff2    ; float divide        A / B
+3108: r23:r22:r31:r30 = 0x42C80000         100.0f
+3110: call 0x4f56    ; float multiply      (A/B) * 100.0f
+3118: call 0x4dd0    ; float -> int        trunc
+311c: st X+,r30 ; 311e: st X,r31           0x0543 = result
+```
+
+So **`ID = trunc(100 * A / B)`**, and the display shows `min(ID, 99)`.
+
+### Verified at five targets (trace/t14_ab.js)
+
+```
+tau   ID   A(@0x3EF)  B(@0x3F1)   100*A/B   match
+ 20   22      22         96          22     yes
+ 35   43     113        257          43     yes
+ 60   62     274        440          62     yes
+ 90   72     416        570          72     yes
+300   90     743        821          90     yes
+```
+
+Exact at every point - no tolerance needed.
+
+### Float verdict: the chain CONTAINS float
+
+`0x4e42` (int->float), `0x4ff2` (divide), `0x4f56` (multiply by `100.0f`),
+`0x4dd0` (float->int). The constant `0x42C80000` at `0x310c`/`0x310e` is
+`100.0f`. **My earlier "no float exists" conclusion was wrong**, and so was the
+session-9 "local" verdict, which simply did not look at `0x30c8..0x311e`.
+
+### Why the earlier empirical facts now make sense
+
+- **ID is independent of amplitude**: A and B both scale with amplitude, so
+  `A/B` cancels it. That is exactly the observation from the oracle (ID
+  identical across amp 26.4/46.1/80.3 at fixed tau).
+- **ID saturates near 100**: the ratio approaches 1, and the display clamps at 99.
+- **ID rises with tau**: B grows faster than A as the decay lengthens.
+
+### Provenance table (complete)
+
+```
+u16 @ 0x03EF (A)  --\
+                      >-- 0x30d8/0x30f0 int->float -> 0x4ff2 divide
+u16 @ 0x03F1 (B)  --/        -> 0x4f56 *100.0f (0x42C80000) -> 0x4dd0 fix
+                             -> 0x311c/0x311e store 0x0543      DYNAMIC
+  -> 0x3120 clamp min(.,99) -> 0x313e store 0x03F8              STATIC
+  -> 0x3198..0x319e ld Z=0x03F8 -> r30                          DYNAMIC
+  -> 0x31ac call 0x4b68, col 4, "%u " @0x03DE -> row1 col3-4    DYNAMIC
+```
+
+Each edge has both a static reading and a runtime observation except the
+`0x30ce`/`0x30e6` pointer construction, which was observed dynamically (the
+addresses 0x3EF/0x3F1 were read from Z at runtime, not computed by hand - two
+earlier hand-computations of these offsets were wrong).
+
+### Status
+
+Definition of done (branch A) **met** for the ID: writer named, covariance
+passing at five targets, timeline order logged, table appended. Hex sha
+unchanged at `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
+
+Still open (NOT claimed): what fills A and B, and the FE/NON-FE/FERRO rule.
