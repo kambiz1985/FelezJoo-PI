@@ -389,7 +389,7 @@ class FelezSim {
       if (d[IOMAP.PORTB] & (1 << LCD.D7)) nib |= 8;
       const rs = d[IOMAP.PORTD] & (1 << LCD.RS) ? 1 : 0;
       if (L.hiNib) { L.hi = nib; L.hiNib = false; }
-      else { L.hiNib = true; this.lcdByte((L.hi << 4) | nib, rs); }
+      else { L.hiNib = true; const ch = (L.hi << 4) | nib; if (this.onLcdChar) this.onLcdChar(ch, L.row, L.col); this.lcdByte(ch, rs); }
       // NOTE: never early-return here — L.lastE must always be updated below.
     }
     L.lastE = e;
@@ -487,6 +487,7 @@ class FelezSim {
         throw new SimError(`firmware restarted mid-run (pc=0 at instr ${this.instrCount}, cycle ${cpu.cycles}` +
           ` — unused interrupt vector hit or flash truncation)`);
       }
+      if (this.pcWatch) { const w = this.pcWatch.get(cpu.pc); if (w) w(cpu, this); }
       avrInstruction(cpu);
       cpu.tick();
       this.instrCount++;

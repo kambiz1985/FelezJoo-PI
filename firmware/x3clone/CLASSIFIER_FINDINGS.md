@@ -165,3 +165,73 @@ this session. The next attempt should locate the routine that writes the ID
 digits - the display path is known (`0x3B1C` prints `0x0547`; the ID/FE line is
 built from `0x047E` + label at col 6 + value at col 13), so instrumenting that
 print site to dump its input registers is the shortest route to the formula.
+
+## Inside-out trace: the ID chain is PROVEN, the FE band is not
+
+Instrumented the original under avr8js (`pcWatch` + `onLcdChar` hooks added to
+`felezsim.js`) and read the disassembly. The ID is **not a float calculation** -
+it is an integer accumulator. Proven chain:
+
+### 1. What the screen shows is 0x0543
+
+Hook: at every digit written to line 1, dump all of SRAM and look for a cell
+equal to the displayed number. Across tau 35 / 60 / 300 the only stable match is
+**`0x0543`** (u16):
+
+```
+tau 35   line1 "ID:43     FE:-73"   -> 0x0543 == 43
+tau 60   line1 "ID:62     FE:-68"   -> 0x0543 == 62
+tau 300  line1 "ID:90 NON-FE:-61"   -> 0x0543 == 90
+```
+
+### 2. ID = 511 - r9:r8   (PROVEN, 0x2878-0x2884)
+
+```
+2878: ldi r30,0xFF ; ldi r31,0x01     ; 0x01FF = 511
+287c: sub r30,r8   ; sbc r31,r9       ; 511 - r9:r8
+2880: sts 0x0543,r30
+2884: sts 0x0544,r31
+```
+
+### 3. r9:r8 is an accumulator, clamped to [100,500]   (PROVEN, 0x14aa-0x14cc)
+
+```
+149a: cpi  r30,0x01                   ; mode 1 only
+14a0: muls r17,r26   (r26 = 5)        ; r17 * 5, sign extended
+14aa: add  r8,r30  ; adc r9,r31       ; r9:r8 += 5 * r17
+14ae: cmp  r9:r8, 100  -> below: r30:r31 = 500
+14be: cmp  500, r9:r8  -> above: r30:r31 = 100
+14cc: movw r8,r30                     ; r9:r8 = clamp(r9:r8, 100, 500)
+```
+
+So ID ranges over 511-500 = 11 to 511-100 = 411, and the values actually
+observed (22..97) sit inside that.
+
+### 4. The only other writer of r8:r9 is 0x08ea
+
+`0x08ea: movw r8,r30` sets it from the calibration call at `0x08da` (`call
+0x50f0`): if the call returns 7660 (`0x1DEC`) the value is kept, otherwise
+r9:r8 = 11. That is the boot-time seed; the per-frame accumulator above then
+moves it.
+
+## What is still missing
+
+The accumulator steps by `5 * r17` per frame, so the settled ID is a function of
+**r17**. `r17` is described in the clone as the iron/negative threshold
+(`thrNeg`), but if it were a constant per sensitivity setting the ID could not
+vary with target shape, and it clearly does (22 -> 90 across tau). So r17 is
+itself signal-derived and I have not traced where it is computed.
+
+That is the single remaining link. With it, ID is a two-line integer
+computation - no float anywhere.
+
+The FE/NON-FE/FERRO rule is a separate, still-untraced decision. Measured shape
+of it (steady state, amp 80.3): tau 20 NON-FE, 35/60/90 **FE**, 150/300 NON-FE.
+FERRO was never reached on any grid tried.
+
+## Not shipped
+
+No firmware change. The ID chain is proven but cannot be implemented faithfully
+until r17's derivation is known, and the FE/FERRO rule is not derived at all.
+Shipping the ID with a guessed r17 would reproduce the display only by
+construction and would be a fit, not a derivation.
