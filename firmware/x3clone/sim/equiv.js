@@ -43,8 +43,10 @@ function cloneAddr(name) {
       const m = line.match(/^([0-9a-f]+)\s+[bB]\s+_ZL\d+(\w+)$/);
       if (m && m[2] === name) return parseInt(m[1], 16) & 0x7fff;
     }
-  } catch (_) { /* fall through */ }
-  return { echoIdx: 0x147, coilError: 0x146 }[name];
+  } catch (e) {
+    throw new Error(`avr-nm failed, refusing to guess the address of ${name}: ${e.message}`);
+  }
+  throw new Error(`symbol ${name} not found in ${CLONE_ELF}`);
 }
 
 function make(kind) {
@@ -123,7 +125,7 @@ for (const kind of ['orig', 'clone']) {
   out.timing[kind] = measure(sim, 12500, 15500);
   out.coil[kind] = {
     echo: kind === 'orig' ? sim.cpu.data[0x620] : sim.cpu.data[cloneAddr('echoIdx')],
-    blank: kind === 'orig' ? sim.cpu.data[0x621] : null,
+    blank: kind === 'orig' ? sim.cpu.data[0x621] : sim.cpu.data[cloneAddr('blankIdx')],
     coilError: kind === 'orig' ? (decision(sim).coil ? 1 : 0) : sim.cpu.data[cloneAddr('coilError')],
   };
   const ee = [];

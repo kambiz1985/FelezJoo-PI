@@ -396,6 +396,7 @@ static uint16_t tbl[PHASES * 7 + 2];   /* [phase + 14*k], 1-based phases */
 static uint16_t periodUs;              /* 1e6 / freq            */
 static uint16_t gapUs;                 /* inter-pulse gap       */
 static uint8_t  echoIdx;               /* coil-check result     */
+static volatile uint8_t blankIdx; /* PROVEN(0x621): blank; volatile so the value is kept for inspection */
 static uint8_t  coilError;
 static uint8_t  frameCount;            /* repeats per frame     */
 
@@ -440,6 +441,7 @@ static void acquirePass2(void)
 
   for (uint8_t phase = 0; phase < PHASES; phase++) {
     uint8_t  blank = (uint8_t)(phase + echoIdx);
+    blankIdx = blank;                          /* 0x621 records the same value */
 
     ADCSRA = 0x00;                                   /* 0x2864 */
     PORTD ^= (1 << PD6);                             /* 0x2866 */

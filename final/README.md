@@ -12,7 +12,7 @@ Two files. Flash both. Nothing else is needed.
 ## Hex identity
 
 ```
-SHA-256  102dcee193a3dbe6a1168a6f2b97cff8cd6bf2affdde6559bb012ed07d4fe084
+SHA-256  14d04cb3c719f6c1e73244e2d04491e64dd0eb8763d5021ae1e068c1d92ec451
 size     22248 bytes
 avr-size text 7900   data 0   bss 309
 ```
@@ -163,18 +163,31 @@ Both firmwares still agree with each other on every timing row, so the
 equivalence-by-matching claims stand. The absolute interpretation moved: the
 samples describe the flyback 2.4 us later than previously stated.
 
-**One claim is retracted.** The start-up auto-delay / coil check no longer
-agrees once the sample instant is correct:
+**The retraction is itself withdrawn.** The `orig echo 5 / blank 9 / coilError 0
+vs clone echo 16 / blank 12 / coilError 51` row was not a firmware difference:
+`equiv.js` resolved the clone's globals through `avr-nm` and, when `avr-nm` was
+missing, silently fell back to a hardcoded map that had gone stale. It was
+reading `echoIdx` at `0x147`, which is `sumPrev`, and `coilError` at `0x146`,
+which is padding. The gcc-avr/binutils-avr toolchain has since been restored and
+the fallback removed - a missing symbol is now a hard error instead of a wrong
+answer.
+
+With the real addresses (`coilError 0x151`, `echoIdx 0x152`) under the corrected
+S/H model:
 
 ```
-orig    echo 5   blank 9    coilError 0
-clone   echo 16  blank 12   coilError 51
+orig    echo 5   blank 9   coilError 0
+clone   echo 5   blank 6   coilError 0
 ```
 
-With the wrong sample instant both reported echo 6 / blank 10. That agreement
-was an artifact. The clone's calibration path genuinely diverges and is not
-fixed in this build. Treat every earlier "coil check equal" statement as
-withdrawn.
+`echo` and `coilError` agree. `blank` shares the original's formula - PROVEN at
+`0x2872`: `0x0621 = 0x061F + 0x0620`, i.e. blank = phase + echoIdx, which is
+what the clone computes - so the 9 vs 6 gap is which of the 14 phases each
+firmware happens to be in at the 15.5 s sampling instant, not different
+arithmetic. That phase alignment is a residual and is not tuned to make a
+mid-cycle sample agree.
 
-Firmware was not changed by this correction (the timing constants already agree
-with the original against the corrected model), so the hex is unchanged.
+Firmware changes in this step: the clone now records the blank it uses
+(`blankIdx`, mirroring `0x621`) so the acceptance row can read it; `volatile`
+so the optimiser keeps it. Timing constants were not touched - they already
+agree with the original against the corrected model.
