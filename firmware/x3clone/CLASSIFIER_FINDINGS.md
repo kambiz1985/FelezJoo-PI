@@ -458,3 +458,56 @@ implemented.
 Definition of done **not met**: one edge (0x0543's addend) lacks evidence. No
 firmware change, no hex change; hex sha still
 `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
+
+## Session 9: accumulator resolved, but it is NOT the ID source - OPEN
+
+### Established (all DYNAMIC, trace/t8_acc.js, t9_writes.js, t10_all8.js)
+
+1. **The 13-phase read is `X = 0x0493 + 2*phase`.** `0x51dc` is
+   `ld r30,X+ / ld r31,X / sbiw r26,1`, i.e. it reads a **u16 from X (r27:r26)**
+   and restores X. My session-8 "pointer 120,190,278..." was `Z`, the wrong
+   register pair. The `subi 0x6D / sbci 0xFB` at `0x2dfa` subtracts `0xFB6D`,
+   which *adds* `0x0493` mod 65536 - so X = `0x0493 + 2*phase`, confirmed at
+   runtime: 0x493, 0x495, 0x497, 0x499, 0x49B ...
+2. **Addend == mem[X] in 60/60 calls at tau 35, 60 and 300.**
+3. **The reset is `0x2da8` (0x0543 = 0)** followed by 12 accumulate writes at
+   `0x2e0e`, building 0x0543 to 5236 (tau 60). Writes reconcile.
+4. **`0x0543` is time-shared.** It holds the ID at print time and is then reused
+   as this phase accumulator later in the same frame. That is why a mid-cycle
+   sample and the printed value disagreed, and why the "125 writes" looked
+   irreconcilable.
+
+### The contradiction that stops me
+
+At the ID print (`0x31ac`) the chain is `0x0543 -> clamp 99 -> 0x03F8 -> r30 ->
+print`, and printed == 0x0543 == 0x03F8 (43/62/90). But **none of the eight
+`sts 0x0543` writers produces that value**:
+
+```
+@0x2880  0x0543 := 511 - r9:r8 = 351     (constant at tau 35, 60 AND 300)
+@0x2da8  0x0543 := 0
+@0x2e0e  0x0543 := accumulate ... 5236
+@PRINT   0x0543 == 43 / 62 / 90
+```
+
+So there is **at least one further writer of `0x0543` that is pointer-based**
+(`st X/Y/Z`), which a `sts`-only enumeration cannot see. My "eight writers"
+list is therefore incomplete, and the ID source is still unidentified.
+
+Also measured: `0x20f6` (`movw r8,r30` from the EEPROM read at `0x521a`,
+`r9:r8 := EEPROM[2:3]` when 100 <= value < 501) and the ramp at `0x14aa`
+**never fire** in the observed window, and `r9:r8` sits at 160 at `0x2880` in
+all three runs. So the session-6 formula `ID = 511 - r9:r8` is **not**
+reinstated either: it would give a constant 351.
+
+### Float verdict
+
+No libgcc float call appears in `0x2df0..0x2e12`, in `0x51dc`, or at the single
+`call` inside that range (`0x51dc` itself). That is a local result only - it says
+nothing about the chain above `0x0543`, which is still unknown.
+
+### Status
+
+Definition of done **not met**: the addend source is identified, but the ID's own
+writer is not. No firmware change, no hex change; hex sha still
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
