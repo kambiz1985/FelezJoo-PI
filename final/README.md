@@ -134,6 +134,47 @@ show up here and needs a scope trace on the real board.
 
 ### Regression check after these changes
 
-192-point sweep unchanged: accept 80, class 0, audio 93, coil 0, carryover 14.
-Timing still matches (pulse 160 vs 159.95 us, period 4995.8 vs 4995.6 us).
-Menu 13/13 equal, EEPROM equal, coil check equal.
+192-point sweep with the pre-correction harness: accept 80, class 0, audio 93,
+coil 0, carryover 14. Menu 13/13 equal, EEPROM equal.
+
+## ADC sample-and-hold model correction
+
+The simulator used to evaluate the analog stimulus at the instant `ADSC` was
+set. On the real part the sample-and-hold captures the input 1.5 ADC clocks
+after `ADSC` (2.4 us at /32, 20 MHz) while the digital result appears at 13
+clocks (20.8 us) - an 18.4 us separation. The harness now samples at the S/H
+instant. Full write-up and credit in `firmware/x3clone/ADC_SAMPLE_AND_HOLD.md`.
+Proteus models this wrong; do not trust Proteus ADC timing here.
+
+Re-run against the corrected model, original `x3_335_firmware_full.hex`
+`f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc`:
+
+| metric | before | after |
+|---|---|---|
+| accept diffs | 80 | **64** |
+| class diffs | 0 | 0 |
+| audio diffs | 93 | **89** |
+| carryover diffs | 14 | **0** |
+| pulse off to sample 1 | 9.9 / 30.7 us | 10.75 / 31.55 us |
+| sample 1 to sample 2 | 21.4 us | 21.4 us |
+| pulse width | 159.95 / 160 us | 159.95 / 160 us |
+
+Both firmwares still agree with each other on every timing row, so the
+equivalence-by-matching claims stand. The absolute interpretation moved: the
+samples describe the flyback 2.4 us later than previously stated.
+
+**One claim is retracted.** The start-up auto-delay / coil check no longer
+agrees once the sample instant is correct:
+
+```
+orig    echo 5   blank 9    coilError 0
+clone   echo 16  blank 12   coilError 51
+```
+
+With the wrong sample instant both reported echo 6 / blank 10. That agreement
+was an artifact. The clone's calibration path genuinely diverges and is not
+fixed in this build. Treat every earlier "coil check equal" statement as
+withdrawn.
+
+Firmware was not changed by this correction (the timing constants already agree
+with the original against the corrected model), so the hex is unchanged.

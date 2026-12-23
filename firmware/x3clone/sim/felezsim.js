@@ -191,7 +191,7 @@ class FelezSim {
     this.audioEdges = 0;       // OC2A (PB3) transitions
     this.txEdges = 0;          // OC1B (PB2) transitions
     this.pb2Events = [];      // {cycle, level} for every PB2 change
-    this.adcStarts = [];      // {cycle, ch, adate} at conversion start (S&H)
+    this.adcStarts = [];      // {cycle, ch, adate} at the S&H instant (ADSC+1.5 ADC clocks)
     this.adcReads  = [];      // {cycle, ch} at ADCL read
     this.pulseOffCycle = null; // last TIMER1 compare-B edge (coil pulse end)
     this.instrCount = 0;
@@ -276,24 +276,42 @@ class FelezSim {
       ch &= 0x1f;
       return adcConfig.muxChannels[ch] || { type: ADCMuxInputType.Constant, voltage: 0 };
     };
+    /* Sample-and-hold instant.  On the real ATmega328P ADC in single-conversion
+     * mode the analog value is captured ~1.5 ADC clocks after ADSC is set; the
+     * remaining clocks only convert that stored value, so the result valid at
+     * 13 ADC clocks describes the input at ADSC+1.5 clocks, not at ADSC+13.
+     * At /32 that is 48 CPU cycles = 2.4 us after ADSC, while the digital result
+     * appears 20.8 us after ADSC -- an 18.4 us separation.  This hook is called
+     * from the ADCSRA write hook, i.e. at ADSC+0, so the stimulus must be
+     * evaluated one S&H delay later instead of inline.  (Hardware fact supplied
+     * by the original designer, Engineer Hamid; Proteus models the value as if
+     * sampled at the end of the 13 clocks and is wrong here.) */
     adc.onADCRead = (input) => {
-      if (input.type === ADCMuxInputType.SingleEnded) this.adcStarts.push({ cycle: cpu.cycles, ch: input.channel, adate: !!(cpu.data[IOMAP.ADCSRA] & 0x20) });
-      // Sample the analog world at conversion START (S&H semantics), then
-      // complete after 13 ADC clocks; free-running (ADATE) re-triggers at end.
-      let raw;
-      if (input.type === ADCMuxInputType.SingleEnded && input.channel === 0) raw = this.stimSignal();
-      else if (input.type === ADCMuxInputType.SingleEnded && input.channel === 1) raw = this.stimBattery();
-      else raw = input.type === ADCMuxInputType.Constant ? (input.voltage / 5) * 1024 : 0;
-      raw = Math.min(1023, Math.max(0, Math.round(raw)));
-      const cycles = adc.sampleCycles;
+      const adscCycle = cpu.cycles;
+      const shDelay = Math.max(0, Math.min(Math.round(1.5 * adc.prescaler),
+                                           adc.sampleCycles - 1));
       cpu.addClockEvent(() => {
-        adc.completeADCRead(raw);
-        const a = cpu.data[IOMAP.ADCSRA];
-        if ((a & 0x20) && (a & 0x80)) {        // ADATE && ADEN -> free-running re-trigger
-          adc.converting = true;
-          adc.onADCRead(resolveInput());
+        if (input.type === ADCMuxInputType.SingleEnded) {
+          this.adcStarts.push({ cycle: cpu.cycles, ch: input.channel,
+                                adate: !!(cpu.data[IOMAP.ADCSRA] & 0x20),
+                                adscCycle, shDelay });
         }
-      }, cycles);
+        let raw;
+        if (input.type === ADCMuxInputType.SingleEnded && input.channel === 0) raw = this.stimSignal();
+        else if (input.type === ADCMuxInputType.SingleEnded && input.channel === 1) raw = this.stimBattery();
+        else raw = input.type === ADCMuxInputType.Constant ? (input.voltage / 5) * 1024 : 0;
+        raw = Math.min(1023, Math.max(0, Math.round(raw)));
+        cpu.addClockEvent(() => {
+          adc.completeADCRead(raw);
+          const a = cpu.data[IOMAP.ADCSRA];
+          if ((a & 0x20) && (a & 0x80)) {      // ADATE && ADEN -> free-running re-trigger
+            adc.converting = true;
+            adc.onADCRead(resolveInput());
+          }
+        }, adc.sampleCycles - shDelay);
+      /* avr8js lands clock events on instruction boundaries, so the realised
+       * delay is shDelay +/- 1 CPU cycle (0.05 us at 20 MHz). */
+      }, shDelay);
     };
     const origAdcsra = cpu.writeHooks[adcConfig.ADCSRA];
     cpu.writeHooks[adcConfig.ADCSRA] = (value, oldValue, addr, mask) => {
