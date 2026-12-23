@@ -26,12 +26,22 @@ reads nothing (this produced a false "class diffs 0" in an earlier session).
 accumulators are updated via `0x50c4` from per-phase tables:
 
 ```
-acc1 @ Y+24..27   <- table @ Y-0x0EE
-acc2 @ Y+28..31   <- table @ Y-0x116
-acc3 @ Y+32..35   <- table @ Y-0x13E
+acc1 @ Y+24..27   <- table @ Y+0x0EE   (channel 3)
+acc2 @ Y+28..31   <- table @ Y+0x116   (channel 2)
+acc3 @ Y+32..35   <- table @ Y+0x13E   (channel 1)
 ```
 
-Table stride is 0x28 (20 x u16). The tables are frame-local sample buffers.
+Table stride is 0x28 (20 x u16). The offsets are **positive**; an earlier
+version of this document had them negative, which was wrong.
+
+The tables hold **baseline-subtracted** samples, not raw ADC values. They are
+written at 0x2ee6/0x2ee8 (ch1), 0x2f04/0x2f06 (ch2), 0x2f22/0x2f24 (ch3) as
+
+```
+table[phase] = raw_sample - baseline      gated to 0 < v < 1500
+```
+
+with baselines at `0x0541`/`0x0543`/`0x0545`. See section 9.
 
 ## 3. A, B, C **[P]**
 
@@ -162,3 +172,40 @@ FERRO was never reached by any stimulus tried (ferrous, non-ferrous, tau up to
 - **FERRO**: never reachable with the stimulus model used.
 - **ADC feed** (G3): which code fills the per-phase tables at `Y-0x0EE`,
   `Y-0x116`, `Y-0x13E` from ADC samples, and the window gating. Not traced.
+
+## 9. Sample feed (G3) - partially traced
+
+Two stages, both observed at runtime:
+
+**Stage 1 - sampling (0x4050..0x414a).** A loop over the phase counter reads a
+per-phase table at `Y+0x3A` (`call 0x51dc` at 0x40d6) and accumulates each entry
+into the three 32-bit accumulators via `0x50c4` (0x40e6). When the loop ends:
+
+```
+4110  0x5170(Y+32..35) -> Y+50   raw sample, channel 1
+412a  0x5170(Y+28..31) -> Y+48   raw sample, channel 2
+4144  0x5170(Y+24..27) -> Y+46   raw sample, channel 3
+414c  r21 < 29                   loop bound
+```
+
+**Stage 2 - baseline subtraction (0x2e80..0x2f24).**
+
+```
+2e80  r12:r13 = (Y+50:51) - 0x0541     ch1 sample - ch1 baseline
+2e92  0x0537  = (Y+48:49) - 0x0543     ch2
+2eaa  0x0539  = (Y+46:47) - 0x0545     ch3
+2ec2  if value == 0            -> skip (0x306a)
+2ec8  if value >= 1500 (0x05DC) -> skip
+2ed4  Z = Y+0x13E + 2*phase ; store -> ch1 table
+2efc  Z = Y+0x116 + 2*phase ; store -> ch2 table
+2f1a  Z = Y+0x0EE + 2*phase ; store -> ch3 table
+```
+
+So the gating is: **a phase entry is stored only when `0 < sample - baseline <
+1500`**, and the three baselines are the same cells (`0x0541`/`0x0543`/`0x0545`)
+that the 13-phase accumulator at `0x2ddc`/`0x2e02`/`0x2e28` updates - which is
+why `0x0543` is time-shared with the ID.
+
+**Not traced:** the writer of the `Y+0x3A` table, i.e. the edge from the ADC
+conversion result to that table. This is the remaining gap for a full
+ADC-to-class model.

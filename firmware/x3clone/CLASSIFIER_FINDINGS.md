@@ -759,3 +759,60 @@ ADC samples, and how the sampling window is gated, was not traced.
   holds the FE value. (Restated because it recurs.)
 - `0x062B` is not the printed FE value: it holds thousands while the display
   shows a two-digit magnitude.
+
+## Session 13: G3 partially closed - baseline subtraction proven, ADC edge open
+
+### Corrected fact (erratum)
+
+The per-phase tables are at **Y+0x0EE / Y+0x116 / Y+0x13E** (positive), not
+Y-0x0EE etc. as session 12 recorded. Measured at runtime from X at 0x2f70 /
+0x2faa / 0x2fda with Y=0x289: bases 0x3C7 (ch1), 0x39F (ch2), 0x377 (ch3),
+i.e. Y+0x13E, Y+0x116, Y+0x0EE. Stride 0x28 (20 x u16). A is at 0x3EF, B at
+0x3F1, immediately after ch1's table.
+
+### Proven this session
+
+1. **Table writers named** (address watch over the three tables, 48 writes in
+   600 ms at tau 60):
+
+```
+ch1 table <- 0x2ee6 (low) / 0x2ee8 (high)
+ch2 table <- 0x2f04 / 0x2f06
+ch3 table <- 0x2f22 / 0x2f24
+```
+
+2. **The stored value is baseline-subtracted, not raw ADC** (0x2e80..0x2f24):
+
+```
+r12:r13 = (Y+50:51) - 0x0541     ch1
+0x0537  = (Y+48:49) - 0x0543     ch2
+0x0539  = (Y+46:47) - 0x0545     ch3
+```
+
+3. **Gating**: the store is skipped if the value is 0 (0x2ec2) or >= 1500
+   (0x2ec8, 0x05DC). So a phase entry exists only for `0 < v < 1500`.
+
+4. **The baselines are 0x0541 / 0x0543 / 0x0545** - the same cells the
+   13-phase accumulator at 0x2ddc/0x2e02/0x2e28 updates. This closes the loop
+   on why `0x0543` is time-shared with the ID: it is simultaneously the ch2
+   baseline.
+
+5. **Stage 1 named** (0x4050..0x414a): a phase loop reads a per-phase table at
+   `Y+0x3A` (call 0x51dc at 0x40d6), accumulates into the three 32-bit sums via
+   0x50c4, then isqrt (0x5170) into the raw samples at Y+50 (ch1), Y+48 (ch2),
+   Y+46 (ch3). Loop bound `r21 < 29` (0x414c).
+
+### Not proven - OPEN
+
+The writer of the `Y+0x3A` table, i.e. the edge from the ADC conversion result
+to that table. A watch on 0x40d6 did not fire within the 20 ms probe window and
+the session timebox was reached, so this edge is not traced. Consequently
+`sim/refmodel.js` still takes A/B rather than ADC samples: upgrading it
+requires this edge.
+
+### Status
+
+G3 partially closed: two of the three edges (sample -> baseline subtraction ->
+phase table -> accumulation -> isqrt -> A/B/C) are proven at runtime; the
+ADC -> Y+0x3A edge is not. Hex sha unchanged at
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
