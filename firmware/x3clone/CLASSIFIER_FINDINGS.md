@@ -235,3 +235,53 @@ No firmware change. The ID chain is proven but cannot be implemented faithfully
 until r17's derivation is known, and the FE/FERRO rule is not derived at all.
 Shipping the ID with a guessed r17 would reproduce the display only by
 construction and would be a fit, not a derivation.
+
+## CORRECTION: the 511 - r9:r8 chain above is WRONG
+
+The "PROVEN ID chain" recorded earlier in this file does not survive checking.
+Two facts kill it:
+
+**1. `0x0543` is shared scratch, not an ID cell.** It has eight writers
+(`0x094c`, `0x2880`, `0x2da8`, `0x2e0e`, `0x3c98`, `0x3d10`, `0x3d88`, `0x44d0`)
+and is read in dozens of places. Finding `0x0543 == ID` at the instant the digit
+is drawn only shows it held the value being printed - the display path uses it as
+an argument, so the match is expected for any value printed that way. It does not
+identify the source.
+
+**2. `r17` is not signal-derived - it is a key.** At `0x1418`:
+
+```
+1418: sbic 0x06,5      ; 0x06 = PINC; skip if PINC5 clear
+141a: rjmp 0x1420
+141c: ldi  r30,0xFF    ; -1  (key pressed)
+1420: ldi  r30,0x01    ; +1  (key released)
+1422: mov  r17,r30
+```
+
+So the accumulator at `0x14aa` steps `+/-5` per frame **driven by a key**, and
+is clamped `[100,500]`. That is a setting ramp, not a classifier. It cannot
+explain an ID that varies 22..90 with target shape.
+
+Conclusion: ID is computed somewhere else, and the previous session's claim that
+"there is no float, it is an integer accumulator" is **not established**. It may
+still turn out to be integer, but this chain does not show it.
+
+## Harness bug that caused a silent no-op
+
+`pcWatch` keys must be **word** addresses (`byteAddr >> 1`): `cpu.pc` in avr8js is
+word-addressed. The first trace hooked byte addresses and silently fired zero
+times, which read as "the code never executes". Verified by hooking a known-hot
+site (`0x23ab >> 1`). Any future trace must use `addr >> 1`, and a trace that
+fires zero times should be treated as a wiring error, not as evidence.
+
+With the addressing fixed, the number-print routine `0x4b68` is reached from
+`0x22de`, `0x1a17`, `0x1c17` and `0x180d` (word), and the string-print routine
+`0x4814` from `0x1dce`, `0x22ce`, `0x18ce`, `0x1a00`, `0x1c08`, `0x1cce`,
+`0x190d`. Those are the real call sites to work from - the earlier static reading
+of `0x3402`/`0x342c` was one of several and not the ID line.
+
+## Status of the requested items
+
+Nothing from the nine-item spec was implemented. Tracing r17 and the print path
+consumed the session, and the premise it rested on turned out to be false. No
+firmware change, no hex change.
