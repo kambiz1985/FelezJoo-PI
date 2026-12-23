@@ -816,3 +816,43 @@ G3 partially closed: two of the three edges (sample -> baseline subtraction ->
 phase table -> accumulation -> isqrt -> A/B/C) are proven at runtime; the
 ADC -> Y+0x3A edge is not. Hex sha unchanged at
 `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
+
+## Session 14: ADC read site named; table writer named; one gap remains
+
+### Proven
+
+1. **ADC conversion site: 0x44d8..0x451e.** ADCSRA bit 6 is set to start
+   (0x44d8), polled until clear (0x44e2), then ADCL:ADCH is read (0x44ea),
+   converted to float (0x4e42), scaled (0x4f56 with 0x3E8E..., then 0x4eb6
+   with 0x40533333 = 3.3f) and converted back to int (0x4dd0), stored at
+   Y-0x16C. `0x44d0` writes `0x0543` immediately before - the fourth of the
+   eight writers, and the one on the acquisition path.
+
+2. **Sample table writer: 0x392c/0x392e**, storing accumulator `0x053D`
+   (clamped to 999 at 0x3900..0x3910) into the table at `Y+0x34 + 2*r20`,
+   then resetting `0x053D` and the phase counter to 0.
+
+3. **Cadence measured: one write per 2 s** (tau 60, entry 3, value 324).
+   The 20 ms window used in session 13 could never have seen it; that was the
+   measurement error, not a harness fault.
+
+### Erratum
+
+Session 13 recorded the sample-table base as `Y+0x3A` and the range as
+0x2C3..0x2FC. Measured this session: Y=0x287, so the reader is at 0x2C1 and
+the writer at 0x2BB (`Y+0x34`). The two sides differ by 3 entries; the reason
+is not established.
+
+### Still open
+
+The link from the ADC store at `Y-0x16C` to accumulator `0x053D`. `0x053D`
+has eight writer sites and the connecting path was not traced before the
+timebox. `sim/refmodel.js` therefore still takes A/B; no ADC-in model was
+shipped, because shipping one would mean inventing the missing link.
+
+### Status
+
+G3 is closed from the sample table onward (writer, clamp, reset, cadence all
+proven) and closed from the ADC to `Y-0x16C` (read site, scaling, store all
+proven). One edge between them remains open. Hex sha unchanged at
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
