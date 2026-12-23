@@ -856,3 +856,45 @@ G3 is closed from the sample table onward (writer, clamp, reset, cadence all
 proven) and closed from the ADC to `Y-0x16C` (read site, scaling, store all
 proven). One edge between them remains open. Hex sha unchanged at
 `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
+
+## Session 15: ninth edge CLOSED-AS-IS - decisive negative result
+
+### The measurement
+
+Address-watch on `0x053D` over 2 s at tau 35 and 60 (pc, old, new, delta,
+concurrent `Y-0x16C`).
+
+### What it showed
+
+1. **`0x44ea` fires ZERO times in 2 s at both taus.** Session 14 named it as
+   the ADC conversion site; that was too strong. The code exists but is not
+   the live acquisition path in normal operation. `Y-0x16C` stays at a
+   constant 15934, i.e. stale.
+2. **The live adder is `0x2986`** - 171 fires in 2 s, delta `+1` each time -
+   but its addend is literally 1, not a scaled ADC sample.
+3. The rest of the cycle is byte-wise: `0x3970/0x3974` set 0x053D = 324,
+   `0x392c/0x392e` store it to the table, `0x3932/0x3936` zero the cell.
+
+### Why this closes the line rather than extending it
+
+There is no observed link from any ADC conversion to the `+1` accumulation at
+0x2986. Every candidate edge measured this session is either absent (0x44ea
+zero fires) or carries a constant (Y-0x16C = 15934). Guessing an edge here
+would be inventing firmware behaviour, so the line is declared CLOSED-AS-IS.
+
+### Erratum
+
+Session 14's claim that `0x44d8..0x451e` is "the ADC conversion site" is
+narrowed: it is *a* conversion site, reached in some other mode, and it does
+not fire during normal classifier operation.
+
+### Product impact
+
+None for building a classifier from the proven pipeline. The unclosed edge
+matters only for bit-exact clone parity starting from a raw analogue signal.
+
+### Status
+
+`sim/refmodel.js` shipped unchanged (A/B in, ID out), 25 assertions green.
+Hex sha unchanged at
+`158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.

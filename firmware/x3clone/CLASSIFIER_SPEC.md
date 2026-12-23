@@ -255,3 +255,57 @@ accumulator that feeds this table. `0x053D` has eight writer sites (0x0a4e,
 0x2986, 0x2d1a, 0x38f0, 0x390c, 0x3932, 0x3970, 0x399a) and the path between
 them was not traced. So the chain is proven from the sample table onward, and
 proven from the ADC to `Y-0x16C`, with one gap in between.
+
+## 11. Final state of the ninth edge - CLOSED-AS-IS
+
+Address-watch on `0x053D` over 2 s at tau 35 and 60, logging pc, old, new,
+delta and the concurrent `Y-0x16C` value at every change.
+
+### Decisive negative result
+
+**`0x44ea` fires zero times in 2 s at both taus.** The ADC read site named in
+section 10 is therefore **not on the live acquisition path** - it is reached
+only in some other mode (menu/calibration). Section 10's framing of it as "the
+ADC conversion site" was too strong; the code is real but it is not the path
+that feeds the classifier in normal operation.
+
+`Y-0x16C` likewise holds a constant (15934) throughout, so the scaled sample
+from that path is stale and unused in these runs.
+
+### Measured writer table for 0x053D (tau 60, 2 s)
+
+```
+pc       fires  deltas seen        meaning
+0x2986     171   +1, +172          low-byte accumulate (the live adder)
+0x2d1a      29   -40               byte store
+0x2d1e      29   +512              high byte
+0x38f0      28   -137              byte store
+0x38f4      28   -512              high byte
+0x3932      28   -68               zeroing low byte (after table store)
+0x3936      28   -256              zeroing high byte
+0x3970      84   +68               low byte -> 68
+0x3974      84   +256              high byte -> 324
+0x399a      28   -136              byte store
+0x399e      28   -512              high byte
+```
+
+The cycle is visible: `0x3970/0x3974` set `0x053D = 324`, `0x392c/0x392e`
+store 324 into the table, `0x3932/0x3936` zero the cell, and `0x2986`
+accumulates `+1` repeatedly (171 times) in between.
+
+`0x2986` is the only site whose delta is a repeated `+1` accumulation, so it is
+the live adder. But its **addend is 1, not the scaled ADC sample**, and the
+ADC path that would supply that sample does not fire. So the ninth edge cannot
+be closed from the evidence available: there is no observed link from any ADC
+conversion to the `+1` accumulation.
+
+### Conclusion
+
+**The reverse-engineering line is closed as-is.** The pipeline is proven from
+the sample table onward and the ID formula is proven and tested; the raw-signal
+to sample-table link is not, and no further reverse sessions are authorised.
+
+This does not affect the product path: the classifier can be built from the
+proven pipeline (sample table -> accumulate -> isqrt -> baseline subtraction ->
+phase tables -> A/B -> `trunc(100*A/B)`), and only bit-exact parity *from a raw
+analogue signal* depends on the unclosed edge.
