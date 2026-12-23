@@ -1,0 +1,27 @@
+GATE = 238 PASS
+
+tau35 l1="ID:44     FE:-73"  changes=451 ADCreads=0
+  0x2986: n=85 deltas=[1,67] adc=[15934] old->new sample=508->509
+  0x2d1a: n=29 deltas=[-212] adc=[15934] old->new sample=509->297
+  0x2d1e: n=29 deltas=[256] adc=[15934] old->new sample=297->553
+  0x38f0: n=28 deltas=[143] adc=[15934] old->new sample=553->696
+  0x38f4: n=28 deltas=[-512] adc=[15934] old->new sample=696->184
+  0x3932: n=28 deltas=[-184] adc=[15934] old->new sample=184->0
+  0x3970: n=84 deltas=[184,-72] adc=[15934] old->new sample=0->184
+  0x3974: n=56 deltas=[256] adc=[15934] old->new sample=112->368
+  0x399a: n=28 deltas=[144] adc=[15934] old->new sample=552->696
+  0x399e: n=28 deltas=[-512] adc=[15934] old->new sample=696->184
+  0x298a: n=28 deltas=[256] adc=[15934] old->new sample=251->507
+
+tau60 l1="ID:62     FE:-69"  changes=565 ADCreads=0
+  0x2986: n=171 deltas=[1,172] adc=[15934] old->new sample=498->499
+  0x2d1a: n=29 deltas=[-40] adc=[15934] old->new sample=501->461
+  0x2d1e: n=29 deltas=[512] adc=[15934] old->new sample=461->973
+  0x38f0: n=28 deltas=[-137] adc=[15934] old->new sample=973->836
+  0x38f4: n=28 deltas=[-512] adc=[15934] old->new sample=836->324
+  0x3932: n=28 deltas=[-68] adc=[15934] old->new sample=324->256
+  0x3936: n=28 deltas=[-256] adc=[15934] old->new sample=256->0
+  0x3970: n=84 deltas=[68] adc=[15934] old->new sample=0->68
+  0x3974: n=84 deltas=[256] adc=[15934] old->new sample=68->324
+  0x399a: n=28 deltas=[-136] adc=[15934] old->new sample=972->836
+  0x399e: n=28 deltas=[-512] adc=[15934] old->new sample=836->324

@@ -1,0 +1,25 @@
+=== A3/A4 ===
+--- t20_tables.js ---
+GATE = 238 PASS
+table bases (phase0, from X at runtime): {}
+--- t22_tblwrite.js ---
+l1: "ID:62     FE:-68"  writes: 48
+writers: {"0x2ee6":8,"0x2ee8":8,"0x2f04":8,"0x2f06":8,"0x2f22":8,"0x2f24":8}
+  pc=0x2ee6 @0x3cf 0->193 ph=12
+  pc=0x2ee8 @0x3d0 0->2 ph=12
+  pc=0x2f04 @0x3a7 0->188 ph=12
+  pc=0x2f06 @0x3a8 0->1 ph=12
+  pc=0x2f22 @0x37f 0->21 ph=12
+  pc=0x2f24 @0x380 0->1 ph=12
+  pc=0x2ee6 @0x3d1 0->193 ph=12
+  pc=0x2ee8 @0x3d2 0->2 ph=12
+  pc=0x2f04 @0x3a9 0->188 ph=12
+  pc=0x2f06 @0x3aa 0->1 ph=12
+  pc=0x2f22 @0x381 0->21 ph=12
+  pc=0x2f24 @0x382 0->1 ph=12
+--- t24_y3a.js ---
+Y = 0x287
+writes: 2 writers: {"0x392c":1,"0x392e":1}
+  pc=0x392c @0x2c1 0->68
+  pc=0x392e @0x2c2 0->1
+table now: 324,6144,6144,6144,6144,6144,6144,6144

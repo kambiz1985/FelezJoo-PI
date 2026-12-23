@@ -1,0 +1,55 @@
+=== A5/A7 ===
+--- t8_acc.js ---
+GATE word 0x23ab = 238 PASS
+tau35 l1="ID:43     FE:-73"
+   calls=60 addend==mem[X]: 60/60
+   phase->(X,addend): 0:X=0x493,v=371 1:X=0x495,v=388 2:X=0x497,v=405 3:X=0x499,v=422 4:X=0x49b,v=439 ...
+   ID prints: ph=3 0x543=43 printed=43 | ph=4 0x543=43 printed=43 | ph=5 0x543=43 printed=43
+tau60 l1="ID:62     FE:-68"
+   calls=60 addend==mem[X]: 60/60
+   phase->(X,addend): 0:X=0x493,v=355 1:X=0x495,v=372 2:X=0x497,v=389 3:X=0x499,v=407 4:X=0x49b,v=424 ...
+   ID prints: ph=3 0x543=62 printed=62 | ph=4 0x543=62 printed=62 | ph=5 0x543=62 printed=62
+tau300 l1="ID:90 NON-FE:-60"
+   calls=60 addend==mem[X]: 60/60
+   phase->(X,addend): 0:X=0x493,v=327 1:X=0x495,v=343 2:X=0x497,v=360 3:X=0x499,v=376 4:X=0x49b,v=392 ...
+   ID prints: ph=3 0x543=90 printed=90 | ph=4 0x543=90 printed=90 | ph=5 0x543=90 printed=90
+--- t9_writes.js ---
+writes seen: 14
+  2da8(reset)  ph=41 351 -> 0
+  2e0e(acc)    ph= 0 0 -> 355
+  2e0e(acc)    ph= 1 355 -> 727
+  2e0e(acc)    ph= 2 727 -> 1116
+  2e0e(acc)    ph= 3 1116 -> 1523
+  2e0e(acc)    ph= 4 1523 -> 1947
+  2e0e(acc)    ph= 5 1947 -> 2388
+  2e0e(acc)    ph= 6 2388 -> 2846
+  2e0e(acc)    ph= 7 2846 -> 3320
+  2e0e(acc)    ph= 8 3320 -> 3798
+  2e0e(acc)    ph= 9 3798 -> 4277
+  2e0e(acc)    ph=10 4277 -> 4756
+  2e0e(acc)    ph=11 4756 -> 5236
+  31ac(PRINT)  ph= 3 62 -> 62
+counts: reset=1 acc=12 print=1
+--- t18_fe.js ---
+GATE = 238 PASS
+tau20   l1="ID:22 NON-FE:-82"
+    PRINT mag=82 signChar=122 cell(0x62B)=3410 ph=8
+    writers: w2cd0:12801 w33ca:81 w387e:4 w33ca:82
+tau35   l1="ID:43     FE:-73"
+    PRINT mag=73 signChar=122 cell(0x62B)=3401 ph=8
+    writers: w2cd0:12289 w33ca:73 w387e:5 w33ca:72
+tau60   l1="ID:62     FE:-69"
+    PRINT mag=69 signChar=122 cell(0x62B)=3397 ph=8
+    writers: w2cd0:12033 w33ca:68 w387e:6 w33ca:69
+tau90   l1="ID:72     FE:-65"
+    PRINT mag=65 signChar=122 cell(0x62B)=3393 ph=8
+    writers: w2cd0:11777 w33ca:65 w387e:6
+tau300  l1="ID:90 NON-FE:-61"
+    PRINT mag=61 signChar=122 cell(0x62B)=3389 ph=8
+    writers: w2cd0:11009 w33ca:60 w387e:6 w33ca:61
+--- t19_cls.js ---
+tau45   l1="ID:53     FE:-72"  ID=53 shown=FE predicted=FE MATCH
+tau120  l1="ID:78 NON-FE:-63"  ID=78 shown=NON-FE predicted=NON-FE MATCH
+tau200  l1="ID:86 NON-FE:-61"  ID=86 shown=NON-FE predicted=NON-FE MATCH
+tau50   l1="ID:56     FE:-70"  ID=56 shown=FE predicted=FE MATCH
+tau110  l1="ID:77 NON-FE:-64"  ID=77 shown=NON-FE predicted=NON-FE MATCH

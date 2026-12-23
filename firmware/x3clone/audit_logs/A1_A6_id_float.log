@@ -1,0 +1,10 @@
+=== A1/A6 ===
+tau20   ID=22  A=@0x3ef=22    B=@0x3f1=96    100A/B=22 match=true
+tau35   ID=43  A=@0x3ef=113   B=@0x3f1=257   100A/B=43 match=true
+tau60   ID=62  A=@0x3ef=274   B=@0x3f1=440   100A/B=62 match=true
+tau90   ID=72  A=@0x3ef=416   B=@0x3f1=570   100A/B=72 match=true
+tau300  ID=90  A=@0x3ef=743   B=@0x3f1=821   100A/B=90 match=true
+tau45   A=182   B=340   pred=53   printed=53  match=true
+tau120  A=512   B=649   pred=78   printed=78  match=true
+tau15   A=undefined B=undefined pred=null printed=null  match=true
+tau200  A=657   B=759   pred=86   printed=86  match=true
