@@ -236,3 +236,78 @@ log/sqrt-style mapping that was not traced. `FE` sign/magnitude likewise.
 Same root cause: no classifier, so no FERRO decision. `0x062B` (the iron state
 the report cites) is referenced in about 60 places, so it is a general state
 variable, not a single gate; tracing it is a substantial job.
+
+## v16.20-equivalent clone
+
+Source: `firmware/x3clone_v16/x3clone.c` (single file, avr-libc only, no
+Arduino framework). Pure integer core in `firmware/x3clone_v16/x3core.h`,
+host-tested by `firmware/x3clone_v16/test_core.c`.
+
+### Build
+
+```
+sudo apt-get install gcc-avr avr-libc binutils-avr
+cd firmware/x3clone_v16
+make hex          # -> x3clone.hex
+make clean
+```
+
+Target `atmega328p`, `F_CPU=20000000`, `-Os`. Current build: **3098 bytes
+flash (9.5%)**, **201 bytes RAM (9.8%)**, zero warnings with `-Wall -Wextra`.
+
+### Flash
+
+```
+avrdude -c usbasp -p m328p -B 0.5 -U flash:w:x3clone.hex:i
+# or with an Arduino as ISP:
+avrdude -c arduino -P /dev/ttyUSB0 -b 19200 -p m328p -U flash:w:x3clone.hex:i
+```
+
+Set the fuses for a 20 MHz crystal (external full-swing):
+`lfuse=0xFF hfuse=0xDE efuse=0xFD` (low fuse `0xFF` = external crystal,
+no CKDIV8). Verify with `avrdude -U lfuse:r:-:h`.
+
+### Test
+
+```
+cd firmware/x3clone_v16
+gcc -std=c99 -O2 -o test_core test_core.c && ./test_core   # 25 assertions
+```
+
+### Parity matrix
+
+| Item | Status | Basis |
+|---|---|---|
+| Pulse width 160 us | Proven | runtime trace |
+| Sample spacing 21.4 us, 20 phases x 7 conversions | Proven | runtime trace |
+| Frame period 4995.6 us | Proven | runtime trace |
+| Menu 13 rows, page ring, 3-char value field | Proven | runtime trace (13/13) |
+| EEPROM layout 0x00-0x0C | Proven | runtime trace |
+| ID = min(trunc(100*A/B), 99) | Proven, exact | 8 targets incl. 3 held-out |
+| isqrt (32-iteration shift/subtract) | Proven | matches 0x5170 |
+| Magnitude = (sum - thr)/3, clamp 999 | Proven | matches 0x3ADA |
+| Detection: hit/threshold/alert logic | Proven | 0x2CBC..0x2D22 |
+| Baseline subtraction, gate (0,1500) | Proven | 0x2e80..0x2f24 |
+| FE display | **Empirical** | raw/10 with sign; transform not proven |
+| Class band FE/NON-FE | **Empirical** | ID in [25,75]; fit, not a code path |
+| ADC-to-accumulator link | **Open** | 8 writers, not connected |
+| FERRO | **Unreachable** | never triggered in simulation |
+
+### Known deviations from the original
+
+1. **FE is a placeholder.** The original prints a transformed value from
+   `0x062B` (raw cell holds thousands, display shows e.g. `-68`). The
+   transform was never proven, so this build shows `raw/10` with a minus sign
+   and is marked `[E]` in the source.
+2. **Class is a band, not a decision tree.** `25 <= ID <= 75` reproduces every
+   measured class string including five held-out targets, but it is a fit to
+   displayed text, not the firmware's own rule.
+3. **PB2 is shared** between the LCD data bus (D6) and the MOSFET gate. The
+   driver forces PB2 low during every LCD nibble so bus traffic can never fire
+   the coil. On real hardware this is only safe because the gate is idle
+   outside the pulse window; it is a hardware constraint, not a design choice.
+4. **Raw ADC units are used** for the sample instead of the original's float
+   scaling chain (`0x4e42 -> 0x4f56 -> 0x4eb6 / 3.3f -> 0x4dd0`). The gate
+   threshold (0,1500) is applied in the same units, so classification is
+   unaffected; absolute sample values differ from the original by a constant
+   factor.
