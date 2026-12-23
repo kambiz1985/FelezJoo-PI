@@ -243,31 +243,17 @@ variable, not a single gate; tracing it is a substantial job.
 full clone (menu, timing, EEPROM, coil check, audio) with the proven classifier
 pipeline grafted in.
 
-A second, deliberately minimal build lives in `firmware/x3clone_v16/`
-(`x3clone.c` + `x3core.h`): 3098 bytes, pure integer core, host-tested. It is
-the reference implementation of the maths, not the full UI. Both are kept
-because they answer different questions - the `.ino` is the device, the `.c` is
-the arithmetic.
-
 ### Build
 
 ```
 sudo apt-get install gcc-avr avr-libc binutils-avr
-
-# full clone -> final/x3clone_v16.hex
-cd firmware/x3clone && make hex        # build/x3clone.hex
-
-# minimal reference + host test
-cd firmware/x3clone_v16 && make hex
-gcc -std=c99 -O2 -o test_core test_core.c && ./test_core   # 25 assertions
+cd firmware/x3clone && make hex        # -> build/x3clone.hex
 ```
 
 Target `atmega328p`, `F_CPU=20000000`, `-Os`.
 
-| build | flash | RAM | warnings |
-|---|---|---|---|
-| `x3clone.ino` (full clone) | 9146 B (27.9%) | 367 B (17.9%) | 0 |
-| `x3clone.c` (minimal) | 3098 B (9.5%) | 201 B (9.8%) | 0 |
+Current build: **9146 bytes flash (27.9%)**, **367 bytes RAM (17.9%)**, zero
+warnings with `-Wall -Wextra`.
 
 ### Flash
 
