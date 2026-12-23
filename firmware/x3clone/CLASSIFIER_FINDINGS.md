@@ -691,3 +691,71 @@ Definition of done **met** for A/B: writers named, reconciliation exact (via
 `isqrt`, not subset-sum), out-of-sample passing at three held-out targets, FE
 writer named without semantic claims. Hex sha unchanged at
 `158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542`.
+
+## Session 12 (final): spec shipped; FE, class rule and ADC feed left open
+
+Deliverables shipped: `CLASSIFIER_SPEC.md`, `sim/refmodel.js`,
+`sim/refmodel.test.js` (25 assertions, all passing). No firmware or hex change.
+
+### Final provenance table (coil -> class)
+
+```
+ADC samples
+  -> per-phase tables @ Y-0x0EE / Y-0x116 / Y-0x13E      [U] not traced
+  -> 20-phase loop 0x2f52..0x2ffc, 0x50c4                STATIC
+  -> 32-bit acc1/acc2/acc3 @ Y+24..27 / Y+28..31 / Y+32..35
+  -> isqrt 0x5170 (ldi r19,0x20, 32-iter)                STATIC
+  -> A @0x03EF (pc 0x3066), B @0x03F1 (pc 0x3046)        DYNAMIC t15
+  -> 0x4e42 x2 int->float, 0x4ff2 div, 0x4f56 *100.0f,
+     0x4dd0 fix  => ID = trunc(100*A/B)                   DYNAMIC t17
+  -> 0x311c/0x311e store 0x0543                          DYNAMIC t12
+  -> clamp min(.,99) 0x3120..0x313e -> 0x03F8            STATIC
+  -> 0x3198..0x319e ld r30,Z (Z=0x03F8)                  DYNAMIC t3
+  -> 0x31ac call 0x4b68, col 4, "%u " @0x03DE            DYNAMIC t2
+  => row1 col3-4 digits
+
+FE value:
+  0x062B writers 0x2cd0 / 0x33ca / 0x387e                DYNAMIC t18
+  0x33ea: 0x062B := 99 - 0x062B                          STATIC
+  -> 0x342c call 0x4b68, col 8, %c%u @0x04A7             DYNAMIC t2
+  => row1 col13-15, transformation NOT established       [U]
+```
+
+### G1 FE transformation - UNKNOWN
+
+Raw cell at print time holds about 3400 (3401 at tau 35) while the display
+shows -73. The printed magnitude tracks the `0x33ca` writes within +/-1:
+
+```
+tau 20   0x33ca -> 81, 0x387e -> 4, 0x33ca -> 82   printed 82
+tau 35   0x33ca -> 73, 0x387e -> 5, 0x33ca -> 72   printed 73
+tau 60   0x33ca -> 68, 0x387e -> 6, 0x33ca -> 69   printed 69
+tau 90   0x33ca -> 65, 0x387e -> 6                printed 65
+tau300   0x33ca -> 60, 0x387e -> 6, 0x33ca -> 61   printed 61
+```
+
+but the sign, the scale, and the exact role of `99 - x` are not established.
+Missing evidence: the value actually pushed to `0x4b68` at `0x342c`, traced
+through `0x3412..0x3426` with before/after register capture. Earlier attempts
+to read it from `Y+23` gave 122 ('z'), which is not the sign character, so the
+sign source is also unidentified.
+
+### G2 class rule - EMPIRICAL ONLY
+
+`FE iff 25 <= ID <= 75` reproduces every measured class string, including five
+held-out targets (tau 45, 50, 110, 120, 200). Boundary constraints from data:
+lower threshold in (22,43], upper in [72,77). This is a fit to displayed
+strings, NOT a code path; the threshold cells are not located. FERRO was never
+reachable, so that branch is entirely unknown.
+
+### G3 ADC feed - UNKNOWN
+
+Which code fills the per-phase tables at `Y-0x0EE`, `Y-0x116`, `Y-0x13E` from
+ADC samples, and how the sampling window is gated, was not traced.
+
+### Errata recorded this session
+
+- The charter's `col 13` for the ID is wrong; the ID is at col 3-4 and col 13
+  holds the FE value. (Restated because it recurs.)
+- `0x062B` is not the printed FE value: it holds thousands while the display
+  shows a two-digit magnitude.
