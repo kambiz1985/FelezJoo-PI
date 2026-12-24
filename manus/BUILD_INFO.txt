@@ -1,11 +1,13 @@
-Source: x3clone.ino
+Source: firmware/x3clone/x3clone.ino
 Target: ATmega328P, F_CPU=20000000, -Os
+Source fix: classifier line-1 display is entered only for sigFlag, matching original positive-target search screen.
 Build command: cd firmware/x3clone && make clean && make hex
-Build output: x3clone_build_from_source.hex
+Build output: x3clone_build_from_source.hex / x3clone_final_audited.hex
 
 SHA-256:
-0bac557d822518ef6721d93e7df66b2137bef0f546d49a4602e34c22ee1865a0  manus/x3clone_build_from_source.hex
-158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542  manus/FelezJoo_x3clone_FINAL.hex
+87da9bdba473c541f791e32924742cb82796cfbb58b04cda80ed58fd895abcad  manus/x3clone_build_from_source.hex
+87da9bdba473c541f791e32924742cb82796cfbb58b04cda80ed58fd895abcad  manus/x3clone_final_audited.hex
+158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542  manus/FelezJoo_x3clone_FINAL.hex (legacy artifact)
 e3e10185e502ed1d2b0768d1a17a537f7c648de09bc5b35de2160e1b89a2df90  manus/x3_335_eeprom_full.hex
 
 Compiler output:
@@ -13,12 +15,15 @@ mkdir -p build
 avr-gcc -mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -fno-exceptions -fno-threadsafe-statics -fno-rtti -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -x c++ x3clone.ino -o build/x3clone.elf -Wl,--gc-sections
 avr-objcopy -O ihex -R .eeprom build/x3clone.elf build/x3clone.hex
 avr-size --format=avr --mcu=atmega328p build/x3clone.elf
+
 AVR Memory Usage
 ----------------
 Device: atmega328p
 
-Program:    9324 bytes (28.5% Full)
+Program:    9316 bytes (28.4% Full)
 (.text + .data + .bootloader)
 
 Data:        367 bytes (17.9% Full)
 (.data + .bss + .noinit)
+
+Diagnostics: 0 compiler warnings; make test-all: 4228 passed, 0 failed; refmodel: 25 assertions passed.

@@ -812,7 +812,10 @@ static void showMainLine1(void)
   for (uint8_t i = 0; i < 16; i++) b[i] = ' ';
   b[16] = 0;
 
-  if (sigFlag || targetOn) {
+  /* The original enters the ID/FE line only on the iron-signal path.  A
+   * positive target keeps the normal search/settings line on row 1; its
+   * magnitude is still shown on row 2 through targetOn. */
+  if (sigFlag) {
     /* [P] display map, proven: "ID:nn" at cols 3-4 (site 0x31ac),
      * class word right-aligned to col 11, ':' at 12, signed FE at 13-15
      * (site 0x342c, format %c%u). */

@@ -38,7 +38,41 @@ const CYC_PER_US = 20;
 const X3_SEEDS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 function eeprom(kind) {
-  return Uint8Array.from(fs.readFileSync(path.join(HERE, '..', 'x3_reference', `eeprom_x3_335_${kind}.eep`)));
+  const base = path.join(HERE, '..', 'x3_reference', `x3_335_eeprom_${kind}`);
+  const raw = `${base}.eep`;
+  if (fs.existsSync(raw)) return Uint8Array.from(fs.readFileSync(raw));
+
+  /* The repository release artifact is Intel HEX.  Decode it in-memory so
+   * this comparison does not require a generated, untracked .eep fixture. */
+  const hex = `${base}.hex`;
+  const mem = new Uint8Array(1024).fill(0xff);
+  let upper = 0;
+  let eof = false;
+  for (const [index, line0] of fs.readFileSync(hex, 'ascii').split(/\r?\n/).entries()) {
+    const line = line0.trim();
+    if (!line) continue;
+    if (!line.startsWith(':')) throw new Error(`${hex}:${index + 1}: invalid Intel HEX`);
+    const rec = Buffer.from(line.slice(1), 'hex');
+    if (rec.length < 5 || [...rec].reduce((a, x) => a + x, 0) % 256) {
+      throw new Error(`${hex}:${index + 1}: invalid Intel HEX checksum`);
+    }
+    const count = rec[0];
+    const addr = rec.readUInt16BE(1);
+    const type = rec[3];
+    if (count !== rec.length - 5) throw new Error(`${hex}:${index + 1}: invalid Intel HEX length`);
+    if (type === 0) {
+      const start = (upper << 16) + addr;
+      if (start < 0 || start + count > mem.length) throw new Error(`${hex}:${index + 1}: EEPROM address out of range`);
+      mem.set(rec.subarray(4, 4 + count), start);
+    } else if (type === 1) {
+      eof = true;
+    } else if (type === 4) {
+      if (count !== 2) throw new Error(`${hex}:${index + 1}: invalid linear address`);
+      upper = rec.readUInt16BE(4);
+    }
+  }
+  if (!eof) throw new Error(`${hex}: missing EOF record`);
+  return mem;
 }
 function blank() { return new Uint8Array(1024).fill(0xff); }
 function mean(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
@@ -46,6 +80,7 @@ function variance(a) { const m = mean(a); return a.reduce((s, x) => s + (x - m) 
 
 const BUILDS = [
   { name: 'x3 FULL', hex: path.join(ROOT, 'FelezJoo_PI_v3_00.hex'), symbols: path.join(HERE, 'symbols_x3.json'), eeprom: eeprom('full'), x3: true, skipDataSeed: true },
+  { name: 'x3 clone audited', hex: path.join(HERE, '..', 'build', 'x3clone.hex'), symbols: path.join(HERE, 'symbols_clone.json'), eeprom: eeprom('full'), x3: true, skipDataSeed: true },
   { name: 'v16.18 prev', hex: path.join(HERE, 'prev', 'v16.18_prev.hex'), symbols: path.join(HERE, 'prev', 'symbols_v16.18_prev.json'), eeprom: blank(), x3: false, skipDataSeed: false },
   { name: 'v16.18 new', hex: path.join(ROOT, 'firmware/x3fix/v16.18/FelezJoo_v16.18_x3fix.hex'), symbols: path.join(HERE, 'symbols_v16.18.json'), eeprom: blank(), x3: false, skipDataSeed: false },
   { name: 'v16.21 prev', hex: path.join(HERE, 'prev', 'v16.21_prev.hex'), symbols: path.join(HERE, 'prev', 'symbols_v16.21_prev.json'), eeprom: blank(), x3: false, skipDataSeed: false },
