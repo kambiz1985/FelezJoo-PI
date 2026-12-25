@@ -20,6 +20,21 @@ cd firmware/x3fix/sim
 node timing.js
 ```
 
+## Verify ADC sample-and-hold timing
+
+The corrected harness captures the analog input 1.5 ADC clocks after `ADSC`
+and completes the conversion after 13 ADC clocks. The regression runs the
+original x3 image and checks the cycle-level event ordering:
+
+```bash
+node firmware/x3clone/sim/adc_sample_hold.test.js
+```
+
+At 20 MHz with ADC prescaler `/32`, the expected values are 48 CPU cycles
+(2.4 us) to sample-and-hold, 416 CPU cycles (20.8 us) to conversion complete,
+and an 18.4 us gap between them. These are `SIM-MEASURED` harness results,
+not oscilloscope measurements.
+
 Rows: original x3 3.00, x3 reference reconstruction, x3 calibration firmware,
 and the five x3fix variants.  Output is written to `timing_results.json` and
 the console.

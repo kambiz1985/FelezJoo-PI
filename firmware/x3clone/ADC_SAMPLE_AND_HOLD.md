@@ -1,7 +1,11 @@
 # ADC sample-and-hold instant
 
-Hardware facts in this note come from the original designer, Engineer Hamid
-(forum explanation), and are scope-verified. They are treated as PROVEN here.
+The timing model in this note is based on the original designer's forum
+explanation by Engineer Hamid and the ATmega328P ADC timing model. The
+source discussion is the FelezJoo forum topic ["فلزجو ورژن جدید هوش
+مصنوعی"](https://www.felezjoo.com/viewtopic.php?f=8&t=5142&p=203665).
+The avr8js observations below are `SIM-MEASURED`; they are not oscilloscope
+measurements. No oscilloscope capture is claimed as evidence here.
 
 ## The behaviour
 
@@ -56,11 +60,30 @@ cpu.addClockEvent(() => {                      // fires at ADSC + shDelay
 ```
 
 `adcStarts[]` now records the **S/H cycle** and also keeps `adscCycle` and
-`shDelay`, so timing analysis can express either convention.
+`shDelay`, so timing analysis can express either convention. The regression
+test `firmware/x3clone/sim/adc_sample_hold.test.js` executes the original x3
+image and asserts the 48-cycle S/H aperture and the 416-cycle conversion
+window. Its current result is 112 ADC0 starts and 98 ADC0 reads, with zero
+failures.
 
 avr8js lands clock events on instruction boundaries, so the realised delay is
 `shDelay` plus or minus one CPU cycle (0.05 us at 20 MHz). That quantisation is
 smaller than the 0.3 us acceptance band and is not corrected.
+
+Run the regression directly with:
+
+```bash
+node firmware/x3clone/sim/adc_sample_hold.test.js
+```
+
+Expected output includes:
+
+```text
+ADC S/H regression: PASS (112 ADC0 starts, 98 reads)
+  ADSC -> S/H: 48 cycles = 2.4 us
+  ADSC -> result: 416 cycles = 20.8 us
+  S/H -> result: 18.4 us
+```
 
 ## Consequences for the acceptance numbers
 
