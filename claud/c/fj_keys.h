@@ -1,6 +1,6 @@
 /* Main-screen keys of x3 3.35 FULL.
  * LEFT/RIGHT: flash 0x4170..0x42C8 (sensitivity). UP: 0x3BB6..0x3BD6.
- * OK (PB5) calls the menu at 0x1034; DOWN (PC2) calls pinpoint at 0x858. */
+ * OK (PB5) calls the menu at 0x1034; DOWN (PC2) re-balances (routine at 0x858). */
 #ifndef FJ_KEYS_H
 #define FJ_KEYS_H
 #include <stdint.h>
