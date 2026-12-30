@@ -12,9 +12,13 @@
 #include <string.h>
 #include <math.h>
 #include <util/delay_basic.h>
+#include <util/delay.h>
 #include "fj_hw.h"
 #include "fj_lcd_hw.h"
 #include "fj_search.h"
+#include "fj_boot.h"
+#include "../c/fj_echo.h"
+#include "../c/fj_echo_delay.h"
 #include "../c/fj_screens.h"
 #include "../c/fj_power.h"
 
@@ -81,6 +85,10 @@ static uint8_t  s_bar;          /* 0x062B */
 static uint8_t  s_blinkcnt;     /* Y+0x173 */
 static uint16_t s_mag3[3];      /* Y+0x34 */
 static uint8_t  s_m3idx;        /* r20 */
+static uint8_t  s_speed;        /* EEPROM[4], menu "Speed" */
+static uint8_t  s_iron_r;       /* EEPROM[5], menu "Iron Reject" */
+static uint8_t  s_contrast;     /* EEPROM[8], menu "Contrast" */
+static uint8_t  s_integ_s;      /* EEPROM[11], menu "Integ.W" */
 int16_t  fj_glide_delta;        /* Y+0, applied once per pulse by the frame loop */
 volatile uint8_t fj_sig_u8, fj_sound_u8, fj_vol_u8, fj_fe_label_u8;
 
@@ -371,6 +379,262 @@ static void bar_block(uint16_t avg)
     s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
 }
 
+/* 0x4D34: millisecond delay (0x1388 x 4 cycles at 20 MHz). */
+static void fj_delay_ms(uint16_t ms) { while (ms--) _delay_ms(1); }
+
+/* Redraw the status line, flash 0x78E (same text as the boot screen). */
+static void status_line(void)
+{
+    char l[16];
+    fj_status(l, s_view, s_sens, (int8_t)s_delay, s_freq, s_pulse);
+    fj_lcd_goto(0, 0);
+    for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
+}
+/* ---- main-screen keys ----
+ * OK = PB5, DOWN = PC2, RIGHT = PC3, UP = PC4, LEFT = PC5 (active low).
+ * Original order: UP 0x3BB6, sensitivity 0x4170, OK/DOWN 0x4450,
+ * battery 0x44C4, counter 0x4686. */
+#define K_OK    ((PINB & 0x20) == 0)
+#define K_DOWN  ((PINC & 0x04) == 0)
+#define K_RIGHT ((PINC & 0x08) == 0)
+#define K_UP    ((PINC & 0x10) == 0)
+#define K_LEFT  ((PINC & 0x20) == 0)
+
+static void status_line(void);
+static void menu(void);
+
+/* UP key 0x3BB6..0x3C0C and the view screens 0x3C0E..0x3DE2. */
+static void up_key(uint16_t avg)
+{
+    if (!K_UP) return;
+    TCCR2A = 0;
+    TCCR2B = 0;
+    s_view = s_view < 2 ? (uint8_t)(s_view + 1) : 0;
+    status_line();
+    s_hold = 0;
+    s_y72 = 0;
+    s_y75 = 0;
+    fj_delay_ms(180);
+    if (s_view == 1) {
+        char b[8];
+        uint8_t n = u2s(b, avg);
+        fj_lcd_goto(2, 0);
+        for (uint8_t i = 0; i < n; i++) fj_lcd_char((uint8_t)b[i]);
+        for (uint8_t i = n; i < 5; i++) fj_lcd_char(' ');
+    } else if (s_view == 2) {
+        for (uint8_t j = 0; j < 3; j++) {
+            char b[8];
+            uint16_t v = (uint16_t)((uint16_t)(s_refv[j] - s_mean[j]) / 13);
+            uint8_t n = u2s(b, v);
+            fj_lcd_goto((uint8_t)(2 + 5 * j), 0);
+            for (uint8_t i = 0; i < n; i++) fj_lcd_char((uint8_t)b[i]);
+            for (uint8_t i = n; i < 3; i++) fj_lcd_char(' ');
+        }
+    }
+}
+/* LEFT/RIGHT sensitivity, flash 0x4170..0x42C8. */
+static void sens_key(void)
+{
+    if (!K_RIGHT && !K_LEFT) return;
+    uint8_t first = K_RIGHT ? 1 : 2;
+    s_view = 0;
+    if (s_volume) {
+        TCCR2A = 0;
+        TCCR2B = 0;
+    } else if (s_light) {
+        OCR0A = (uint8_t)(s_light * 14 - 142);
+    }
+    fj_lcd_clear();                                       /* 0x47AC */
+    {
+        char l[16];
+        memset(l, ' ', 16);
+        memcpy(l, "  Sensitivity:", 14);                   /* flash 0x04D1 */
+        fj_lcd_line(0, l);
+    }
+    fj_delay_ms(25);
+    for (uint8_t i = 0; i < 9; i++) {
+        if ((K_RIGHT || first == 1) && s_sens < 20) { s_sens++; i = 1; }
+        if ((K_LEFT || first == 2) && s_sens >= 2)  { s_sens--; i = 1; }
+        first = 0;
+        {
+            char b[8];
+            uint8_t n = u2s(b, s_sens);
+            fj_lcd_goto(7, 1);                            /* 0x429E */
+            for (uint8_t k = 0; k < n; k++) fj_lcd_char((uint8_t)b[k]);
+        }
+        fj_delay_ms(175);
+    }
+    if (s_sens != eeprom_read_byte((const uint8_t *)FJ_EE_SENS))
+        eeprom_update_byte((uint8_t *)FJ_EE_SENS, s_sens);
+    sens_thresholds();
+    status_line();
+}
+
+/* DOWN re-balance, flash 0x858 (called from 0x447A). */
+static void rebalance(void)
+{
+    TCCR2A = 0;
+    TCCR2B = 0;
+    s_view = 0;
+    fj_boot_acquire();
+    {
+        uint8_t echo = fj_echo(fj_btbl);
+        if (echo) {
+            fj_echo_idx = echo;
+            s_delay = fj_delay(echo);
+            s_thr = 0;
+            for (uint8_t i = 0; i < 91; i++) s_ring[i] = 0;
+            s_idx = 0;
+            s_wait = 0;
+            s_iron = 0;
+        }
+    }
+    status_line();
+}
+
+/* OK / DOWN block, flash 0x4450..0x44C2. */
+static void ok_down(void)
+{
+    if (K_OK) {
+        menu();
+        s_y72 = 0;
+        s_hold = 0;
+        s_y75 = 0;
+        s_hold2 = 0;
+        s_blink = 0;
+    }
+    if (K_DOWN) {
+        rebalance();
+        s_hold = 0;
+        s_y72 = 0;
+        s_y75 = 0;
+        s_hold2 = 0;
+        s_blink = 0;
+    }
+}
+/* Settings menu, flash 0x1034. Texts and limits come from the item-8 work
+ * (claud/c/fj_menu.h). Password stays OFF (owner exception), About "<!>".
+ * UNVERIFIED against the oracle: layout, key repeat and save order. */
+enum { M_FREQ, M_PULSE, M_DELAY, M_INTEG, M_GROUND, M_SPEED, M_IRON,
+       M_LIGHT, M_CONTRAST, M_VOLUME, M_TONE, M_PASSWORD, M_ABOUT, M_N };
+static const char *const m_name[M_N] = {
+    "Frequency", "Pulse Width", "Delay", "Integ.W", "Ground", "Speed",
+    "Iron Reject", "BackLight", "Contrast", "Volume", "Tone", "Password", "About"
+};
+static uint16_t m_get(uint8_t i)
+{
+    switch (i) {
+    case M_FREQ: return s_freq;
+    case M_PULSE: return s_pulse;
+    case M_DELAY: return s_delay;
+    case M_INTEG: return s_integ_s;
+    case M_GROUND: return s_ground;
+    case M_SPEED: return s_speed;
+    case M_IRON: return s_iron_r;
+    case M_LIGHT: return s_light;
+    case M_CONTRAST: return s_contrast;
+    case M_VOLUME: return s_volume;
+    case M_TONE: return s_tone;
+    default: return 0;
+    }
+}
+static void m_set(uint8_t i, int v)
+{
+    if (v < 0) v = 0;
+    switch (i) {
+    case M_FREQ:
+        s_freq = (uint16_t)v;
+        fj_period_us = (uint16_t)((1000000UL + s_freq / 2) / s_freq);
+        break;
+    case M_PULSE: s_pulse = (uint16_t)v; fj_pulse_us = s_pulse; break;
+    case M_DELAY: s_delay = (uint8_t)v; break;
+    case M_INTEG:
+        s_integ_s = (uint8_t)v;
+        window_setup(s_delay, s_integ_s);
+        break;
+    case M_GROUND: s_ground = (uint8_t)v; break;
+    case M_SPEED: s_speed = (uint8_t)v; break;
+    case M_IRON: s_iron_r = (uint8_t)v; break;
+    case M_LIGHT: s_light = (uint8_t)v; OCR0A = (uint8_t)(v * 14 - 142); break;
+    case M_CONTRAST: s_contrast = (uint8_t)v; OCR0B = (uint8_t)(v * 2); break;
+    case M_VOLUME: s_volume = (uint8_t)v; break;
+    case M_TONE: s_tone = (uint8_t)v; s_sound = (uint8_t)v; break;
+    default: break;
+    }
+}
+static void m_line(uint8_t item, uint8_t cur, char l[16])
+{
+    char t[24];
+    uint16_t v = m_get(item);
+    memset(l, ' ', 16);
+    if (item == M_PASSWORD)
+        snprintf(t, sizeof t, " %-12sOFF", m_name[item]);
+    else if (item == M_ABOUT)
+        snprintf(t, sizeof t, " %-12s<!>", m_name[item]);
+    else if (item == M_DELAY)
+        snprintf(t, sizeof t, " %-12s+%u", m_name[item], (unsigned)v);
+    else if ((item == M_GROUND || item == M_IRON || item == M_LIGHT ||
+              item == M_VOLUME) && v == 0)
+        snprintf(t, sizeof t, " %-12sOFF", m_name[item]);
+    else
+        snprintf(t, sizeof t, " %-12s%u", m_name[item], (unsigned)v);
+    memcpy(l, t, 16);
+    if (item == cur) l[0] = 0;
+}
+static void menu(void)
+{
+    uint8_t cur = 0, top = 0;
+    char l0[16], l1[16];
+    for (;;) {
+        m_line(cur == top ? cur : top, cur, l0);
+        m_line((uint8_t)(top + 1), cur, l1);
+        fj_lcd_line(0, l0);
+        fj_lcd_line(1, l1);
+        fj_delay_us(200);
+        if (K_DOWN) {
+            if (cur < M_N - 1) cur++;
+            if (cur > top + 1) top = (uint8_t)(cur - 1);
+            fj_delay_us(120);
+        } else if (K_UP) {
+            if (cur) cur--;
+            if (cur < top) top = cur;
+            fj_delay_us(120);
+        } else if (K_RIGHT || K_LEFT) {
+            int d = K_RIGHT ? 1 : -1;
+            int v = (int)m_get(cur);
+            switch (cur) {
+            case M_FREQ: v += d; if (v < 35) v = 999; if (v > 999) v = 35; break;
+            case M_PULSE: v += 5 * d; if (v < 100) v = 500; if (v > 500) v = 100; break;
+            case M_DELAY: v += 2 * d; if (v < 0) v = 0; if (v > 98) v = 98; break;
+            case M_INTEG: v += d; if (v < 10) v = 98; if (v > 98) v = 10; break;
+            case M_GROUND: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
+            case M_SPEED: v += d; if (v < 1) v = 10; if (v > 10) v = 1; break;
+            case M_IRON: v += d; if (v < 0) v = 30; if (v > 30) v = 0; break;
+            case M_LIGHT: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
+            case M_CONTRAST: v += d; if (v < 0) v = 43; if (v > 43) v = 0; break;
+            case M_VOLUME: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
+            case M_TONE: v += d; if (v < 1) v = 12; if (v > 12) v = 1; break;
+            default: break;
+            }
+            if (cur <= M_TONE) m_set(cur, v);
+            fj_delay_us(150);
+        } else if (K_OK) {
+            break;
+        }
+    }
+    eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
+    eeprom_update_word((uint16_t *)FJ_EE_PULSE, s_pulse);
+    eeprom_update_byte((uint8_t *)FJ_EE_DELAY, s_delay);
+    eeprom_update_byte((uint8_t *)FJ_EE_INTEG_S, s_integ_s);
+    eeprom_update_byte((uint8_t *)FJ_EE_TONE, s_tone);
+    eeprom_update_byte((uint8_t *)FJ_EE_FE_K, s_ground);
+    eeprom_update_byte((uint8_t *)FJ_EE_SENS, s_sens);
+    eeprom_update_byte((uint8_t *)FJ_EE_LIGHT, s_light);
+    eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
+    while (K_OK) { }
+    fj_lcd_clear();
+}
+
 /* No-target path, flash 0x3464..0x3562. */
 static void no_target(void)
 {
@@ -384,7 +648,8 @@ static void no_target(void)
             s_status_dirty = 0;
             char l[16];
             fj_status(l, 0, s_sens, (int8_t)s_delay, s_freq, s_pulse);
-            fj_lcd_put(0, 0, l);                             /* 0x078E */
+            fj_lcd_goto(0, 0);
+            for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
         }
     }
 }
@@ -527,11 +792,13 @@ void fj_search(void)
         }
 
         fj_dbg_stage = 3;
-        /* ---- UP key, flash 0x3BB6 (no key -> straight to the update) ---- */
+        /* ---- UP key, flash 0x3BB6 ---- */
+        up_key(avg);
         if (s_view == 0)
             baseline_update(avg);                            /* 0x3DE2 */
         reference_update();                                  /* 0x3F38 */
         fj_dbg_stage = 7;
+        sens_key();                                          /* 0x4170 */
 
         fj_dbg_stage = 4;
         /* ---- frame pacing, flash 0x43C0..0x442E: pad the loop to the period ---- */
@@ -545,6 +812,7 @@ void fj_search(void)
         }
 
         fj_dbg_stage = 5;
+        ok_down();                                           /* 0x4450 */
         /* ---- battery, flash 0x44C4 ---- */
         s_batt = fj_batt_dv(adc_read(0x41));
         {

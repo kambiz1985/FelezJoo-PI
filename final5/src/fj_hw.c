@@ -119,10 +119,17 @@ __asm__ __volatile__(
 "    lds r26, fj_echo_idx\n    ldi r30, 0x73\n    sub r30, r26\n    lds r26, fj_phase\n"
 "    sub r30, r26\n    sts fj_blank, r30\n"
      BLANK
-/* path taken without a target (glide block skipped) */
-"    lds r30, 0x0100\n    lds r31, 0x0101\n    sbiw r30, 0\n    nop\n    nop\n    rjmp .+0\n"
-"    ldi r24, 0x6B\n13: dec r24\n    brne 13b\n"
+/* 0x2A6E..0x2ABC: tone glide, once per pulse; the delay loops of 0x2ABE
+ * stand in for the glide when it does not apply. */
+"    lds r30, fj_sig_u8\n    tst r30\n    breq 20f\n"
+"    lds r30, fj_sound_u8\n    cpi r30, 9\n    breq 21f\n    cpi r30, 10\n    brne 20f\n"
+"21: lds r30, fj_vol_u8\n    tst r30\n    breq 20f\n"
+"    lds r30, fj_fe_label_u8\n    tst r30\n    brne 20f\n"
+"    call fj_glide_pulse\n"
+"    rjmp 22f\n"
+"20: nop\n    nop\n    nop\n    nop\n    nop\n    ldi r24, 0x6B\n13: dec r24\n    brne 13b\n"
 "    ldi r24, 2\n    ldi r25, 0\n14: sbiw r24, 1\n    brne 14b\n"
+"22:"
 "    lds r26, fj_period_us\n    lds r27, fj_period_us+1\n    subi r26, 0x68\n    sbci r27, 0x03\n"
 "    call fj_delay698\n"
 "    ldi r24, 1\n    ldi r25, 0\n15: sbiw r24, 1\n    brne 15b\n"
