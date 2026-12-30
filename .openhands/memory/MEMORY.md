@@ -74,8 +74,9 @@
 - Signal-path drop needs sum0<ref0 AND sum1<ref1 AND sum2<ref2 (0x2E54/0x2E66/
   0x2E78). Window 2 saturates at 512 in the sim, so ref2=6144=sum2 and the
   ID/FE history never fills -> the ID/FE display 0x3156..0x3436 is unreachable.
-- Audio: main-loop glide (0x365C) divides by 14; the per-pulse glide in the
-  frame (0x2A94..0x2ABC) divides by the pulse index 0x061F+1 (NOT 14).
-  Oracle leaves OCR2A=6 at boot (beep 0x2464/0x2AB8); clone leaves 0, so the
-  glide stalls 1 count low. Boot beep is item 9.2 work.
+- Audio glide, decoded and implemented 2026-12-30: per pulse (frame block
+  0x2A6E..0x2ABC) OCR2A = Y+0x16E + (int16)(Y+0 * (0x061F+1)) / 14; 0x5136 is
+  a 16x16 MULTIPLY (0x511A), 0x5166 a signed 16/16 divide (0x5140). Entry
+  needs sig!=0, Sound in {9,10}, Volume!=0, r19==0. Adding 5 nop to the
+  no-glide path keeps the ADC event aligned (else pulse diffs 6).
 - Flash strings: 0x02A5="%u", 0x03DE="%u ", 0x0472="Balancing  ".
