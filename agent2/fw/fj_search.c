@@ -74,6 +74,15 @@ static uint16_t s_idraw;        /* 0x0543 */
 static uint8_t  s_id;           /* Y-0x6F */
 static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
 static uint8_t  s_fe_label;     /* r19 */
+static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
+static uint8_t  s_note_off;     /* 0x0625 */
+static uint8_t  s_y6e;          /* Y+0x16E */
+static uint8_t  s_bar;          /* 0x062B */
+static uint8_t  s_blinkcnt;     /* Y+0x173 */
+static uint16_t s_mag3[3];      /* Y+0x34 */
+static uint8_t  s_m3idx;        /* r20 */
+int16_t  fj_glide_delta;        /* Y+0, applied once per pulse by the frame loop */
+volatile uint8_t fj_sig_u8, fj_sound_u8, fj_vol_u8, fj_fe_label_u8;
 
 /* Test probes only (absent from the original): last window sum and average. */
 uint16_t fj_dbg_sum, fj_dbg_avg;
@@ -255,6 +264,113 @@ static void id_fe(void)
     s_fe_label = label_fe ? 1 : 0;
 }
 
+static void idle_line(uint16_t avg);
+
+/* One pulse of the tone glide, flash 0x2A94..0x2ABC: OCR2A = Y+0x16E + (Y+0)/14.
+ * Called from the 14-pulse frame loop, not from the main loop. */
+void fj_glide_pulse(void)
+{
+    int16_t q = (int16_t)(fj_glide_delta / 14);
+    OCR2A = (uint8_t)(s_y6e + q);
+}
+
+/* Audio, flash 0x3564..0x37C0. The mute path is 0x37AE. */
+static void audio(void)
+{
+    if (!s_sig || s_fe_label || s_volume == 0 || s_batt < 145) {   /* 0x3564 */
+        TCCR2A = 0;
+        TCCR2B = 0;
+        s_y6e = 0;
+        return;
+    }
+    uint8_t tone = s_sound;                                        /* 0x3592 */
+    if (tone >= 9) {
+        TCCR2A = 0x42;                                             /* 0x359C */
+        TCCR2B = 5;
+        if (tone == 9 || tone == 10) {
+            s_bar = (uint8_t)(logf((float)(s_mag / 3)) * 21.0f);    /* 0x35B0 */
+            if (tone == 10) s_bar = s_bar < 191 ? (uint8_t)(255 - s_bar) : 64;
+            else            s_bar = s_bar < 191 ? (uint8_t)(s_bar - 192) : 255;
+        } else if (tone == 11) {                                    /* 0x3620 */
+            OCR2A = s_id ? (uint8_t)(2 * s_id - 199) : 57;
+        } else if (tone == 12) {                                    /* 0x363A */
+            OCR2A = s_id ? (uint8_t)(255 - 2 * s_id) : 255;
+        }
+        if (tone == 9 || tone == 10) {                              /* 0x365C */
+            if (s_y6e) {
+                int16_t d = (int16_t)((int16_t)s_bar - (int16_t)OCR2A);
+                fj_glide_delta = d;                                 /* Y+0 for the frame loop */
+                s_bar = (uint8_t)(OCR2A + d / 14);
+            }
+            OCR2A = s_bar;
+            s_y6e = s_bar;
+        }
+        return;
+    }
+    uint16_t v = (uint16_t)(s_mag - s_neg_th);                      /* 0x36BA */
+    if (v < 150) v = (uint16_t)(v / 10);
+    else v = 15;
+    s_bar = (uint8_t)(v + s_note_off);
+    OCR2A = s_bar < 45 ? s_bar : 45;                                /* 0x36EC */
+    TCCR2A = 0x83;                                                  /* 0x36FC */
+    switch (tone) {                                                 /* 0x3702 */
+    case 8: TCCR2B = s_mag >= 0x05DD ? 6 : (s_mag >= 0x97 ? 5 : 4); break;
+    case 1: TCCR2B = 4; break;
+    case 2: TCCR2B = 5; break;
+    case 3: TCCR2B = 6; break;
+    case 4: TCCR2B = TCCR2B == 4 ? 5 : 4; break;
+    case 5: TCCR2B = TCCR2B == 5 ? 6 : 5; break;
+    case 6: TCCR2B = TCCR2B == 4 ? 6 : 4; break;
+    case 7: TCCR2B = TCCR2B == 4 ? 5 : (TCCR2B == 5 ? 6 : 4); break;
+    default: break;
+    }
+}
+
+/* Bar and signal number, flash 0x37C0..0x3A16. */
+static void bar_block(uint16_t avg)
+{
+    if (s_batt < 145) return;                                       /* 0x37CA */
+    if (!s_sig) { idle_line(avg); return; }                         /* 0x37E0 */
+    if (s_volume || s_light) {                                      /* 0x37EE */
+        if (s_fe_label) {
+            OCR0A = (uint8_t)(s_light * 14 - 142);                  /* 0x3840 */
+        } else {
+            uint16_t div = (uint16_t)(s_freq / 150);                 /* 0x3812 */
+            if (++s_blinkcnt >= div) {                                 /* 0x3804 */
+                OCR0A = OCR0A == 127 ? 169 : 127;                    /* 0x3826 */
+                s_blinkcnt = 0;
+            }
+        }
+    }
+    fj_lcd_goto(0, 1);                                               /* 0x37C0 */
+    uint16_t v = (uint16_t)((uint16_t)(s_mag - s_neg_th) >> 1) + 3;  /* 0x384E */
+    s_bar = (uint8_t)logf((float)v);
+    uint8_t i = 1;
+    while (s_bar >= i && i < 8) {                                    /* 0x3886 */
+        fj_lcd_char(i);
+        i++;
+    }
+    if (s_bar >= 8) fj_lcd_char(0xFF);                               /* 0x38B4 */
+    for (uint8_t k = (uint8_t)(9 - i); k; k--) fj_lcd_char(' ');      /* 0x38C8 */
+    s_mag = (uint16_t)(s_mag / 3);                                   /* 0x38E0 */
+    if (s_mag > 999) s_mag = 999;                                    /* 0x38F8 */
+    s_mag3[s_m3idx] = s_mag;                                         /* 0x3914 */
+    s_mag = 0;
+    uint8_t n = 0;
+    while (n < 3 && s_mag3[n]) {                                     /* 0x393A */
+        s_mag = (uint16_t)(s_mag + s_mag3[n]);
+        n++;
+    }
+    if (n) s_mag = (uint16_t)(s_mag / n);                            /* 0x3988 */
+    char b[8];
+    u2s(b, s_mag);
+    fj_lcd_goto(8, 1);                                               /* 0x39CA */
+    for (const char *p = b; *p; p++) fj_lcd_char((uint8_t)*p);
+    if (s_mag < 10) { fj_lcd_char(' '); fj_lcd_char(' '); }           /* 0x39E8 */
+    else if (s_mag < 100) fj_lcd_char(' ');                          /* 0x39FE */
+    s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
+}
+
 /* No-target path, flash 0x3464..0x3562. */
 static void no_target(void)
 {
@@ -349,6 +465,13 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_id = 0;
     s_fe = 0;
     s_fe_label = 0;
+    s_sound = eeprom_read_byte((const uint8_t *)10);   /* 0x0654 */
+    s_note_off = eeprom_read_byte((const uint8_t *)0x25);
+    s_y6e = 0;
+    s_bar = 0;
+    s_blinkcnt = 0;
+    s_m3idx = 0;
+    for (uint8_t j = 0; j < 3; j++) s_mag3[j] = 0;
     sens_thresholds();
 }
 
@@ -388,12 +511,18 @@ void fj_search(void)
 
             if (!s_iron || (uint16_t)(avg + 20) >= s_thr || s_batt < 145) {
                 no_target();                                 /* 0x3464 */
-                idle_line(avg);                              /* 0x3562 -> 0x3A16 */
             } else {
                 signal_path();                               /* 0x2D8A */
                 id_fe();                                     /* 0x306A */
-                /* audio 0x3564 and bar 0x37C0: not implemented yet */
-                if (!s_sig) idle_line(avg);                  /* 0x37EC -> 0x3A16 */
+            }
+            fj_sig_u8 = s_sig ? 1 : 0;
+            fj_sound_u8 = s_sound;
+            fj_vol_u8 = s_volume;
+            fj_fe_label_u8 = s_fe_label;
+            audio();                                         /* 0x3564 */
+            if (s_batt >= 145) {                             /* 0x37CA */
+                if (!s_sig) idle_line(avg);                  /* 0x37E0 -> 0x3A16 */
+                else bar_block(avg);                         /* 0x37C0..0x3A14 */
             }
         }
 

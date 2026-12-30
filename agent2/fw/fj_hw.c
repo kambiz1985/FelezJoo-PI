@@ -119,7 +119,9 @@ __asm__ __volatile__(
 "    lds r26, fj_echo_idx\n    ldi r30, 0x73\n    sub r30, r26\n    lds r26, fj_phase\n"
 "    sub r30, r26\n    sts fj_blank, r30\n"
      BLANK
-/* path taken without a target (glide block skipped) */
+/* 0x2A6E tone glide is NOT implemented yet: the original divides Y+0 by the
+ * pulse index (0x061F+1), not by 14, so the shape needs its own decode pass.
+ * The skip path (0x2ABE) below is what the original runs without a target. */
 "    lds r30, 0x0100\n    lds r31, 0x0101\n    sbiw r30, 0\n    nop\n    nop\n    rjmp .+0\n"
 "    ldi r24, 0x6B\n13: dec r24\n    brne 13b\n"
 "    ldi r24, 2\n    ldi r25, 0\n14: sbiw r24, 1\n    brne 14b\n"
