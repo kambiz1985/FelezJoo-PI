@@ -7,7 +7,7 @@
 #endif
 #define FJ_STR2(x) #x
 #define FJ_STR(x) FJ_STR2(x)
-__asm__(".equ FJ_PAD, " FJ_STR(FJ_PAD) "\n.equ FJ_NOPS, " FJ_STR(FJ_NOPS) "\n");
+__asm__(".global fj_delay698\n.equ FJ_PAD, " FJ_STR(FJ_PAD) "\n.equ FJ_NOPS, " FJ_STR(FJ_NOPS) "\n");
 extern uint16_t fj_tbl[70], fj_pulse_us, fj_period_us;
 extern uint8_t fj_echo_idx;
 void fj_frame(void);
