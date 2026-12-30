@@ -8,10 +8,10 @@ Arduino) برای ATmega328P @ 20 MHz، هگز ساخته‌شده از همان
 
 | مورد | مقدار |
 |---|---|
-| هگز نهایی | `fw.hex` — sha256 `1c24330e77d4a08a18a6e91147e12c4ebbcd37c7a43a0d7bf59a0995501e8c44` |
+| هگز نهایی | `fw.hex` — sha256 `7c7e5a621730d6c58d95c4f799280ed5b2b91b205e0cf6fad4f016b20cb51bd5` |
 | مرجع (oracle) | `firmware/x3clone/x3_reference/x3_335_firmware_full.hex` — sha256 `f22364bcb6f7f451d64d36317189b986741b2fde609277f09da679d5beaccffc` |
 | EEPROM مرجع | `x3_335_eeprom_full.hex` — sha256 `e3e10185e502ed1d2b0768d1a17a537f7c648de09bc5b35de2160e1b89a2df90` |
-| حجم کد | text 8082 / data 202 / bss 595 بایت |
+| حجم کد | text 10178 / data 202 / bss 912 بایت |
 | بازسازی | `src/build.sh` همان `fw.hex` را بیت‌به‌بیت تولید می‌کند (sha256 یکسان) |
 
 ## محتوا

@@ -10,6 +10,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
+#include <util/delay_basic.h>
 #include "fj_hw.h"
 #include "fj_lcd_hw.h"
 #include "fj_search.h"
@@ -55,6 +57,23 @@ static uint8_t  s_pos_th;     /* r16 */
 static uint8_t  s_neg_th;     /* r17 */
 static uint16_t s_batt;       /* Y-0x16C, 0.1 V */
 static uint16_t s_ref[3][20]; /* Y-relative 20-entry windows, cleared at 0x3464 */
+
+/* ---- reference path, flash 0x3F38..0x415A ---- */
+static uint16_t s_rring[3][30]; /* Y-0xB2, Y-0x76, Y+0x3A */
+static uint8_t  s_ridx;         /* r21 */
+static uint16_t s_refv[3];      /* Y+50, Y+48, Y+46 */
+
+/* ---- signal path, flash 0x2D8A..0x306A ---- */
+static uint16_t s_mean[3];      /* Y-0x6A, Y-0x68, Y-0x66 */
+static uint8_t  s_histn;        /* Y-0x74 */
+static uint8_t  s_hidx;         /* r18 */
+static uint8_t  s_ground;       /* 0x0642 */
+static uint8_t  s_fe_cnt;       /* Y-0x70 */
+static uint8_t  s_y72;          /* Y-0x72 */
+static uint16_t s_idraw;        /* 0x0543 */
+static uint8_t  s_id;           /* Y-0x6F */
+static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
+static uint8_t  s_fe_label;     /* r19 */
 
 /* Test probes only (absent from the original): last window sum and average. */
 uint16_t fj_dbg_sum, fj_dbg_avg;
@@ -139,6 +158,103 @@ static void baseline_update(uint16_t avg)
         fj_delay_us((uint16_t)(31u * s_integ_m + 37u));
 }
 
+/* The oracle does every accumulate, word read and 32-bit divide through a
+ * call (0x50C4, 0x51DC, 0x5170); keeping them out of line reproduces its
+ * per-entry cost and therefore the frame period. */
+static __attribute__((noinline)) uint16_t rd16(const uint16_t *p) { return *p; }
+static __attribute__((noinline)) uint32_t acc32(uint32_t a, uint16_t v) { return a + v; }
+static __attribute__((noinline)) uint16_t div32(uint32_t a, uint8_t b) { return (uint16_t)(a / b); }
+
+/* Sums of the three sample windows, flash 0x046F/0x0493/0x04B7 (12 words each). */
+static void window_sums(uint16_t s[3])
+{
+    for (uint8_t j = 0; j < 3; j++) {
+        s[j] = 0;
+        for (uint8_t i = 0; i < 12; i++) s[j] = (uint16_t)(s[j] + rd16(&fj_tbl[18 * j + i]));
+    }
+}
+
+/* Reference path, flash 0x3F38..0x415A: 30-frame mean of the three window sums.
+ * Runs only without a target (iron == 0 and wait == 0); otherwise it pads the
+ * frame with the 2125-iteration loop of 0x415C (4 cycles each, 425 us). */
+static void reference_update(void)
+{
+    if (s_iron || s_wait) {
+        if (!s_y8b) _delay_loop_2(2125);          /* 0x4168: ldi 0x084D */
+        return;
+    }
+    uint16_t s[3];
+    window_sums(s);
+    for (uint8_t j = 0; j < 3; j++) s_rring[j][s_ridx] = s[j];
+    uint32_t acc[3] = { 0, 0, 0 };
+    uint8_t n = 0;
+    while (n < 30 && rd16(&s_rring[0][n])) {
+        for (uint8_t j = 0; j < 3; j++) acc[j] = acc32(acc[j], rd16(&s_rring[j][n]));
+        n++;
+    }
+    for (uint8_t j = 0; j < 3; j++)
+        s_refv[j] = n ? div32(acc[j], n) : 0xFFFF;         /* 0x4102..0x4148 */
+    s_ridx = s_ridx < 29 ? (uint8_t)(s_ridx + 1) : 0;      /* 0x414C */
+}
+
+/* Signal path, flash 0x2D8A..0x306A: drop of each window against the reference,
+ * 20-entry history and the three means (mean of the entries before the first 0). */
+static void signal_path(void)
+{
+    uint16_t s[3];
+    window_sums(s);
+    uint16_t d[3] = { 0, 0, 0 };
+    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] >= s_refv[2]) {   /* 0x2E48 */
+        d[0] = (uint16_t)(s_refv[0] - s[0]);
+        d[1] = (uint16_t)(s_refv[1] - s[1]);
+        d[2] = (uint16_t)(s_refv[2] - s[2]);
+    }
+    if (d[0] == 0 || d[0] >= 1500) return;                            /* 0x2EC2 */
+    for (uint8_t j = 0; j < 3; j++) s_ref[j][s_hidx] = d[j];          /* 0x2ED4 */
+    s_hidx = s_hidx < 19 ? (uint8_t)(s_hidx + 1) : 0;                 /* 0x2F26 */
+    uint32_t acc[3] = { 0, 0, 0 };
+    uint8_t n = 0;
+    while (n < 20 && rd16(&s_ref[0][n])) {                            /* 0x2F52 */
+        for (uint8_t j = 0; j < 3; j++) acc[j] = acc32(acc[j], rd16(&s_ref[j][n]));
+        n++;
+    }
+    s_histn = n;
+    for (uint8_t j = 0; j < 3; j++)
+        s_mean[j] = n ? div32(acc[j], n) : 0xFFFF;                    /* 0x3002 */
+}
+
+/* ID and FE, flash 0x306A..0x344A. Numeric part only for now: the display
+ * chain (0x3402..0x3436) is not reproduced yet. */
+static void id_fe(void)
+{
+    if (!s_sig || s_mean[0] < 10 || s_mean[1] < 10 || s_mean[2] < 10) return;
+    s_blink = 0;                                                      /* 0x30A8 */
+    if (s_mean[0] >= 1500) return;                                    /* 0x30BE */
+    float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
+    s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
+    s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
+    if (s_histn >= 3 && s_view == 0) s_y75 = 1;                       /* 0x3140..0x3156 */
+    /* display init 0x3156..0x31D4 not reproduced yet */
+
+    float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
+                   ((float)s_mean[0] * (float)s_refv[1])) + 0.65f;    /* 0x31D8 */
+    float x = s - logf(ratio) * 0.769f;                               /* 0x3258 */
+    x = x - (float)s_ground * 0.03f;                                  /* 0x3288 */
+    uint8_t neg = signbit(x) != 0;                                    /* 0x32B8 */
+    if (neg) x = s_ground ? -x : 0.0f;                                /* 0x32C4 */
+
+    uint8_t iron = s_ground && neg && s_id >= 25 && s_id < 74;        /* 0x32F2 */
+    if (iron) s_fe_cnt = s_fe_cnt < 4 ? (uint8_t)(s_fe_cnt + 1) : 4;   /* 0x3318 */
+    else      s_fe_cnt = s_fe_cnt >= 2 ? (uint8_t)(s_fe_cnt - 2) : 0;
+    uint8_t label_fe = s_histn >= 3 && s_fe_cnt >= 3;                 /* 0x335A */
+
+    uint16_t v = (uint16_t)(x * 100.0f);                              /* 0x3392 */
+    uint8_t fe = v < 100 ? (uint8_t)v : 99;                           /* 0x33B2 */
+    if (!s_ground) fe = (uint8_t)(99 - fe);                           /* 0x33EA */
+    s_fe = fe;
+    s_fe_label = label_fe ? 1 : 0;
+}
+
 /* No-target path, flash 0x3464..0x3562. */
 static void no_target(void)
 {
@@ -217,6 +333,22 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_y8b = 0;
     s_view = 0;
     s_batt = 0;
+    s_ground = eeprom_read_byte((const uint8_t *)FJ_EE_FE_K);
+    for (uint8_t j = 0; j < 3; j++) {
+        s_refv[j] = 0;
+        s_mean[j] = 0;
+        for (uint8_t i = 0; i < 30; i++) s_rring[j][i] = 0;
+        for (uint8_t i = 0; i < 20; i++) s_ref[j][i] = 0;
+    }
+    s_ridx = 0;
+    s_hidx = 0;
+    s_histn = 0;
+    s_fe_cnt = 0;
+    s_y72 = 0;
+    s_idraw = 0;
+    s_id = 0;
+    s_fe = 0;
+    s_fe_label = 0;
     sens_thresholds();
 }
 
@@ -254,16 +386,23 @@ void fj_search(void)
             if (flag) s_iron = s_iron < 0x190 ? (uint16_t)(s_iron + 1) : 0x190;
             else s_iron = 0;
 
-            if (!s_iron || (uint16_t)(avg + 20) >= s_thr || s_batt < 145)
+            if (!s_iron || (uint16_t)(avg + 20) >= s_thr || s_batt < 145) {
                 no_target();                                 /* 0x3464 */
-            else { /* 0x2D8A signal path: item 9.3b, not implemented */ }
-            idle_line(avg);                                  /* 0x3A16 */
+                idle_line(avg);                              /* 0x3562 -> 0x3A16 */
+            } else {
+                signal_path();                               /* 0x2D8A */
+                id_fe();                                     /* 0x306A */
+                /* audio 0x3564 and bar 0x37C0: not implemented yet */
+                if (!s_sig) idle_line(avg);                  /* 0x37EC -> 0x3A16 */
+            }
         }
 
         fj_dbg_stage = 3;
         /* ---- UP key, flash 0x3BB6 (no key -> straight to the update) ---- */
         if (s_view == 0)
             baseline_update(avg);                            /* 0x3DE2 */
+        reference_update();                                  /* 0x3F38 */
+        fj_dbg_stage = 7;
 
         fj_dbg_stage = 4;
         /* ---- frame pacing, flash 0x43C0..0x442E: pad the loop to the period ---- */
