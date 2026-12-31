@@ -566,28 +566,31 @@ static void m_set(uint8_t i, int v)
 }
 static void m_line(uint8_t item, uint8_t cur, char l[16])
 {
-    char t[24];
     uint16_t v = m_get(item);
+    uint8_t n = 0;
     memset(l, ' ', 16);
-    if (item == M_PASSWORD)
-        snprintf(t, sizeof t, " %-12sOFF", m_name[item]);
-    else if (item == M_ABOUT)
-        snprintf(t, sizeof t, " %-12s<!>", m_name[item]);
-    else if (item == M_DELAY)
-        snprintf(t, sizeof t, " %-12s+%u", m_name[item], (unsigned)v);
-    else if ((item == M_GROUND || item == M_IRON || item == M_LIGHT ||
-              item == M_VOLUME) && v == 0)
-        snprintf(t, sizeof t, " %-12sOFF", m_name[item]);
-    else
-        snprintf(t, sizeof t, " %-12s%-3u", m_name[item], (unsigned)v);
-    memcpy(l, t, 16);
+    while (m_name[item][n] && n < 12) { l[1 + n] = m_name[item][n]; n++; }
+    if (item == M_PASSWORD) {
+        memcpy(l + 13, "OFF", 3);
+    } else if (item == M_ABOUT) {
+        memcpy(l + 13, "<!>", 3);
+    } else if ((item == M_GROUND || item == M_IRON || item == M_LIGHT ||
+                item == M_VOLUME) && v == 0) {
+        memcpy(l + 13, "OFF", 3);
+    } else {
+        char b[8];
+        uint8_t k = u2s(b, v);
+        uint8_t p = (uint8_t)(item == M_DELAY ? 14 : 16 - k);
+        if (item == M_DELAY) l[13] = '+';
+        for (uint8_t i = 0; i < k && p < 16; i++) l[p++] = b[i];
+    }
     if (item == cur) l[0] = 0;
 }
 static void menu(void)
 {
     uint8_t cur = 0, top = 0;
     char l0[16], l1[16];
-    while (K_OK) { }            /* the OK that opened the menu is still down */
+    uint8_t released = 0;
     for (;;) {
         m_line(cur == top ? cur : top, cur, l0);
         m_line((uint8_t)(top + 1), cur, l1);
@@ -621,9 +624,9 @@ static void menu(void)
             }
             if (cur <= M_TONE) m_set(cur, v);
             fj_delay_us(150);
-        } else if (K_OK) {
-            break;
         }
+        if (!K_OK) released = 1;
+        else if (released) break;      /* the OK that opened the menu must be released first */
     }
     eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
     eeprom_update_word((uint16_t *)FJ_EE_PULSE, s_pulse);
