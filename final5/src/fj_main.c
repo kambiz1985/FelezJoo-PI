@@ -29,6 +29,12 @@ int main(void)
     TCCR0A = 0xA3; TCCR0B = 0x02; ADMUX = 0x40; ADCSRB = 0; ADCSRA = 0x85;
     uint16_t freq = eeprom_read_word((uint16_t *)0);
     fj_pulse_us = eeprom_read_word((uint16_t *)2);
+    /* A blank EEPROM (0xFFFF) would give a 15 us period. The original always
+     * ships with a programmed EEPROM; this guard only replaces those two
+     * impossible values with the factory ones (200 Hz, 160 us) and never
+     * changes behaviour when the EEPROM holds valid data. */
+    if (freq < 35 || freq > 999) freq = 200;
+    if (fj_pulse_us < 100 || fj_pulse_us > 500) fj_pulse_us = 160;
     fj_period_us = (uint16_t)((1000000UL + freq / 2) / freq);
     uint8_t offset = eeprom_read_byte((uint8_t *)9), sens = eeprom_read_byte((uint8_t *)15);
 
