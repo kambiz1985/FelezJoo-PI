@@ -497,6 +497,8 @@ static void ok_down(void)
 {
     if (K_OK) {
         menu();
+        s_status_dirty = 1;
+        s_blink = 0;
         s_y72 = 0;
         s_hold = 0;
         s_y75 = 0;
@@ -577,7 +579,7 @@ static void m_line(uint8_t item, uint8_t cur, char l[16])
               item == M_VOLUME) && v == 0)
         snprintf(t, sizeof t, " %-12sOFF", m_name[item]);
     else
-        snprintf(t, sizeof t, " %-12s%u", m_name[item], (unsigned)v);
+        snprintf(t, sizeof t, " %-12s%-3u", m_name[item], (unsigned)v);
     memcpy(l, t, 16);
     if (item == cur) l[0] = 0;
 }
@@ -585,6 +587,7 @@ static void menu(void)
 {
     uint8_t cur = 0, top = 0;
     char l0[16], l1[16];
+    while (K_OK) { }            /* the OK that opened the menu is still down */
     for (;;) {
         m_line(cur == top ? cur : top, cur, l0);
         m_line((uint8_t)(top + 1), cur, l1);
