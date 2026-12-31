@@ -23,3 +23,6 @@ for(let k=0;k<3;k++){
 o.key('RIGHT',true); c.key('RIGHT',true); o.advance(150); c.advance(150);
 o.key('RIGHT',false); c.key('RIGHT',false); o.advance(300); c.advance(300);
 console.log('RIGHT     o',JSON.stringify(g(o)),'\n            c',JSON.stringify(g(c)));
+o.key('OK',true); c.key('OK',true); o.advance(150); c.advance(150);
+o.key('OK',false); c.key('OK',false); o.advance(2500); c.advance(2500);
+console.log('after OK exit o',JSON.stringify(g(o)),'\n               c',JSON.stringify(g(c)));

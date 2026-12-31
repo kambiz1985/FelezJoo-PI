@@ -580,7 +580,7 @@ static void m_line(uint8_t item, uint8_t cur, char l[16])
     } else {
         char b[8];
         uint8_t k = u2s(b, v);
-        uint8_t p = (uint8_t)(item == M_DELAY ? 14 : 16 - k);
+        uint8_t p = (uint8_t)(item == M_DELAY ? 14 : 13);
         if (item == M_DELAY) l[13] = '+';
         for (uint8_t i = 0; i < k && p < 16; i++) l[p++] = b[i];
     }
@@ -596,15 +596,15 @@ static void menu(void)
         m_line((uint8_t)(top + 1), cur, l1);
         fj_lcd_line(0, l0);
         fj_lcd_line(1, l1);
-        fj_delay_us(200);
+        fj_delay_ms(4);            /* 0x4B68(4) */
         if (K_DOWN) {
             if (cur < M_N - 1) cur++;
             if (cur > top + 1) top = (uint8_t)(cur - 1);
-            fj_delay_us(120);
+            fj_delay_ms(200);
         } else if (K_UP) {
             if (cur) cur--;
             if (cur < top) top = cur;
-            fj_delay_us(120);
+            fj_delay_ms(200);
         } else if (K_RIGHT || K_LEFT) {
             int d = K_RIGHT ? 1 : -1;
             int v = (int)m_get(cur);
@@ -612,7 +612,7 @@ static void menu(void)
             case M_FREQ: v += d; if (v < 35) v = 999; if (v > 999) v = 35; break;
             case M_PULSE: v += 5 * d; if (v < 100) v = 500; if (v > 500) v = 100; break;
             case M_DELAY: v += 2 * d; if (v < 0) v = 0; if (v > 98) v = 98; break;
-            case M_INTEG: v += d; if (v < 10) v = 98; if (v > 98) v = 10; break;
+            case M_INTEG: v += 2 * d; if (v < 10) v = 98; if (v > 98) v = 10; break;
             case M_GROUND: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
             case M_SPEED: v += d; if (v < 1) v = 10; if (v > 10) v = 1; break;
             case M_IRON: v += d; if (v < 0) v = 30; if (v > 30) v = 0; break;
@@ -623,7 +623,7 @@ static void menu(void)
             default: break;
             }
             if (cur <= M_TONE) m_set(cur, v);
-            fj_delay_us(150);
+            fj_delay_ms(150);
         }
         if (!K_OK) released = 1;
         else if (released) break;      /* the OK that opened the menu must be released first */
@@ -695,7 +695,11 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
 {
     s_sens = sens;
     s_delay = delay;
+    s_integ_s = integ_s;
     s_integ_m = integ_m;
+    s_contrast = eeprom_read_byte((const uint8_t *)FJ_EE_CONTRAST);
+    s_speed = eeprom_read_byte((const uint8_t *)FJ_EE_SPEED);
+    s_iron_r = eeprom_read_byte((const uint8_t *)FJ_EE_IRON);
     s_tone = eeprom_read_byte((const uint8_t *)FJ_EE_TONE);
     s_light = eeprom_read_byte((const uint8_t *)FJ_EE_LIGHT);
     s_volume = eeprom_read_byte((const uint8_t *)FJ_EE_VOLUME);

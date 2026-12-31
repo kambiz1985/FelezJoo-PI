@@ -13,6 +13,8 @@
 #define FJ_EE_DELAY     9   /* 0x0641 */
 #define FJ_EE_INTEG_S   11  /* 0x0655, window length in samples */
 #define FJ_EE_INTEG_M   12  /* 0x0656, baseline ring mode (x10) */
+#define FJ_EE_SPEED      4  /* UNVERIFIED: menu row only */
+#define FJ_EE_IRON       5  /* UNVERIFIED: menu row only */
 #define FJ_EE_TONE      13  /* 0x0657 */
 #define FJ_EE_FE_K      14  /* 0x0642 */
 #define FJ_EE_SENS      15  /* 0x0627 */
