@@ -4,7 +4,7 @@
 
 | فایل | حافظه | اندازه |
 |---|---|---|
-| `x3_335_clone.hex` | Flash | ۱۵۰۱۷ بایت (پایان 0x3AA9) |
+| `x3_335_clone.hex` | Flash | ۱۴۰۷۸ بایت (0x0000..0x36FD) |
 | `x3_335_eeprom.hex` | EEPROM | ۱۰۲۴ بایت (0x000..0x3FF) |
 | فیوزها | — | ساعت باید ۲۰ MHz خارجی باشد |
 
@@ -32,6 +32,6 @@ Integ.W 44/5، Tone 7، Ground 14، Sens 15، BackLight 5، Volume 2، Contrast 
 با `avrdude -c usbasp -p m328p -U lfuse:r:-:h -U hfuse:r:-:h` بخوانید.
 
 ## بررسی درستی فایل
-* ۸۸۰ رکورد Intel HEX، همه‌ی چک‌سام‌ها درست، بدون شکاف، 0x0000..0x3AA8.
+* ۸۸۲ رکورد Intel HEX، همه‌ی چک‌سام‌ها درست، بدون شکاف، 0x0000..0x36FD.
 * بردار ریست: `jmp 0xB0` (شروع استاندارد avr-libc).
 * هگز با `md5 f7a5de0a1de4852df87b86f24aced1c0` از همین سورس‌ها بازسازی می‌شود.
