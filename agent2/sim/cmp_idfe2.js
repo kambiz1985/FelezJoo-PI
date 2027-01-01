@@ -41,6 +41,10 @@ t0=Date.now();
 while((!o.done||!c.done)&&Date.now()-t0<180000) step();
 const of=o.all.slice(o.tgtFrame,o.tgtFrame+meas), cf=c.all.slice(c.tgtFrame,c.tgtFrame+meas);
 let bad=0, lines=[];
+const SHIFT=+(process.env.SHIFT||0);
+if(SHIFT){const a=o.all.slice(o.tgtFrame+SHIFT,o.tgtFrame+SHIFT+meas); const b=c.all.slice(c.tgtFrame,c.tgtFrame+meas);
+  let k=0; for(let i=0;i<Math.min(a.length,b.length);i++) if(a[i]!==b[i]) k++;
+  console.log('shift',SHIFT,'diffs',k,'of',Math.min(a.length,b.length));}
 for(let i=0;i<Math.min(of.length,cf.length);i++)
   if(of[i]!==cf[i]){bad++; if(lines.length<6) lines.push(`  ${i} o${JSON.stringify(of[i])} c${JSON.stringify(cf[i])}`);}
 console.log(`amp ${amp} tau ${tau} sign ${sign} noise ${noise} | LCD frame diffs: ${bad} of ${Math.min(of.length,cf.length)}`);
