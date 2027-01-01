@@ -1,0 +1,29 @@
+timing                     original      clone       delta
+pulse width                 159.95      160.15       0.20 us
+sample1->sample2             21.40       21.70       0.30 us
+frame period               4995.60     4995.50      -0.10 us
+turn-off->sample1         9.90..30.70 2.10..32.50
+
+menu rows identical: 13/13
+
+detection screen parity:
+ no target          search  search  MATCH
+   orig  ["S15 D20F200 P160","_           16.5"]
+   clone ["S15 D20F200 P160","_           16.5"]
+ amp 10 tau 20 +    alert   alert   MATCH
+   orig  ["S15 D20F200 P160","!      -7   16.5"]
+   clone ["S15 D20F200 P160","!      -10  16.5"]
+ amp 30 tau 40 +    alert   alert   MATCH
+   orig  ["S15 D20F200 P160","!      -69  16.5"]
+   clone ["S15 D20F200 P160","!      -71  16.5"]
+ amp 60 tau 200 +   alert   alert   MATCH
+   orig  ["S15 D20F200 P160","!      -361 16.5"]
+   clone ["S15 D20F200 P160","!      -379 16.5"]
+ amp 120 tau 400 +  alert   alert   MATCH
+   orig  ["S15 D20F200 P160","!      -782 16.5"]
+   clone ["S15 D20F200 P160","!      -792 16.5"]
+ amp 30 tau 40 -    ID      ID      MATCH
+   orig  ["ID:82 NON-FE:-62","\u0001\u0002\u0003\u0004\u0005\u0006  301 16.5"]
+   clone ["ID:179 NON-FE:17","\u0001\u0002\u0003\u0004\u0005\u0006  444 16.5"]
+
+flash 7390 B; .data 54 B; .bss 253 B

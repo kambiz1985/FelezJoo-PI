@@ -1,0 +1,9 @@
+=== A2 ===
+GATE word 0x23ab hits = 238 PASS
+tau35 l1="ID:43     FE:-73" -> Z=0x3f8 byte=43 Y=0x285
+tau60 l1="ID:62     FE:-69" -> Z=0x3f8 byte=62 Y=0x285
+tau300 l1="ID:90 NON-FE:-61" -> Z=0x3f8 byte=90 Y=0x285
+0x3f8 before target = 0
+l1 = "ID:62     FE:-69"  0x3f8 = 62
+changes to 0x3f8: 1
+   prevPc=0x313e (word 0x189f) 0 -> 62

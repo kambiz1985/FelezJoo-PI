@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>راهنمای فریمور FelezJoo v15.6</title>
+<style>
+@font-face{font-family:V;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Regular.ttf");}
+@font-face{font-family:V;font-weight:bold;src:url("file:///home/ubuntu/.fonts/vazir/fonts/ttf/Vazirmatn-Bold.ttf");}
+@page{size:A4;margin:16mm 14mm;}
+body{font-family:V,sans-serif;font-size:11.5pt;line-height:1.75;color:#1b1b1b;}
+h1{font-size:22pt;text-align:center;margin:0 0 4px;color:#0b4f6c}
+.sub{text-align:center;color:#555;margin-bottom:18px}
+h2{font-size:15pt;color:#fff;background:#0b4f6c;padding:4px 10px;border-radius:4px;margin-top:22px;page-break-after:avoid}
+h3{font-size:12.5pt;color:#0b4f6c;margin:14px 0 4px;page-break-after:avoid}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:10.5pt;page-break-inside:auto}
+tr{page-break-inside:avoid}
+th,td{border:1px solid #b9c6cf;padding:4px 6px;vertical-align:top}
+th{background:#e3eef4}
+code,.lcd{font-family:"DejaVu Sans Mono",monospace;direction:ltr;unicode-bidi:embed}
+.lcd{display:inline-block;background:#9ccc65;color:#102010;border:2px solid #33691e;border-radius:3px;padding:2px 8px;white-space:pre;font-size:10.5pt;line-height:1.35;margin:2px 0}
+.new{background:#ffe08a;border-radius:3px;padding:0 5px;font-size:9pt;font-weight:bold}
+.note{background:#fff6e0;border-right:4px solid #f0a500;padding:6px 10px;margin:8px 0}
+.warn{background:#fdecea;border-right:4px solid #c62828;padding:6px 10px;margin:8px 0}
+ol li,ul li{margin-bottom:2px}
+.ltr{direction:ltr;unicode-bidi:embed}
+</style></head><body>
+
+<h1>راهنمای کاربری فریمور فلزیاب پالسی FelezJoo</h1>
+<div class="sub">نسخه فریمور <b class="ltr">v15.6</b> — طرح مهندس حمید — برای بردهای <span class="ltr">FLEZJOO5</span> و <span class="ltr">PI 77x70</span><br>
+میکروکنترلر <span class="ltr">ATmega328P</span>، کریستال <span class="ltr">20MHz</span>، فیوزها: <span class="ltr">Low=F7  High=D9  Ext=FC</span></div>
+
+<div class="note">در این راهنما، گزینه‌هایی که نسبت به فلزیاب اورجینال فلزجو تازه اضافه شده‌اند با برچسب <span class="new">جدید</span> مشخص شده‌اند. همه تغییرات منو خودکار ذخیره می‌شوند و گزینه Save یا Exit وجود ندارد.</div>
+
+<h2>۱. کلیدها</h2>
+<table>
+<tr><th>کلید</th><th>در صفحه جستجو</th><th>داخل منو</th></tr>
+<tr><td><b>OK</b></td><td>ورود به منو</td><td>خروج از منو (تغییرات ذخیره می‌شوند)</td></tr>
+<tr><td><b>UP</b></td><td>تغییر صفحه دیباگ (عادی ← دیباگ ۱ ← دیباگ ۲ ← عادی)</td><td>رفتن به گزینه قبلی</td></tr>
+<tr><td><b>DOWN</b></td><td>بالانس دوباره (Auto Delay و صفر کردن)</td><td>رفتن به گزینه بعدی</td></tr>
+<tr><td><b>RIGHT</b></td><td>افزایش حساسیت (Sensitivity)</td><td>افزایش مقدار، یا اجرای گزینه‌هایی که علامت <span class="ltr">→</span> دارند</td></tr>
+<tr><td><b>LEFT</b></td><td>کاهش حساسیت</td><td>کاهش مقدار</td></tr>
+</table>
+<p>اگر کلید RIGHT یا LEFT را نگه دارید، مقدار با گام بزرگ‌تر عوض می‌شود. اگر حدود ۳۰ ثانیه هیچ کلیدی نزنید، دستگاه خودش از منو خارج می‌شود.</p>
+<p>پایه‌های کلیدها روی میکرو: OK=19، DOWN=25، RIGHT=26، UP=27، LEFT=28. همه کلیدها فعال‌با‌صفر هستند، یعنی با فشار دادن، پایه به GND وصل می‌شود.</p>
+
+<h2>۲. روشن کردن دستگاه</h2>
+<ol>
+<li><b>اولین روشن شدن (و بعد از Factory Reset):</b> صفحه <span class="lcd">Press OK !</span> می‌آید و کنتراست کم‌کم عوض می‌شود. وقتی نوشته خوانا شد، OK بزنید. این مقدار ذخیره می‌شود.</li>
+<li><span class="new">جدید</span> پیام خوش‌آمد به مدت ۲ ثانیه:<br><span class="lcd">   Hi Kambiz    
+   Hi Kambiz    </span></li>
+<li><span class="new">جدید</span> عنوان طرح به مدت ۱ ثانیه:<br><span class="lcd">      FPI       
+ Design: Hamid  </span></li>
+<li><b>Auto Delay و Balance:</b> کویل را حدود ۳۰ سانتی‌متر بالای زمین و دور از فلز نگه دارید. دستگاه منحنی افت کویل را می‌سنجد و کمترین تأخیر قابل‌استفاده را پیدا می‌کند <span class="lcd">Delay: 12us</span>. بعد زمینه را صفر می‌کند و یک بوق کوتاه می‌زند.</li>
+<li>اگر <span class="lcd">Coil Error !</span> آمد، کویل وصل نیست یا مدار آنالوگ سیگنال نمی‌دهد. اتصال را درست کنید و DOWN بزنید تا دوباره بالانس کند. با OK هم می‌توانید وارد منو شوید.</li>
+</ol>
+
+<h2>۳. صفحه جستجو</h2>
+<h3>حالت عادی، بدون فلز</h3>
+<span class="lcd">S10 D0 F200 P150
+_          12.4 </span>
+<ul>
+<li><b>سطر اول:</b> حساسیت (S)، تأخیر اضافه (D)، فرکانس (F) و پهنای پالس (P).</li>
+<li><b>سطر دوم:</b> ستون نمودار (بارگراف)، عدد میتر و ولتاژ باتری.</li>
+</ul>
+<h3>وقتی فلز سنس می‌شود</h3>
+<span class="lcd">ID:75 NON-FE:+12
+▮▮▮▮▮    86 12.4</span>
+<ul>
+<li>اگر سیگنال دست‌کم ۳ برابر آستانه باشد، <b>ID</b> فلز از روی ثابت زمانی τ محاسبه و به مدت ۱ ثانیه نمایش داده می‌شود. ID بین ۱۰ تا ۹۹ است: عدد کمتر یعنی فلز ریز یا کم‌رسانا مثل طلای کوچک یا فویل، و عدد بیشتر یعنی فلز بزرگ یا پررسانا مثل سکه، مس و نقره.</li>
+<li>اگر Iron Reject روشن باشد، سمت راست سطر اول <span class="ltr">FE:-xx</span> (آهنی) یا <span class="ltr">NON-FE:+xx</span> (غیرآهنی) نشان می‌دهد. اگر خاموش باشد، <span class="ltr">FERRO nn</span> نشان داده می‌شود، یعنی درصد شباهت به آهن.</li>
+<li><span class="new">جدید</span> وقتی Gold Sense روشن است و طلا تشخیص داده شود، به‌جای آن <span class="lcd">ID:37 GOLD</span> می‌آید و صدای مخصوص طلا پخش می‌شود.</li>
+<li>اگر هدف در لیست Not Sense باشد، <span class="ltr">N-SENSE</span> نمایش داده می‌شود و صدا نمی‌دهد.</li>
+<li>اگر سیگنال خیلی قوی باشد و تقویت‌کننده اشباع شود، نمودار پر می‌شود، عدد میتر 999 می‌شود و صدای هشدار دو تُنه پخش می‌شود. کویل را بالاتر ببرید.</li>
+<li>علامت <span class="ltr">!</span> در سطر دوم یعنی سیگنال منفی، مثل حفره یا خاک با کانی کمتر.</li>
+</ul>
+<h3>حساسیت</h3>
+<p>در صفحه جستجو با RIGHT و LEFT حساسیت از ۱ تا ۲۰ تنظیم می‌شود (پیش‌فرض ۱۰). مقدار جدید چند لحظه روی صفحه <span class="lcd">Sensitivity</span> می‌آید و خودکار ذخیره می‌شود.</p>
+<h3>صفحه‌های دیباگ (کلید UP)</h3>
+<ul>
+<li><b>دیباگ ۱:</b> جمع خام نمونه‌های پنجره انتگرال.</li>
+<li><b>دیباگ ۲:</b> سه مقدار خام تپ‌های ۲، ۳ و ۴.</li>
+</ul>
+<p>این صفحه‌ها برای عیب‌یابی مدار آنالوگ هستند. با هر بار زدن UP صفحه بعدی می‌آید و بعد از دیباگ ۲ به حالت عادی برمی‌گردد.</p>
+
+<h2>۴. منوی اصلی</h2>
+<p>با OK وارد منو شوید، با UP و DOWN بین گزینه‌ها جابه‌جا شوید و با RIGHT و LEFT مقدار را عوض کنید.</p>
+<table>
+<tr><th>#</th><th>گزینه</th><th>بازه</th><th>پیش‌فرض</th><th>کاربرد</th></tr>
+<tr><td>1</td><td><b>Auto Calib</b> <span class="new">جدید</span></td><td>→</td><td>—</td><td>کالیبراسیون خودکار کویل و خاک منطقه. بخش ۵ را ببینید.</td></tr>
+<tr><td>2</td><td><b>Frequency</b></td><td>35 تا 999 پالس در ثانیه</td><td>200</td><td>تعداد پالس در ثانیه. فرکانس بیشتر یعنی پاسخ سریع‌تر و طلای ریز بهتر. فرکانس کمتر یعنی عمق بیشتر برای اهداف بزرگ و مصرف کمتر.</td></tr>
+<tr><td>3</td><td><b>Pulse Width</b></td><td>100 تا 500 میکروثانیه، گام 5</td><td>150</td><td>پهنای پالس ارسالی. پالس پهن‌تر میدان قوی‌تری می‌سازد و عمق اهداف بزرگ را بیشتر می‌کند، ولی مصرف و گرما هم بیشتر می‌شود. سقف آن خودکار محدود است تا دیوتی از ۱۰٪ بیشتر نشود.</td></tr>
+<tr><td>4</td><td><b>Delay</b></td><td>AUT یا ‎+1 تا ‎+250 میکروثانیه</td><td>AUT</td><td>AUT یعنی همان تأخیری که در بالانس خودکار پیدا شده. ‎+N یعنی N میکروثانیه به آن اضافه شود. تأخیر بیشتر یعنی اثر خاک و نمک کمتر، ولی حساسیت به طلای ریز هم کمتر.</td></tr>
+<tr><td>5</td><td><b>Integ.W</b> <span class="new">جدید</span></td><td>10 تا 200 میکروثانیه، گام 2 (با نگه داشتن کلید، گام 10)</td><td><b>44</b></td><td>پهنای پنجره انتگرال‌گیری، مثل اورجینال. پنجره کوچک (10 تا 24) برای طلای ریز و فلزات کم‌رسانا بهتر است. پنجره بزرگ (60 تا 200) نویز کمتر و عمق بیشتری برای اهداف بزرگ و پررسانا می‌دهد.</td></tr>
+<tr><td>6</td><td><b>Ground</b></td><td>OFF یا 1 تا 10</td><td>5</td><td>سرعت ردیابی تغییرات زمینه و خاک. عدد بیشتر یعنی خاک ناهموار و کانی‌دار سریع‌تر حذف می‌شود، ولی هدف‌های خیلی عمیق و آرام هم ضعیف‌تر می‌شوند. با OFF ردیابی خاموش است و دستگاه با DOWN صفر می‌شود.</td></tr>
+<tr><td>7</td><td><b>Speed</b></td><td>1 تا 10</td><td>6</td><td>سرعت پاسخ. عدد کم برای حرکت آرام کویل مناسب است: پایدارتر و با فیلتر بیشتر، ولی پاسخ کُندتر. عدد زیاد برای جاروی سریع است: پاسخ سریع، ولی نویز بیشتر.</td></tr>
+<tr><td>8</td><td><b>Iron Reject</b></td><td>OFF یا 1 تا 9</td><td>OFF</td><td>حذف آهن. وقتی روشن باشد، اهداف آهنی صدا نمی‌دهند. عدد بیشتر یعنی سخت‌گیری بیشتر: اهداف بیشتری آهن حساب می‌شوند.</td></tr>
+<tr><td>9</td><td><b>BackLight</b></td><td>OFF یا 1 تا 10</td><td>7</td><td>نور پس‌زمینه نمایشگر. نور کمتر یعنی مصرف باتری کمتر.</td></tr>
+<tr><td>10</td><td><b>Contrast</b></td><td>0 تا 50</td><td>5</td><td>کنتراست نمایشگر. عدد کمتر یعنی نوشته پررنگ‌تر.</td></tr>
+<tr><td>11</td><td><b>Volume</b> <span class="new">جدید</span></td><td>OFF یا 1 تا 10</td><td>7</td><td>بلندی صدا. با هر تغییر یک بوق نمونه پخش می‌شود. OFF یعنی بی‌صدا.</td></tr>
+<tr><td>12</td><td><b>Tone</b></td><td>1 تا 12</td><td>5</td><td>زیر و بمی کلی صدا. عدد بیشتر یعنی صدای زیرتر. با هر تغییر یک بوق نمونه پخش می‌شود.</td></tr>
+<tr><td>13</td><td><b>Advanced Menu</b> <span class="new">جدید</span></td><td>→</td><td>—</td><td>با RIGHT وارد منوی پیشرفته می‌شوید. بخش ۶ را ببینید.</td></tr>
+</table>
+<div class="note">گزینه About طبق درخواست حذف شده است. اگر Frequency، Pulse Width، Delay یا Integ.W را عوض کنید، دستگاه بعد از خروج از منو خودش دوباره بالانس می‌کند. در این لحظه کویل را بالا و دور از فلز نگه دارید.</div>
+
+<h2>۵. کالیبراسیون خودکار (Auto Calib) <span class="new">جدید</span></h2>
+<p>این گزینه در اولین خط منو است. دستگاه با آن، کویل متصل و خاک منطقه را می‌سنجد و بهترین تنظیمات را خودکار اعمال و ذخیره می‌کند.</p>
+<ol>
+<li>در منو روی <b>Auto Calib</b> بروید و RIGHT بزنید. صفحه زیر می‌آید:<br><span class="lcd">Lift coil 30cm  
+DOWN=go LEFT=esc</span></li>
+<li>کویل را حدود ۳۰ سانتی‌متر بالای زمین و دور از فلز نگه دارید و <b>DOWN</b> بزنید. با LEFT یا OK لغو می‌شود.</li>
+<li>دستگاه Auto Delay و Balance را برای همین کویل انجام می‌دهد <span class="lcd">Delay: 12us</span>.</li>
+<li>بعد از بوق، صفحه زیر می‌آید. کویل را حدود <b>۳ ثانیه</b> روی خاک بالا و پایین ببرید (پمپاژ)، از حدود ۵ تا ۳۰ سانتی‌متر. محلی را انتخاب کنید که فلز ندارد.<br><span class="lcd">Pump coil 3s    
+over the ground </span></li>
+<li>بوق دوم یعنی اندازه‌گیری تمام شده. نتیجه حدود ۲٫۵ ثانیه نمایش داده می‌شود:<br><span class="lcd">Soil: Medium    
+D+4 G5 R3       </span></li>
+<li>دستگاه دوباره بالانس می‌کند <span class="lcd">Lift coil 30cm / Balance...</span>. در این مرحله کویل را بالا نگه دارید.</li>
+</ol>
+<h3>تنظیماتی که خودکار اعمال می‌شود</h3>
+<table>
+<tr><th>نتیجه</th><th>شدت خاک</th><th>Delay</th><th>Ground</th><th>Speed</th><th>Soil Reject</th><th>Soil Type</th></tr>
+<tr><td><b>Soil: Low</b></td><td>کمتر از ۱ برابر آستانه</td><td>AUT (+0)</td><td>8</td><td>6</td><td>OFF</td><td>Dry</td></tr>
+<tr><td><b>Soil: Medium</b></td><td>۱ تا ۴ برابر آستانه</td><td>+4</td><td>5</td><td>6</td><td>3</td><td>Norm</td></tr>
+<tr><td><b>Soil: High</b></td><td>بیشتر از ۴ برابر آستانه</td><td>+10</td><td>3</td><td>5</td><td>5</td><td>Wet</td></tr>
+</table>
+<ul>
+<li>علاوه بر این جدول، دستگاه از پاسخ خاک یک <b>مدل خاک</b> هم می‌سازد و ذخیره می‌کند. Soil Reject از همین مدل استفاده می‌کند.</li>
+<li>Frequency، Pulse Width و Integ.W تغییر نمی‌کنند و همان مقدار انتخابی شما می‌مانند.</li>
+<li>در خاک خیلی ضعیف (Low) ممکن است مدل خاک ساخته نشود. در این حالت Soil Reject خاموش می‌ماند.</li>
+<li>اگر در مرحله بالانس <span class="lcd">Coil Error !</span> بیاید، کالیبراسیون انجام نمی‌شود.</li>
+</ul>
+<div class="note">هر بار که منطقه عوض می‌شود یا کویل دیگری وصل می‌کنید، Auto Calib را دوباره اجرا کنید.</div>
+
+<h2>۶. منوی پیشرفته (Advanced Menu) <span class="new">جدید</span></h2>
+<p>در منوی اصلی روی Advanced Menu بروید و RIGHT بزنید. با UP و DOWN بین گزینه‌ها حرکت کنید. با OK از کل منو خارج می‌شوید. اگر در گزینه اول (Gold Sense) کلید UP را بزنید، به منوی اصلی برمی‌گردید.</p>
+<table>
+<tr><th>گزینه</th><th>مقدارها</th><th>پیش‌فرض</th><th>کاربرد</th></tr>
+<tr><td><b>Gold Sense</b></td><td>OFF / Only / NoFe / All</td><td>OFF</td><td>طلایابی. بخش ۷ را ببینید.</td></tr>
+<tr><td><b>Not Sense</b></td><td>n/4 →</td><td>0/4</td><td>به دستگاه یاد می‌دهد یک هدف مزاحم را نادیده بگیرد، مثلاً فویل، درب نوشابه یا میخ. RIGHT بزنید و مراحل کالیبره را مثل گزینه Calibrate انجام دهید. حداکثر ۴ هدف ذخیره می‌شود. اگر لیست پر باشد، <span class="ltr">NS list full</span> نمایش داده می‌شود.</td></tr>
+<tr><td><b>NS Clear</b></td><td>→</td><td>—</td><td>لیست Not Sense را پاک می‌کند. با OK تأیید و با LEFT لغو می‌شود.</td></tr>
+<tr><td><b>Audio Disc</b></td><td>ON / OFF</td><td>ON</td><td>تفکیک صوتی. وقتی ON است، آهن صدای بم، غیرآهنی صدای متوسط و طلا صدای زیر و دو تُنه دارد. وقتی OFF است، همه فلزات یک صدای یکسان دارند، به‌جز طلا که همیشه صدای مخصوص خودش را دارد.</td></tr>
+<tr><td><b>Void Search</b></td><td>ON / OFF</td><td>OFF</td><td>حفره‌یاب. نمایشگر دو ردیف میتر جدا نشان می‌دهد و حفره صدای بم مخصوص دارد. بخش ۸ را ببینید.</td></tr>
+<tr><td><b>Soil Type</b></td><td>Wet / Norm / Dry</td><td>Norm</td><td>انتخاب سریع نوع خاک. با عوض کردن آن، چند تنظیم یکجا اعمال می‌شود (جدول پایین).</td></tr>
+<tr><td><b>Soil Reject</b></td><td>OFF یا 1 تا 9</td><td>2</td><td>حذف سیگنال‌های شبیه خاک کالیبره‌شده، مثل سنگ داغ، املاح و خاک آهن‌دار. عدد بیشتر یعنی حذف قوی‌تر، ولی احتمال حذف طلای هم‌رفتار با خاک هم بیشتر می‌شود. علامت <span class="ltr">?</span> کنار عدد یعنی هنوز مدل خاک ساخته نشده و این گزینه عملاً کار نمی‌کند. مدل خاک را با Auto Calib یا با Cal Target=Soil بسازید.</td></tr>
+<tr><td><b>Cal Target</b></td><td>Gold1 تا Gold4 / Soil</td><td>Gold1</td><td>انتخاب اینکه گزینه Calibrate کدام مدل را بسازد. علامت <span class="ltr">*</span> یعنی آن مدل قبلاً ساخته شده است.</td></tr>
+<tr><td><b>Calibrate</b></td><td>→</td><td>—</td><td>ساخت مدل برای هدفی که در Cal Target انتخاب شده. مراحل در جدول بعدی آمده است.</td></tr>
+<tr><td><b>Clear Models</b></td><td>→</td><td>—</td><td>پاک کردن همه مدل‌های طلا و خاک، با تأیید OK.</td></tr>
+<tr><td><b>Bat Alarm</b></td><td>OFF یا 6.0 تا 14.0 ولت، گام 0.5</td><td>OFF</td><td>آستانه هشدار باتری. وقتی ولتاژ از این عدد کمتر شود، <span class="ltr">Low Battery</span> نمایش داده می‌شود، صدای سنس قطع می‌شود و هر ۳۰ ثانیه یک بوق هشدار پخش می‌شود.</td></tr>
+<tr><td><b>Factory Reset</b></td><td>→</td><td>—</td><td>برگرداندن همه تنظیمات به پیش‌فرض کارخانه، با تأیید OK.</td></tr>
+</table>
+
+<h3>Soil Type: تنظیماتی که اعمال می‌شود</h3>
+<table>
+<tr><th>Soil Type</th><th>Frequency</th><th>Pulse Width</th><th>Delay</th><th>Ground</th><th>Speed</th><th>Iron Reject</th></tr>
+<tr><td>Wet (خاک خیس و شور)</td><td>150</td><td>150</td><td>+10</td><td>8</td><td>5</td><td>2</td></tr>
+<tr><td>Norm (معمولی)</td><td>200</td><td>150</td><td>AUT</td><td>5</td><td>6</td><td>OFF</td></tr>
+<tr><td>Dry (خشک و کم‌کانی)</td><td>250</td><td>150</td><td>AUT</td><td>3</td><td>7</td><td>OFF</td></tr>
+</table>
+
+<h3>مراحل Calibrate (برای طلا، خاک یا Not Sense)</h3>
+<table>
+<tr><th>مرحله</th><th>نمایشگر</th><th>کار شما</th></tr>
+<tr><td>1</td><td><span class="lcd">Lift coil/target
+OK=go  LEFT=esc </span></td><td>کویل را بالا ببرید، هدف را دور کنید و OK بزنید.</td></tr>
+<tr><td>2</td><td><span class="lcd">Zeroing...      </span></td><td>صبر کنید.</td></tr>
+<tr><td>3</td><td><span class="lcd">Hold target near
+coil, press OK  </span></td><td>هدف را چند بار از جلوی کویل رد کنید، مثل حالت جستجو، و OK بزنید. برای خاک، کویل را روی زمین پمپاژ کنید.</td></tr>
+<tr><td>4</td><td>نمودار پیشرفت (حدود ۴ ثانیه)</td><td>همچنان هدف را حرکت دهید.</td></tr>
+<tr><td>5</td><td><span class="lcd">Saved ID:37 F12 </span></td><td>مدل ذخیره شد. اگر <span class="ltr">No signal! Not saved</span> آمد، هدف را نزدیک‌تر بیاورید و دوباره امتحان کنید.</td></tr>
+<tr><td>6</td><td><span class="lcd">Remove target   
+then press OK   </span></td><td>هدف را دور کنید و OK بزنید. دستگاه دوباره صفر می‌کند.</td></tr>
+</table>
+
+<h2>۷. طلایابی (Gold Sense) <span class="new">جدید</span></h2>
+<table>
+<tr><th>حالت</th><th>طلا</th><th>غیرآهنی</th><th>آهن</th></tr>
+<tr><td><b>OFF</b></td><td>تشخیص جداگانه ندارد و غیرآهنی حساب می‌شود</td><td>صدا دارد</td><td>صدا دارد، مگر اینکه Iron Reject روشن باشد</td></tr>
+<tr><td><b>Only</b></td><td>GOLD + صدای مخصوص</td><td>بی‌صدا</td><td>بی‌صدا</td></tr>
+<tr><td><b>NoFe</b></td><td>GOLD + صدای مخصوص</td><td>صدا دارد</td><td>بی‌صدا</td></tr>
+<tr><td><b>All</b></td><td>GOLD + صدای مخصوص</td><td>صدا دارد</td><td>صدا دارد، حتی اگر Iron Reject روشن باشد</td></tr>
+</table>
+<ul>
+<li><b>نمایش:</b> وقتی طلا تشخیص داده شود، سطر اول <span class="lcd">ID:37 GOLD</span> نشان می‌دهد. در حالت حفره‌یاب، کلمه GOLD در سطر فلز می‌آید.</li>
+<li><b>صدای مخصوص طلا:</b> صدای لرزان دو تُنه با تناوب حدود ۱۱۰۰ و ۱۵۰۰ هرتز. هرچه هدف نزدیک‌تر باشد، صدا زیرتر می‌شود. این صدا با صدای بقیه فلزات کاملاً فرق دارد.</li>
+<li><b>بدون کالیبره:</b> هر هدف غیرآهنی با ID بین ۱۵ تا ۶۰ (τ حدود ۱٫۳ تا ۱۲ میکروثانیه) طلا حساب می‌شود.</li>
+<li><b>با کالیبره (توصیه می‌شود):</b> تا ۴ نمونه طلای واقعی خودتان را در Gold1 تا Gold4 کالیبره کنید. مثلاً Gold1 برای انگشتر کوچک، Gold2 برای سکه طلا و Gold3 برای قطعه بزرگ. بعد از آن فقط اهدافی که به یکی از این مدل‌ها شبیه باشند GOLD نشان داده می‌شوند و تشخیص خیلی دقیق‌تر می‌شود.</li>
+<li>ID فقط وقتی محاسبه و نمایش داده می‌شود که سیگنال دست‌کم ۳ برابر آستانه باشد. هدف ضعیف‌تر بوق می‌زند ولی ID نشان نمی‌دهد، چون در این حالت ID قابل‌اعتماد نیست.</li>
+</ul>
+
+<h2>۸. حفره‌یاب (Void Search) <span class="new">جدید</span></h2>
+<span class="lcd">▮▮▮▮     45 ID37
+▮▮▮      28 12.4</span>
+<ul>
+<li><b>سطر اول (فلز):</b> نمودار، میتر و ID یا GOLD.</li>
+<li><b>سطر دوم (حفره):</b> نمودار، میتر حفره و ولتاژ باتری.</li>
+<li>حفره صدای بم دارد (۱۵۰ تا ۳۵۰ هرتز) که با عمیق‌تر شدن سیگنال زیرتر می‌شود.</li>
+<li>وقتی Void Search خاموش است، سیگنال منفی طولانی هر ۳ ثانیه دو بوق کوتاه می‌زند.</li>
+</ul>
+
+<h2>۹. جدول صداها (Audio Disc = ON)</h2>
+<table>
+<tr><th>هدف</th><th>صدا</th></tr>
+<tr><td>آهن</td><td>بم، حدود ۳۲۰ هرتز</td></tr>
+<tr><td>غیرآهنی</td><td>متوسط، حدود ۸۵۰ هرتز</td></tr>
+<tr><td>طلا</td><td>دو تُنه لرزان، ۱۱۰۰ و ۱۵۰۰ هرتز</td></tr>
+<tr><td>حفره (Void ON)</td><td>خیلی بم، ۱۵۰ تا ۳۵۰ هرتز</td></tr>
+<tr><td>اشباع یا هدف خیلی نزدیک</td><td>هشدار ۱۴۰۰ و ۱۸۰۰ هرتز</td></tr>
+<tr><td>باتری ضعیف</td><td>هر ۳۰ ثانیه بوق دوتایی، و صدای سنس قطع است</td></tr>
+</table>
+<p>هرچه هدف نزدیک‌تر یا بزرگ‌تر باشد، صدا زیرتر می‌شود. Tone همه صداها را با هم زیرتر یا بم‌تر می‌کند و Volume بلندی صدا را تنظیم می‌کند.</p>
+
+<h2>۱۰. تنظیمات پیشنهادی</h2>
+<table>
+<tr><th>کاربرد</th><th>Frequency</th><th>PW</th><th>Integ.W</th><th>Delay</th><th>Gold Sense</th></tr>
+<tr><td>طلای ریز در خاک معمولی</td><td>250 تا 400</td><td>100 تا 150</td><td>20 تا 30</td><td>AUT</td><td>NoFe یا Only</td></tr>
+<tr><td>عمومی (مثل اورجینال)</td><td>200</td><td>150</td><td>44</td><td>AUT</td><td>OFF یا All</td></tr>
+<tr><td>اهداف بزرگ و عمیق</td><td>80 تا 150</td><td>250 تا 400</td><td>80 تا 150</td><td>AUT</td><td>OFF</td></tr>
+<tr><td>خاک شور یا کانی‌دار شدید</td><td>150</td><td>150</td><td>44</td><td>‎+10 تا ‎+20</td><td>—</td></tr>
+</table>
+<p>بعد از تنظیم، Auto Calib را اجرا کنید. اعداد بالا نقطه شروع هستند و روی زمین واقعی باید دقیق‌تر تنظیم شوند.</p>
+
+<h2>۱۱. پیام‌ها و عیب‌یابی</h2>
+<table>
+<tr><th>پیام</th><th>معنی و راه‌حل</th></tr>
+<tr><td><span class="ltr">Coil Error !</span></td><td>منحنی افت کویل دیده نمی‌شود. اتصال کویل، ماسفت، و LF357 با تغذیه‌اش را بررسی کنید. بعد DOWN بزنید.</td></tr>
+<tr><td><span class="ltr">TX restart</span></td><td>نمونه‌برداری متوقف شده بود و دستگاه خودش پالس را دوباره راه انداخت. اگر زیاد تکرار شد، تغذیه را بررسی کنید.</td></tr>
+<tr><td><span class="ltr">No signal! Not saved</span></td><td>در زمان کالیبره سیگنال کافی نبود. هدف را نزدیک‌تر بیاورید.</td></tr>
+<tr><td><span class="ltr">Low mineral soil</span></td><td>خاک سیگنال قابل‌اندازه‌گیری ندارد. این حالت عادی است و Soil Reject لازم نیست.</td></tr>
+<tr><td><span class="ltr">NS list full</span></td><td>لیست Not Sense پر است (۴ هدف). با NS Clear پاکش کنید.</td></tr>
+<tr><td><span class="ltr">Low Battery</span></td><td>ولتاژ باتری از Bat Alarm کمتر است. باتری را شارژ کنید.</td></tr>
+<tr><td>دستگاه با هیچ فلزی واکنش نشان نمی‌دهد</td><td>عدد دیباگ ۲ را نگاه کنید. اگر همیشه ثابت و نزدیک 950 یا بیشتر است، LF357 اشباع یا خراب است. در حالت سالم، ولتاژ پایه‌های ۲، ۳ و ۶ LF357 باید تقریباً برابر و حدود ۸ ولت باشد، و ولتاژ پایه ۲۳ میکرو حدود ۳٫۷ ولت.</td></tr>
+<tr><td>بوق بی‌دلیل یا نویز زیاد</td><td>حساسیت را کم کنید. Speed را کم کنید و Integ.W را زیاد کنید. پتانسیومتر دمپینگ کویل را کمی کم کنید تا نوسان کویل از بین برود. دستگاه را از برق شهر و موبایل دور کنید.</td></tr>
+</table>
+
+<h2>۱۲. نکات سخت‌افزاری</h2>
+<ul>
+<li><b>پتانسیومتر دمپینگ کویل:</b> با هر کویل جدید آن را تنظیم کنید. آن را زیاد کنید تا عددهای دیباگ ناپایدار شوند و بعد کمی برگردانید. در این نقطه Auto Delay کمترین عدد را می‌دهد.</li>
+<li><b>دیودهای D3 و D4</b> فقط از نوع سریع 1N4148 باشند. پتانسیومتر سری ورودی LF357 را کمتر از حدود ۳۳۰ اهم نکنید.</li>
+<li><b>ماسفت 11NK100</b> (۱۰۰۰ ولت) برای طلا از IRF740 (۴۰۰ ولت) بهتر است.</li>
+<li><b>خازن فیدبک LF357:</b> ۴٫۷ تا ۵٫۶ پیکوفاراد برای طلای ریز بهتر است. ۱۰ پیکوفاراد مدار را آرام‌تر می‌کند، ولی حساسیت به طلای کوچک کمتر می‌شود.</li>
+</ul>
+
+<div class="warn">این فریمور در شبیه‌ساز تست شده است، ولی هنوز به‌طور کامل روی زمین واقعی تست میدانی نشده است. بازه طلا و آستانه‌ها را بعد از تست با طلا، سکه و آهن واقعی می‌شود دقیق‌تر تنظیم کرد.</div>
+</body></html>

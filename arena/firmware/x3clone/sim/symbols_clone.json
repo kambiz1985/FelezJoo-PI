@@ -1,0 +1,9 @@
+{
+ "prog_words": 16384,
+ "sram_bytes": 2048,
+ "data_section": {
+  "lma": 7088,
+  "vma": 256,
+  "size": 18
+ }
+}

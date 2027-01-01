@@ -1,0 +1,36 @@
+Net,Colour,Class,Pads,Count
++3V3,#3b82f6,power,J5.20(3V3) J4.3(3V3) L1.1(A),3
++3V3_A,#2563eb,power,U2.8(VDD) J7.1(3V3) C10.1(+) C9.1(A) L1.2(B) D4.2(K) D6.2(K) R7.1(A) R19.1(A),9
++5V,#f07b2f,power,J5.18(5V) J4.1(5V) J8.3(OUT+) J3.1(+) C7.1(+) C8.1(A) L2.1(A) D7.2(K),8
++5V_ESP,#fb923c,power,J6.1(5V) L2.2(B) C18.1(A) C19.1(+),4
+AFE_IN,#16a34a,analog,U2.3(INA+) C14.1(A) D3.2(K) D4.1(A) R14.1(A),5
+AFE_RAW,#0d9488,analog,J9.1(SIG) JP2.2(RX) C13.2(B),3
+AMP_OUT,#22c55e,analog,U2.1(OUTA) U2.5(INB+) R6.2(B),3
+ANGLE,#b98cff,analog,J4.10(A5) J7.2(WIPER) C20.1(A),3
+BAT_ADC,#ffd45c,analog,J4.11(A4) C12.1(A) R4.2(B),3
+BAT_SENSE,#e5b505,analog,C11.1(A) R2.2(B) R3.1(A) R4.1(A),4
+BUZZ,#ff77c8,digital,J4.4(B10) R17.1(A),2
+BUZZ_BASE,#f472b6,digital,Q2.1(B) R17.2(B) R18.1(A),3
+BUZZ_OUT,#ec4899,digital,J3.2(-) Q2.3(C) D7.1(A),3
+DAMP,#ca8a04,hv,JP1.2(DAMP) R11.1(A) R12.1(A),3
+DRV_OUT,#9333ea,hv,U1.6(OUT) U1.7(OUT) R1.1(A),3
+ESP_RXD,#0891b2,digital,J6.3(RXD17) R15.2(B),2
+ESP_TXD,#0ea5e9,digital,J6.4(TXD16) R16.1(A),2
+FB,#94a3b8,other,U2.2(INA-) R5.1(A) R6.1(A),3
+GND,#64748b,power,J2.2(-) Q1.3(S) U1.4(GND) U1.5(GND) U2.4(VSS) J5.19(G) J4.2(G) J8.2(IN-) J8.4(OUT-) J6.2(G) J7.3(G) J9.2(G) J10.2(G) J11.2(G) Q2.2(E) C2.2(-) C3.2(-) C4.2(-) C7.2(-) D1.1(A) R11.2(B) R12.2(B) C10.2(-) C11.2(B) C12.2(B) C6.2(B) C8.2(B) C9.2(B) R3.2(B) C22.2(-) C5.2(B) R9.2(B) C14.2(B) C15.2(B) C16.2(B) D3.1(A) D5.1(A) R8.2(B) C18.2(B) C19.2(-) C20.2(B) C21.2(B) R18.2(B),43
+KEY,#14b8a6,digital,J4.15(A0) J10.1(KEY) C21.1(A),3
+LED_A,#a3e635,digital,D8.1(A) R19.2(B),2
+LED_K,#65a30d,digital,J4.19(C13) D8.2(K),2
+NRST,#94a3b8,digital,J4.16(R) J11.1(NRST),2
+SIG,#46e08a,analog,J4.14(A1) C16.1(A) D5.2(K) D6.1(A) R13.2(B),5
+SIG0,#2dd47f,analog,U2.6(INB-) U2.7(OUTB) R13.1(A),3
+SW,#f59e0b,hv,J1.2(COIL-) Q1.2(D) C1.1(A) D1.2(K) R10.1(A),5
+SW_SENSE,#eab308,hv,JP1.1(SW_S) JP2.1(SW_S) C13.1(A) R10.2(B),4
+TX_GATE_IN,#a855f7,hv,U1.2(IN) J4.9(A6) R9.1(A),3
+TX_GATE_Q,#7c3aed,hv,Q1.1(G) R1.2(B),2
+UART_RX,#22d3ee,digital,J4.12(A3) R16.2(B),2
+UART_TX,#06b6d4,digital,J4.13(A2) R15.1(A),2
+VBAT,#d8382f,power,J1.1(COIL+) U1.1(VDD) U1.8(VDD) J8.1(IN+) C2.1(+) C3.1(+) C4.1(+) C1.2(B) C6.1(A) D2.2(K) R2.1(A) C22.1(+) C5.1(A),13
+VBAT_IN,#e0574f,power,J2.1(+IN) F1.1(A),2
+VBAT_RAW,#e0574f,power,F1.2(B) D2.1(A),2
+VREF,#84cc16,analog,C15.1(A) R14.2(B) R5.2(B) R7.2(B) R8.1(A),5

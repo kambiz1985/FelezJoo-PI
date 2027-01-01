@@ -1,0 +1,23 @@
+=== refmodel ===
+refmodel: 25 assertions passed
+=== hashes ===
+158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542  final/FelezJoo_x3clone_FINAL.hex
+d07ecf30b2c7058d440c84c089df788ef1df7941df88cc15399f96f958ad7c38  final/x3clone_v16.hex
+158ee518280a1972abf8c3e77defcea2507bc65b56e2e7afb06ca67e2dc39542  firmware/x3clone/artifacts/x3clone.hex
+0bac557d822518ef6721d93e7df66b2137bef0f546d49a4602e34c22ee1865a0  firmware/x3clone/build/x3clone.hex
+=== build log ===
+mkdir -p build
+avr-gcc -mmcu=atmega328p -DF_CPU=20000000UL -Os -std=gnu++11 -fno-exceptions -fno-threadsafe-statics -fno-rtti -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter -x c++ x3clone.ino -o build/x3clone.elf -Wl,--gc-sections
+avr-objcopy -O ihex -R .eeprom build/x3clone.elf build/x3clone.hex
+avr-size --format=avr --mcu=atmega328p build/x3clone.elf
+AVR Memory Usage
+----------------
+Device: atmega328p
+
+Program:    9324 bytes (28.5% Full)
+(.text + .data + .bootloader)
+
+Data:        367 bytes (17.9% Full)
+(.data + .bss + .noinit)
+
+

@@ -1,0 +1,5 @@
+x3clone hardware A/B checklist (4 lines)
+1. Flash the original x3_335_firmware_full.hex and the clone hex into two ATmega328P-PU at 20 MHz on identical boards; both must show [METALLDETECTOR], <<<<<<START>>>>>> twice, then "Delay: n (+m)" and the search screen.
+2. Scope PB2 (coil gate) on both: pulse width 160 us +/-1 us at the 200 Hz / 160 us defaults, frame period 5.00 ms +/-1 us, and the same 1.6 us phase stepping of the sample window.
+3. Walk the menu on both with the same key sequence: cursor glyph, two-row window, row order, 3-character value field and every value step must be identical.
+4. Present the same target at the same distance to both coils: the search / alert ("!") / ID screen class must agree and the alert magnitude must track within a few percent.

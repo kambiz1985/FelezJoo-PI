@@ -1,0 +1,9 @@
+#ifndef FJ_LCD_HW_H
+#define FJ_LCD_HW_H
+#include <stdint.h>
+void fj_lcd_init(void);
+void fj_lcd_clear(void);
+void fj_lcd_goto(uint8_t col, uint8_t row);
+void fj_lcd_write(const char *s, uint8_t n);
+void fj_lcd_line(uint8_t row, const char line[16]);
+#endif

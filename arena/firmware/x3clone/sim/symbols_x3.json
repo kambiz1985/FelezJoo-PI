@@ -1,0 +1,15 @@
+{
+  "elf": "x3-3.35",
+  "kind": "x3",
+  "prog_words": 16384,
+  "flash_bytes": 32768,
+  "sram_bytes": 2048,
+  "register_space": 256,
+  "data_section": null,
+  "scratch": {},
+  "sizes": {},
+  "cfg_offsets": {},
+  "dsp_offsets": {},
+  "globals": {},
+  "functions": {}
+}
