@@ -13,8 +13,9 @@ next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
 > (the pushed tip is `614ccd2`). The wasm toolchain also has to be reinstalled:
 > `mkdir -p /tmp/avrw && (cd /tmp/avrw && npm install @horang-corp/avr-gcc-wasm)`.
 
-**The full work order for the remaining steps is `final6/reports/HANDOFF_NEXT_FA.md`
-(read it after this file).**
+**The self-contained work order / prompt for the remaining steps is
+`final6/reports/PROMPT_AUTOPILOT_FA.md` (v2 — supersedes `HANDOFF_NEXT_FA.md`, which stays
+as the measurement ledger).**
 
 ## Scope repair (2027-01-01) — everything stays inside `final6/`
 
