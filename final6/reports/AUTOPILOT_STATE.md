@@ -85,7 +85,7 @@ node cmp_target.js 400 9.5         # open: LCD 58 / audio 60 / bar 69-vs-70
 * Frame period: **69644 vs 69644 us (difference 0)** — was -22 us at step 9.
   Method: the counter block of 0x4686..0x470A was measured at 779.8 cycles
   (pcWatch between 0x4686 and 0x470A, probe_cnt.js); the clone runs the
-  equivalent test  (no division) plus 
+  equivalent test `cnt >= 3*limit` (no division) plus `_delay_loop_1(100)`
   (300 cycles) so the block costs the same.
 * FJ_TAILPAD/FJ_TAILNOPS were NOT needed and are not used.
 * Still open: 10 post-pulse-tail diffs, and cmp_target now shows LCD 8 /
@@ -108,3 +108,6 @@ node cmp_target.js 400 9.5         # open: LCD 58 / audio 60 / bar 69-vs-70
    verified differentially instead (stronger: both images, 21 points).
 8. Real gate of the counter increment (`0x46D6`) unknown; `0x0628` and `0x0617`
    roles unknown; effect of `0x007C = 0x40` assumed to be `ADMUX`.
+9. The 10 post-pulse-tail diffs are still open (second half of 9.3a-11).
+10. The 300-cycle calibration in the counter block is a COST match, not a copy
+    of oracle code; it must go away once the real 22 us difference is found.
