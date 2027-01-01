@@ -85,7 +85,7 @@ cd /home/user/FelezJoo-PI
 
 # ۱) اگر سندباکس تازه است، شاخهٔ محلی ممکن است به کامیت پایه برگشته باشد:
 git fetch origin arena/cf3375ab-felezjoo-pi
-git merge --ff-only FETCH_HEAD          # توقع: 906282d یا بالاتر
+git merge --ff-only FETCH_HEAD          # توقع: آخرین کامیت شاخه (git log -1 --oneline)
 
 # ۲) زنجیرهٔ ابزار را (اگر نیست) نصب کن — avr-gcc معمولی در سندباکس نیست:
 mkdir -p /tmp/avrw && (cd /tmp/avrw && npm install @horang-corp/avr-gcc-wasm)
