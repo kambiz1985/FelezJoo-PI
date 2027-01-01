@@ -371,9 +371,10 @@ static void bar_block(uint16_t avg)
     }
     if (n) s_mag = (uint16_t)(s_mag / n);                            /* 0x3988 */
     char b[8];
-    u2s(b, s_mag);
+    uint8_t bl = u2s(b, s_mag);
+    if (bl > 3) { b[3] = 0; bl = 3; }      /* the field is three columns, 0x39CA */
     fj_lcd_goto(8, 1);                                               /* 0x39CA */
-    for (const char *p = b; *p; p++) fj_lcd_char((uint8_t)*p);
+    for (uint8_t q = 0; q < bl; q++) fj_lcd_char((uint8_t)b[q]);
     if (s_mag < 10) { fj_lcd_char(' '); fj_lcd_char(' '); }           /* 0x39E8 */
     else if (s_mag < 100) fj_lcd_char(' ');                          /* 0x39FE */
     s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
