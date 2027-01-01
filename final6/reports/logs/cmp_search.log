@@ -57,3 +57,18 @@ LCD frame 0  original ["S5 D30 F200 P160","Balancing   16.8"]
               new      ["S5 D30 F200 P160","Balancing   16.8"]
 frames 8 (preamble tolerance 0.26us): pulse-train diffs 0, state diffs 0, LCD diffs 0, post-pulse-tail diffs 7
 frame period us: original 69609, new 69597
+---
+search frames before thr!=0: original 5, new 5
+frame   sum  orig/new    thr  orig/new  idx o/n    win      iron o/n   period us o/n   events   lcd
+   0   15132/  15132  15132/ 15132   5/  5 [16,47)    0/   0  139597/ 139574   same 141/141 same 
+   1   15132/  15132  15132/ 15132   6/  6 [16,47)    0/   0  139609/ 139584   same 141/141 same 
+   2   15132/  15132  15132/ 15132   7/  7 [16,47)    0/   0  139620/ 139594   same 141/141 same 
+   3   15132/  15132  15132/ 15132   8/  8 [16,47)    0/   0  139632/ 139604   same 141/141 same 
+   4   15132/  15132  15132/ 15132   9/  9 [16,47)    0/   0  139643/ 139613   same 141/141 same 
+   5   15132/  15132  15132/ 15132  10/ 10 [16,47)    0/   0  139655/ 139623   same 141/141 same 
+   6   15132/  15132  15132/ 15132  11/ 11 [16,47)    0/   0  139666/ 139634   same 141/141 same 
+   7   15132/  15132  15132/ 15132  12/ 12 [16,47)    0/   0       -/      -   same 0/0 same 
+LCD frame 0  original ["S15 D25F100 P100","Balancing   16.8"] 
+              new      ["S15 D25F100 P100","Balancing   16.8"]
+frames 8 (preamble tolerance 0.26us): pulse-train diffs 0, state diffs 0, LCD diffs 0, post-pulse-tail diffs 7
+frame period us: original 139632, new 139604

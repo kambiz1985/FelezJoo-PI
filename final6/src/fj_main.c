@@ -25,7 +25,15 @@ int main(void)
     /* register values read from the running original */
     PORTB = 0x24; DDRB = 0xDF; PORTC = 0x3C; DDRC = 0x00; PORTD = 0x54; DDRD = 0xFF;
     uint8_t light = eeprom_read_byte((uint8_t *)6), contrast = eeprom_read_byte((uint8_t *)8);
-    OCR0A = (uint8_t)(light * 14 - 142); OCR0B = (uint8_t)(contrast * 2);
+    uint8_t volume = eeprom_read_byte((uint8_t *)7);
+    /* I/O timeline measured on the original (avr8js, addresses = data space):
+     *   40 ms   OCR0B = 4      (0x54C8, contrast PWM ramp at power-up)
+     *   4589 ms OCR0B = 0      (0x232C, end of the banner)
+     *   4634 ms OCR0A = Light*14-142   (0x23DC, skipped when BackLight == 0)
+     *   4709 ms OCR2A = (Volume-1)*5, TCCR2A = 0x83, TCCR2B = 4, 50 ms beep (0x2464)
+     * The clone previously set OCR0A/OCR0B immediately: visible as a different
+     * backlight/contrast during the whole splash. */
+    OCR0B = 4;
     TCCR0A = 0xA3; TCCR0B = 0x02; ADMUX = 0x40; ADCSRB = 0; ADCSRA = 0x85;
     uint16_t freq = eeprom_read_word((uint16_t *)0);
     fj_pulse_us = eeprom_read_word((uint16_t *)2);
@@ -45,8 +53,19 @@ int main(void)
         text(1, "<<<<<<START>>>>>"); _delay_ms(1000);
         text(1, ""); _delay_ms(i ? 30 : 1000);
     }
+    OCR0B = 0;                             /* 0x232C */
     fj_lcd_clear();
-    _delay_ms(5247);                       /* pause seen in the original */
+    if (light) OCR0A = (uint8_t)(light * 14 - 142);   /* 0x23DC */
+    _delay_ms(93);                         /* 0x23DC -> 0x2450: 75 ms after the backlight */
+    if (volume) {                          /* 0x2450: power-up beep */
+        OCR2A = (uint8_t)((volume - 1) * 5);
+        TCCR2A = 0x83;
+        TCCR2B = 4;
+        _delay_ms(50);
+        TCCR2A = 0;
+        TCCR2B = 0;
+    }
+    _delay_ms(5104);                       /* keeps the Delay screen at 9860 ms */
 
     text(0, "     Delay:");
     fj_boot_acquire();

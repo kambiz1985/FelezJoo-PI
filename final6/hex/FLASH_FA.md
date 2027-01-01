@@ -10,9 +10,19 @@
 ## مشخصات تصویر کلون
 
 ```
-flash  14234 / 32768 bytes   (43.4%)
-.text  13858   .data 376   .bss 939        → RAM 1315 / 2048 bytes
-sha256 e4b81109e7c92b35186942b17fe8ab1a71422b92cabda71c178103c4f666c8d8
+flash  14382 / 32768 bytes   (43.9%)
+.text  14006   .data 376   .bss 937        → RAM 1313 / 2048 bytes
+sha256 80a77df074bf8c21d9e226d5791fdf8e5fea9a41798b6005ba83e6bc4cf308f7
+```
+
+## فیوزبیت‌ها (تأییدشده)
+
+مقادیر از PDF آموزشی فِlezجو و همچنین `docs/FelezJoo_v16.19_Opt_Report_FA.md`
+و `firmware/v16.19-Opt/README_FA.txt` همین مخزن:
+
+```
+lfuse = 0xF7   hfuse = 0xD9   efuse = 0xFC
+avrdude -c usbasp -p m328p -U lfuse:w:0xF7:m -U hfuse:w:0xD9:m -U efuse:w:0xFC:m
 ```
 
 ## نحوهٔ ریختن روی ATmega328P (فقط برای آزمایش)
@@ -21,10 +31,8 @@ sha256 e4b81109e7c92b35186942b17fe8ab1a71422b92cabda71c178103c4f666c8d8
 avrdude -c usbasp -p m328p -U flash:w:x3_335_clone_final.hex:i
 ```
 
-- **فیوزبیت‌ها:** مقدارها را از روی دستگاه اصلی بخوانید
-  (`avrdude -c usbasp -p m328p -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h`)
-  و همان‌ها را بگذارید. من در این محیط مقدار دقیق (کلاک ۲۰ MHz + زمان راه‌اندازی)
-  را **تأیید نکرده‌ام**، پس عدد حدسی نمی‌دهم.
+- **فیوزبیت‌ها:** `F7 / D9 / FC` (بخش بالا). بعد از پروگرام با
+  `avrdude -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h` بخوانید و مقایسه کنید.
 - **EEPROM:** با تصویر مرجع (`x3_335_eeprom_full_REFERENCE.hex`) پر شود.
   رفتار بوت با EEPROM کاملاً خالی (نوشتن مقادیر پیش‌فرض) در این تحویل
   پیاده‌سازی/آزمون نشده است — `UNVERIFIED`.

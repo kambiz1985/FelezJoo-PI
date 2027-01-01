@@ -8,6 +8,7 @@ uint16_t fj_btbl[100];                 /* RAM 0x046F */
 uint8_t  fj_bphase, fj_bblank;
 uint16_t fj_blead, fj_bs[6];
 extern uint16_t fj_pulse_us, fj_period_us;
+extern uint16_t fj_s[5];
 
 #define CONVERT \
 "    lds r30, 0x7A\n    ori r30, 0x40\n    sts 0x7A, r30\n" \
@@ -69,5 +70,9 @@ __asm__ __volatile__(
 "    lds r30, fj_bphase\n    subi r30, 0xFF\n    sts fj_bphase, r30\n"
 "    rjmp boot_top\n"
 "boot_done:\n"
+/* 0x0A4E / 0x0A70: the acquisition leaves its 5th and 6th sample in the
+ * shared buffer words 0x053D (mag) and 0x053F (sig). */
+"    lds r24, fj_bs+6\n    lds r25, fj_bs+7\n    sts fj_s+6, r24\n    sts fj_s+7, r25\n"
+"    lds r24, fj_bs+8\n    lds r25, fj_bs+9\n    sts fj_s+8, r24\n    sts fj_s+9, r25\n"
 "    pop r13\n    pop r12\n    pop r9\n    pop r8\n    ret\n");
 }

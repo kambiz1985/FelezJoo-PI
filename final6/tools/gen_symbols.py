@@ -23,6 +23,7 @@ WANT = {
     "s_win1": "win1",
     "s_batt": "batt",
     "fj_dbg_stage": "stage",
+    "s_bar": "bar",
 }
 
 elf = sys.argv[1] if len(sys.argv) > 1 else "final6/hex/x3_335_clone_final.elf"

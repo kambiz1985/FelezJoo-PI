@@ -10,7 +10,7 @@ uint16_t fj_pulse_us = 160;   /* r9:r8 */
 uint16_t fj_period_us = 5000; /* r7:r6 = round(1e6 / frequency) */
 uint8_t  fj_phase, fj_blank;  /* 0x061F, 0x0621 */
 uint16_t fj_lead;             /* 0x0543 */
-uint16_t fj_s[4];             /* 0x0537..0x053D */
+uint16_t fj_s[5];             /* 0x0537..0x053F: s[3] = 0x053D (mag), s[4] = 0x053F (sig) */
 uint8_t  fj_darg[2];          /* argument slot of the delay routine */
 
 /* 0x0698: delay(r27:r26) microseconds */

@@ -19,7 +19,7 @@ after RIGHT (sens+1)
 after DOWN re-balance 
   o ["S16 D20F200 P160","_           16.8"] 
   c ["S16 D20F200 P160","_           16.8"]
---- 120 ms press ---
+--- 120 ms ---
 before 
   o ["S15 D20F200 P160","_           16.8"] 
   c ["S15 D20F200 P160","_           16.8"]

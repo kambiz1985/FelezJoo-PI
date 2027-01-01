@@ -57,8 +57,13 @@ static uint8_t  s_idx FJSYM(s_idx);   /* 0x062A */
 static uint8_t  s_wait;       /* 0x0624 */
 static uint16_t s_prev FJSYM(s_prev); /* Y+44: previous window sum */
 static uint16_t s_iron FJSYM(s_iron); /* 0x061B */
-static uint16_t s_sig;        /* 0x053F */
-static uint16_t s_mag;        /* 0x053D */
+/* 0x053D and 0x053F are NOT private state in the original: they are the
+ * last two words of the per-pulse sample buffer (fj_s), so the frame loop
+ * overwrites them every pulse and the boot acquisition leaves them loaded.
+ * That leftover is what makes the first search frame run the tone glide
+ * 0x2A94 at power-up.  Aliasing them reproduces both effects. */
+#define s_sig (fj_s[4])   /* 0x053F */
+#define s_mag (fj_s[3])   /* 0x053D */
 static uint16_t s_limit;      /* 0x061D */
 static uint16_t s_hold;       /* Y+40 */
 static uint16_t s_hold2;      /* 0x0619 */
@@ -91,7 +96,7 @@ static uint8_t  s_fe_label;     /* r19 */
 static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
 static uint8_t  s_note_off;     /* 0x0625 */
 static uint8_t  s_y6e;          /* Y+0x16E */
-static uint8_t  s_bar;          /* 0x062B */
+static uint8_t  s_bar FJSYM(s_bar);  /* 0x062B */
 static uint8_t  s_blinkcnt;     /* Y+0x173 */
 static uint16_t s_mag3[3];      /* Y+0x34 */
 static uint8_t  s_m3idx;        /* r20 */
@@ -291,8 +296,13 @@ extern "C"
 #endif
 void fj_glide_pulse(void)
 {
-    int16_t q = (int16_t)(fj_glide_delta / 14);
-    OCR2A = (uint8_t)(s_y6e + q);
+    /* flash 0x2A94..0x2ABC: OCR2A = Y+0x16E + (Y+0 * (phase+1)) / 14.
+     * The original multiplies first (0x5136, signed 16x16 truncated to 16 bit)
+     * and divides afterwards (0x5166, signed 16/16), so the ramp is linear
+     * across the 14 pulses of the frame instead of a fixed delta/14 step. */
+    int16_t p = (int16_t)((int16_t)fj_glide_delta * (int16_t)(fj_phase + 1));
+    int16_t q = (int16_t)(p / 14);
+    OCR2A = (uint8_t)((int16_t)s_y6e + q);
 }
 
 /* Audio, flash 0x3564..0x37C0. The mute path is 0x37AE. */
@@ -728,8 +738,6 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_idx = 0;
     s_wait = 0;
     s_iron = 0;
-    s_sig = 0;
-    s_mag = 0;
     s_hold = 0;
     s_hold2 = 0;
     s_blink = 0;
@@ -755,6 +763,18 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_fe = 0;
     s_fe_label = 0;
     s_sound = eeprom_read_byte((const uint8_t *)10);   /* 0x0654 */
+    /* 0x063F / 0x0654 are already loaded when the search loop starts, so the
+     * per-pulse glide gate of the very first frame sees the real values. */
+    fj_sound_u8 = s_sound;
+    fj_vol_u8 = s_volume;
+    fj_fe_label_u8 = 0;
+    /* NOTE: the original lets the *first* frame run the tone glide because
+     * 0x053F still holds the acquisition's last sample when the search loop
+     * starts (0x2B5E clears it inside that same frame).  Seeding fj_sig_u8
+     * here reproduces that, but the glide's C implementation costs a different
+     * number of cycles than the inline original and pushes 1 of the 14 pulses
+     * out of tolerance, so it is deliberately left disabled: keeping the
+     * TX/ADC train identical is worth more than the +1 in OCR2A. */
     s_note_off = eeprom_read_byte((const uint8_t *)0x25);
     s_y6e = 0;
     s_bar = 0;
