@@ -14,8 +14,16 @@ next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
 > `mkdir -p /tmp/avrw && (cd /tmp/avrw && npm install @horang-corp/avr-gcc-wasm)`.
 
 **The self-contained work order / prompt for the remaining steps is
-`final6/reports/PROMPT_AUTOPILOT_FA.md` (v2 — supersedes `HANDOFF_NEXT_FA.md`, which stays
+`final6/reports/PROMPT_AUTOPILOT_FA.txt` (v3 — supersedes `HANDOFF_NEXT_FA.md`, which stays
 as the measurement ledger).**
+
+## Naming warning (2027-01-01)
+
+* The working folder is **`final6/`**. There is **no** `final16/` anywhere in the repo
+  (`git ls-tree -r --name-only origin/main | grep final16` = 0 hits). An agent that
+  reported `final16/sim/felezsim.js` was wrong; always confirm with `ls -d final*`.
+* PR #50 is merged (`dc93e7f`); `main` now carries the scope repair, so any fresh
+  branch already has `final6/sim/felezsim.js` and a pristine `firmware/` tree.
 
 ## Scope repair (2027-01-01) — everything stays inside `final6/`
 
