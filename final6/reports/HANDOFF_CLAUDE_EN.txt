@@ -20,6 +20,35 @@ pull request. Do not wait for approval between steps. If a measurement is truly
 ambiguous, choose the most conservative interpretation, write it down as
 UNVERIFIED in the step report, and keep going.
 
+0.1) CONTINUOUS EXECUTION MODE (AUTOPILOT) - the most important clause
+--------------------------------------------------------------------------------
+NEVER stop at the end of a step. Stop only when ALL of items 9.3a-9 through
+9.3a-16 are finished, the final hex is built, the reports are written, every
+commit is pushed and PR #48 is updated.
+
+- Never end a turn with "shall I continue?", "summary of what was done" or
+  "waiting for your confirmation". Ending a turn is allowed only when a tool or
+  access truly fails AND you have already tried at least two alternatives
+  (e.g. Python patching instead of sed, a flash patch instead of a source edit,
+  a fresh probe instead of a broken one).
+- MAIN LOOP: take the first unfinished step from RESUME_FA.md -> implement ->
+  test -> Persian report -> commit -> push -> update RESUME_FA.md and the state
+  file -> immediately start the next step.
+- MANDATORY STATE FILE: keep final6/reports/AUTOPILOT_STATE.md updated after
+  every step (and every important decision), with this shape:
+  "current step | done | in progress | exact next command(s) | UNVERIFIED items".
+  If your context or token budget is running out, FIRST write and commit that
+  file, then emit the single line "RESUME FROM AUTOPILOT_STATE" so the human can
+  re-issue this same prompt and the work continues from that point.
+- Ambiguous measurement -> take the conservative assumption, mark it UNVERIFIED,
+  and continue.
+- A failing test does not stop the pipeline: fix it, or quarantine it with a
+  documented justification (never delete a test), and keep moving.
+- Never leave work uncommitted: if a step is half done, commit it with
+  "wip: <step> - <state>" and continue.
+- The scope is fixed; do not ask about it: items 9.3a-9 .. 9.3a-16 plus the
+  final hex, the reports and the PR.
+
 Repository / branch (do not change, do not create another branch):
   - repo:    kambiz1985/FelezJoo-PI
   - branch:  arena/57a50d09-felezjoo-pi      (push only to this branch)
@@ -355,3 +384,6 @@ final6/reports/ITEM9_3A_N_<TOPIC>_FA.md containing:
 5. Work through steps 10 to 16 in order: implementation -> tests -> Persian
    report -> commit -> push, keeping RESUME_FA.md live.
 6. Finally build the final hex and update PR #48 with the acceptance table.
+7. NO PAUSING BETWEEN STEPS: after committing one step, start the next one
+   immediately. The only legal end of the run is the completion of item 9.3a-16
+   (clause 0.1).
