@@ -3,7 +3,7 @@
  */
 const fs = require('fs'), path = require('path');
 const X = path.join(__dirname, '../../firmware/x3clone');
-const { FelezSim } = require(X + '/sim/felezsim.js');
+const { FelezSim } = require('./felezsim.js');
 const eef = process.argv[2] || (X + '/x3_reference/x3_335_eeprom_demo.hex');
 const amp = +(process.argv[3] || 400), ms = +(process.argv[4] || 12000);
 const eep = new Uint8Array(1024).fill(255);

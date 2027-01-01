@@ -1,6 +1,6 @@
 const fs=require('fs'), path=require('path');
 const X=path.join(__dirname,'../../firmware/x3clone');
-const {FelezSim}=require(X+'/sim/felezsim.js');
+const {FelezSim}=require('./felezsim.js');
 const s=new FelezSim({hex:X+'/x3_reference/x3_335_firmware_full.hex',symbols:X+'/sim/symbols_x3.json',
   eeprom:null, skipDataSeed:false});
 Object.assign(s.stim,{fbSatUs:10,fbAmp:400,fbDecay:10,fbSign:-1,noise:0,batVolts:16.5});

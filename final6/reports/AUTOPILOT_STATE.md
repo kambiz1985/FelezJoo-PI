@@ -3,7 +3,7 @@
 Updated after every step. Read this first if a session was cut off.
 
 ```
-current step : 9.3a-11 DONE (committed)
+current step : 9.3a-11 DONE + scope repair on arena/d7a34243-felezjoo-pi (local final6/sim/felezsim.js, run_all.sh)
 next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
 ```
 
