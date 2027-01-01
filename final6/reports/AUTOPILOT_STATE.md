@@ -13,8 +13,36 @@ next step    : 9.3a-14 (bar block 0x37C0..0x3A16, ID/FE 0x3156..0x3464, About an
 > (the pushed tip is `614ccd2`). The wasm toolchain also has to be reinstalled:
 > `mkdir -p /tmp/avrw && (cd /tmp/avrw && npm install @horang-corp/avr-gcc-wasm)`.
 
-**The full work order for the remaining steps is `final6/reports/HANDOFF_NEXT_FA.md`
-(read it after this file).**
+**The self-contained work order / prompt for the remaining steps is
+`final6/reports/PROMPT_AUTOPILOT_FA.txt` (v3 — supersedes `HANDOFF_NEXT_FA.md`, which stays
+as the measurement ledger).**
+
+## Naming warning (2027-01-01)
+
+* The working folder is **`final6/`**. There is **no** `final16/` anywhere in the repo
+  (`git ls-tree -r --name-only origin/main | grep final16` = 0 hits). An agent that
+  reported `final16/sim/felezsim.js` was wrong; always confirm with `ls -d final*`.
+* PR #50 is merged (`dc93e7f`); `main` now carries the scope repair, so any fresh
+  branch already has `final6/sim/felezsim.js` and a pristine `firmware/` tree.
+
+## Scope repair (2027-01-01) — everything stays inside `final6/`
+
+* The branch used to modify two files **outside** `final6/`
+  (`firmware/x3clone/sim/felezsim.js`, `firmware/x3clone/EEPROM_MAP.md`).
+  Both are now **reverted to base `23f0846`**; `git diff 23f0846 -- firmware/` is empty.
+* The harness fix (erased flash reads `0xFF`) lives in a local copy:
+  **`final6/sim/felezsim.js`** = `firmware/x3clone/sim/felezsim.js`@`23f0846`
+  + one-line `fill(0xFFFF)` patch + a one-level-shorter `avr8js` require path.
+  All 82 scripts in `final6/sim/` require `./felezsim.js`.
+* The EEPROM-marker text that had been appended to `EEPROM_MAP.md` moved to
+  `final6/reports/EEPROM_MAP_ADDENDUM.md`.
+* Re-verified after the move: boot 14/14 pulses + 8/8 screens (20 ms), search
+  0/0/0 diffs + period 69644 = 69644 us, menu 0 diffs, keys identical,
+  `cmp_target 400 9.5` LCD 8 / audio 60 / bar 69 = 69.
+  Full report: `final6/reports/REPAIR_SCOPE_FA.md`.
+* **New hard rule (also rule 7 in the work order):** no file outside `final6/`
+  is ever changed. Each step ends with
+  `git diff --stat 23f0846..HEAD -- . ':(exclude)final6'` printing nothing.
 
 ## Branch / PR reality check (2027-01-01)
 

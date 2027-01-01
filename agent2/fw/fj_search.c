@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <string.h>
 #include <util/delay_basic.h>
 #include <util/delay.h>
 #include "fj_hw.h"
@@ -77,6 +78,7 @@ static uint8_t  s_y72;          /* Y-0x72 */
 static uint16_t s_idraw;        /* 0x0543 */
 static uint8_t  s_id;           /* Y-0x6F */
 static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
+static uint8_t  s_fe_neg;       /* sign bit of the FE value, 0x32B8 */
 static uint8_t  s_fe_label;     /* r19 */
 static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
 static uint8_t  s_note_off;     /* 0x0625 */
@@ -221,7 +223,7 @@ static void signal_path(void)
     uint16_t s[3];
     window_sums(s);
     uint16_t d[3] = { 0, 0, 0 };
-    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] >= s_refv[2]) {   /* 0x2E48 */
+    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] < s_refv[2]) {   /* 0x2E48, fj_drop */
         d[0] = (uint16_t)(s_refv[0] - s[0]);
         d[1] = (uint16_t)(s_refv[1] - s[1]);
         d[2] = (uint16_t)(s_refv[2] - s[2]);
@@ -240,6 +242,8 @@ static void signal_path(void)
         s_mean[j] = n ? div32(acc[j], n) : 0xFFFF;                    /* 0x3002 */
 }
 
+static void idfe_line(void);
+
 /* ID and FE, flash 0x306A..0x344A. Numeric part only for now: the display
  * chain (0x3402..0x3436) is not reproduced yet. */
 static void id_fe(void)
@@ -250,7 +254,7 @@ static void id_fe(void)
     float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
     s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
     s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
-    if (s_histn >= 3 && s_view == 0) s_y75 = 1;                       /* 0x3140..0x3156 */
+    s_y75 = s_histn >= 3;                                              /* 0x3140..0x3156 */
     /* display init 0x3156..0x31D4 not reproduced yet */
 
     float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
@@ -258,6 +262,7 @@ static void id_fe(void)
     float x = s - logf(ratio) * 0.769f;                               /* 0x3258 */
     x = x - (float)s_ground * 0.03f;                                  /* 0x3288 */
     uint8_t neg = signbit(x) != 0;                                    /* 0x32B8 */
+    s_fe_neg = neg;
     if (neg) x = s_ground ? -x : 0.0f;                                /* 0x32C4 */
 
     uint8_t iron = s_ground && neg && s_id >= 25 && s_id < 74;        /* 0x32F2 */
@@ -270,6 +275,7 @@ static void id_fe(void)
     if (!s_ground) fe = (uint8_t)(99 - fe);                           /* 0x33EA */
     s_fe = fe;
     s_fe_label = label_fe ? 1 : 0;
+    if (s_histn >= 3) idfe_line();          /* the row is refreshed every frame */
 }
 
 static void idle_line(uint16_t avg);
@@ -371,12 +377,35 @@ static void bar_block(uint16_t avg)
     }
     if (n) s_mag = (uint16_t)(s_mag / n);                            /* 0x3988 */
     char b[8];
-    u2s(b, s_mag);
+    uint8_t bl = u2s(b, s_mag);
+    if (bl > 3) { b[3] = 0; bl = 3; }      /* the field is three columns, 0x39CA */
     fj_lcd_goto(8, 1);                                               /* 0x39CA */
-    for (const char *p = b; *p; p++) fj_lcd_char((uint8_t)*p);
+    for (uint8_t q = 0; q < bl; q++) fj_lcd_char((uint8_t)b[q]);
     if (s_mag < 10) { fj_lcd_char(' '); fj_lcd_char(' '); }           /* 0x39E8 */
     else if (s_mag < 100) fj_lcd_char(' ');                          /* 0x39FE */
     s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
+}
+
+/* Row 0 while a target is tracked, flash 0x3156..0x31D4 and 0x3402..0x3436.
+ * Strings: 0x047E "ID:", 0x0493 "FE:", 0x0497 "NON-FE:", 0x04A0 "FERRO:". */
+static void idfe_line(void)
+{
+    char l[16];
+    char b[8];
+    uint8_t n;
+    memset(l, ' ', 16);
+    memcpy(l, "ID:", 3);
+    n = u2s(b, s_id);
+    for (uint8_t i = 0; i < n && 3 + i < 6; i++) l[3 + i] = b[i];
+    const char *lab = !s_ground ? "FERRO:" : (s_fe_label ? "FE:" : "NON-FE:");
+    uint8_t ll = (uint8_t)strlen(lab);
+    memcpy(l + 13 - ll, lab, ll);
+    l[13] = !s_ground ? ' ' : (s_fe_neg ? '-' : '+');
+    n = u2s(b, s_fe);
+    l[14] = b[0];
+    if (n > 1) l[15] = b[1];
+    fj_lcd_goto(0, 0);
+    for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
 }
 
 /* 0x4D34: millisecond delay (0x1388 x 4 cycles at 20 MHz). */
@@ -476,19 +505,12 @@ static void rebalance(void)
     TCCR2A = 0;
     TCCR2B = 0;
     s_view = 0;
-    fj_boot_acquire();
-    {
-        uint8_t echo = fj_echo(fj_btbl);
-        if (echo) {
-            fj_echo_idx = echo;
-            s_delay = fj_delay(echo);
-            s_thr = 0;
-            for (uint8_t i = 0; i < 91; i++) s_ring[i] = 0;
-            s_idx = 0;
-            s_wait = 0;
-            s_iron = 0;
-        }
-    }
+    fj_boot_acquire();                     /* 0x858: acquisition only, delay unchanged */
+    s_thr = 0;                             /* 0x447e: baseline state cleared */
+    s_ring[1] = 0;
+    s_idx = 0;
+    s_wait = 0;
+    s_iron = 0;
     status_line();
 }
 
@@ -639,6 +661,15 @@ static void menu(void)
     eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
     while (K_OK) { }
     fj_lcd_clear();
+    /* 0x1fec/0x446e: baseline state cleared -> the main loop re-balances */
+    s_thr = 0;
+    s_ring[1] = 0;
+    {
+        char l[16];
+        fj_status(l, 0, s_sens, (int8_t)s_delay, s_freq, s_pulse);
+        fj_lcd_goto(0, 0);
+        for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
+    }
 }
 
 /* No-target path, flash 0x3464..0x3562. */
@@ -770,6 +801,9 @@ void fj_search(void)
         if (!s_thr) {
             baseline_init(avg);                              /* 0x2B70..0x2CB6 */
             char l[16];
+            fj_status(l, 0, s_sens, (int8_t)s_delay, s_freq, s_pulse);
+            fj_lcd_goto(0, 0);
+            for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
             memset(l, ' ', 16);
             memcpy(l, "Balancing  ", 11);                    /* RAM 0x0472 */
             fj_lcd_put(0, 1, l);

@@ -18,6 +18,10 @@
   + FULL EEPROM as the runnable reference.
 
 ## Environment quirks
+- `avr-gcc` is removed between turns: reinstall with
+  `sudo apt-get update && sudo apt-get install -y gcc-avr binutils-avr avr-libc`
+  before every build, and never pipe build.sh into grep (it hides rc=127,
+  which silently made me test a stale hex).
 - `.gitignore` ignores `*.eep`; any harness needing EEPROM must decode the
   committed `x3_335_eeprom_full.hex` (done in `sim/acceptance.js`).
 - The stock `firmware/x3fix/sim/felezsim.js` timestamps the flyback only on
@@ -80,3 +84,36 @@
   needs sig!=0, Sound in {9,10}, Volume!=0, r19==0. Adding 5 nop to the
   no-glide path keeps the ADC event aligned (else pulse diffs 6).
 - Flash strings: 0x02A5="%u", 0x03DE="%u ", 0x0472="Balancing  ".
+
+## Delivery branch (PR #47)
+- Work now lives on branch `final5-delivery` (PR #47), not just `agent2/`.
+  `final5/src` is the canonical source; `final5/hex/x3_335_clone.hex` must be
+  rebuilt from it (md5 must match `final5/src/fw.hex`).
+- ID/FE row strings live at flash 0x047E "ID:", 0x0493 "FE:", 0x0497
+  "NON-FE:", 0x04A0 "FERRO:", 0x04A9 "%u". Row layout: "ID:"+id at col 3,
+  label at col 6, sign at col 13, value at 14..15.
+- Target sweep (`final5/sim/cmp_idfe.js <amp> <tau> <sign>`) is the honest
+  equivalence test; all 6 points still differ. Root cause measured with
+  `final5/sim/probe_win.js`: window sums differ ~0.1% (oracle 1902,5254,5821
+  vs clone 1907,5247,5829) and the frame period is 69582 vs 69621 us.
+- The 0x0698 bit-walk delay IS already transcribed bit-exactly in
+  `agent2/fw/fj_hw.c` (asm, 5 us quanta), so the 39 us/frame deficit is in the
+  frame tail, not in the delay routine.
+
+## agent2 / final5 C clone (avr-gcc, ATmega328P @20 MHz)
+- Deliverable: `final5/hex/x3_335_clone.hex` (md5 6bff11a3…), sources in
+  `final5/src/`, branch `final5-delivery`. Build: `agent2/fw/build.sh`.
+- Oracle RAM decoded by diffing RAM with/without a target:
+  refv 0x02BB/0x02B9/0x02B7, mean 0x03F3/0x03F1/0x03EF, s_sig 0x053F,
+  d2-ring 0x0377, sample buffer 0x046F. Y=0x0289 in the oracle main loop.
+- Residual (unresolved): on ~15% of frames ONE sample in the 70-word table
+  differs by ±1..3 counts; it sits exactly on the flyback saturation knee
+  (fbSatUs=10us). tUs (off->sample) measured identical, so the cause is
+  probably the pulseOffCycle reference for that single sample. noise=0 =>
+  0/30 LCD diffs in all three target configs.
+- The container loses apt-installed avr-gcc between turns; reinstall with
+  `sudo apt-get update && sudo apt-get install -y gcc-avr binutils-avr avr-libc`.
+- Menu exit (0x1fec) and DOWN (0x447e) only clear the baseline state
+  (0x0619/0x061A, Y-0x172, Y-0x175, Y+40/41); 0x858 does NOT touch Delay.
+  Clone now zeroes s_thr/s_ring[1] on menu exit and keeps s_delay on DOWN;
+  post-menu "Balancing" sequence matches frame by frame.
