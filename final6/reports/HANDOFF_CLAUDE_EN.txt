@@ -1,0 +1,389 @@
+HANDOFF PROMPT - FelezJoo-PI x3 3.35 clone firmware, continue items 9.3a-9 .. 9.3a-16
+=========================================================================================
+
+Read this whole file, then execute it. Do not ask clarifying questions.
+This document is both the work order and the project's externalised memory.
+Every address and number below was measured from the oracle listing or from the
+cycle-accurate simulator; anything not measured is explicitly marked UNVERIFIED.
+
+
+0) MISSION (run autonomously to the end)
+--------------------------------------------------------------------------------
+You are continuing a project that builds a buildable, byte-faithful clone of the
+"x3 3.35 FULL" firmware of the FelezJoo metal detector (ATmega328P). The clone
+sources live in final6/src/*.c and are validated against the original image with
+the cycle-accurate simulator firmware/x3clone/sim/felezsim.js.
+
+Objective: complete ALL remaining steps (9.3a-9 through 9.3a-16) back to back,
+produce the final hex, record everything in the repository, push, and update the
+pull request. Do not wait for approval between steps. If a measurement is truly
+ambiguous, choose the most conservative interpretation, write it down as
+UNVERIFIED in the step report, and keep going.
+
+0.1) CONTINUOUS EXECUTION MODE (AUTOPILOT) - the most important clause
+--------------------------------------------------------------------------------
+NEVER stop at the end of a step. Stop only when ALL of items 9.3a-9 through
+9.3a-16 are finished, the final hex is built, the reports are written, every
+commit is pushed and PR #48 is updated.
+
+- Never end a turn with "shall I continue?", "summary of what was done" or
+  "waiting for your confirmation". Ending a turn is allowed only when a tool or
+  access truly fails AND you have already tried at least two alternatives
+  (e.g. Python patching instead of sed, a flash patch instead of a source edit,
+  a fresh probe instead of a broken one).
+- MAIN LOOP: take the first unfinished step from RESUME_FA.md -> implement ->
+  test -> Persian report -> commit -> push -> update RESUME_FA.md and the state
+  file -> immediately start the next step.
+- MANDATORY STATE FILE: keep final6/reports/AUTOPILOT_STATE.md updated after
+  every step (and every important decision), with this shape:
+  "current step | done | in progress | exact next command(s) | UNVERIFIED items".
+  If your context or token budget is running out, FIRST write and commit that
+  file, then emit the single line "RESUME FROM AUTOPILOT_STATE" so the human can
+  re-issue this same prompt and the work continues from that point.
+- Ambiguous measurement -> take the conservative assumption, mark it UNVERIFIED,
+  and continue.
+- A failing test does not stop the pipeline: fix it, or quarantine it with a
+  documented justification (never delete a test), and keep moving.
+- Never leave work uncommitted: if a step is half done, commit it with
+  "wip: <step> - <state>" and continue.
+- The scope is fixed; do not ask about it: items 9.3a-9 .. 9.3a-16 plus the
+  final hex, the reports and the PR.
+
+Repository / branch (do not change, do not create another branch):
+  - repo:    kambiz1985/FelezJoo-PI
+  - branch:  arena/57a50d09-felezjoo-pi      (push only to this branch)
+  - open PR: #48  "final6: x3 3.35 clone image (buildable, sim-validated) + 9.4/9.5/10 reports"
+  - latest commits: 46936e7 (handoff docs), before that 1626c58 (item9.3a-8)
+
+
+1) NON-NEGOTIABLE RULES (explicit user instructions)
+--------------------------------------------------------------------------------
+1. No claim without a measurement from the listing or the simulator. Guessing,
+   "looks like", or copying from an outside source is forbidden. If something is
+   not proven, write UNVERIFIED - never assert it.
+2. The final goal is identical behaviour towards metal, not merely identical
+   looks.
+3. Every step = full implementation -> regression tests -> Persian report in
+   final6/reports/ -> its own commit -> push. One commit per step, English
+   message: "item9.3a-N: <what> (measured against <flash address range>)".
+4. Every number must cite a flash address (e.g. 0x1C76) so it can be re-checked.
+5. Keep final6/RESUME_FA.md (live state + roadmap) up to date at the end of every
+   step; mark finished steps with a check mark.
+6. After ANY edit under final6/src/*.c you MUST rebuild the hex AND regenerate the
+   symbols, because addresses shift and fj_glide_entry changes; stale symbols
+   break the probes.
+
+
+2) BUILD AND TEST ENVIRONMENT
+--------------------------------------------------------------------------------
+  cd /home/user/FelezJoo-PI
+
+  # 1) build the hex (wasm toolchain; there is no native avr-gcc in the sandbox)
+  node final6/tools/build_wasm.mjs final6/src final6/hex/x3_335_clone_final \
+    final6/src/fj_main.c final6/src/fj_boot.c final6/src/fj_hw.c \
+    final6/src/fj_lcd_hw.c final6/src/fj_search.c final6/src/fj_eeprom.c
+
+  # 2) regenerate symbols (mandatory after every source change)
+  python3 final6/tools/gen_symbols.py
+
+  # 3) tests - always run them from final6/sim
+  cd final6/sim
+  node cmp_boot.js          # expect 14/14 + 8/8
+  node cmp_menu.js
+  node cmp_search.js        # expect 0/0/0
+  node cmp_target.js 400 9.5
+  node probe_eecmp.js       # expect 0 of 1024 bytes
+  node probe_contrast.js    # expect 0 differences
+  node probe_menuwalk.js    # expect 0
+  node probe_menuedit2.js   # expect 0
+  node probe_repeat.js
+  node probe_hold.js
+  node probe_idlerate.js
+  node probe_menuexit.js 2
+  node probe_highpower.js 400,410 400,415 ...   # accept/reject table
+  node probe_hpfloat.js 400,415 ...             # oracle patch: log compare args
+  node probe_hpmsg.js 400,415                   # "High Power !" timeline
+
+Reference material:
+  - wasm toolchain: /tmp/avrw/node_modules/@horang-corp/avr-gcc-wasm
+    (already installed; if it is gone: npm install @horang-corp/avr-gcc-wasm
+    into /tmp/avrw)
+  - oracle image: firmware/x3clone/x3_reference/x3_335_firmware_full.hex
+                  firmware/x3clone/x3_reference/x3_335_eeprom_full.hex
+  - full disassembly: firmware/x3clone/x3_reference/x3_annotated.lst
+  - simulator: firmware/x3clone/sim/felezsim.js  (class FelezSim; cpu.progMem is
+    patchable; cpu.data is the data space; keys via s.key(name,bool) plus
+    s.advance(ms))
+
+Current hex state (uncommitted work in progress):
+  final6/hex/x3_335_clone_final.hex = 15728 bytes (48.0% of 32 KB),
+  sha256 starts with 4a5f38b4... (it was 15418 bytes before this work).
+
+The working tree is dirty:
+  M final6/src/fj_search.c
+  M final6/hex/x3_335_clone_final.hex
+  M final6/sim/symbols_fw.json
+  untracked: final6/sim/probe_highpower.js, probe_hpfloat.js, probe_hpmsg.js,
+             probe_menubeep.js, probe_menuexit.js
+FIRST TASK: verify/complete this work and commit it as step 9.3a-9 (see part 4).
+
+
+3) FILE MAP
+--------------------------------------------------------------------------------
+  final6/RESUME_FA.md                     live state + ordered roadmap (sections 0-8)
+  final6/src/fj_main.c                    boot/screens, contrast_prompt()
+  final6/src/fj_search.c                  search core + menu (m_get/m_set/m_step/
+                                          m_line/menu) + config loader
+  final6/src/fj_hw.c, fj_lcd_hw.c,       hardware/ADC/timer, LCD, boot phase, EEPROM
+           fj_boot.c, fj_eeprom.c
+  final6/sim/cmp_*.js                     differential acceptance tests
+  final6/sim/probe_*.js                   behaviour-discovery probes
+  final6/reports/*_FA.md                  one Persian report per step
+                                          (template: ITEM9_8H_CONTRAST_MENU_FA.md)
+  final6/hex/x3_335_clone_final.hex/.elf  build output
+
+
+4) WHAT IS ALREADY DONE
+--------------------------------------------------------------------------------
+Steps 9.3a-1 .. 9.3a-8 are complete, committed and verified (details in
+final6/RESUME_FA.md and final6/reports/ITEM9_3A_FA.md .. ITEM9_8H_CONTRAST_MENU_FA.md).
+Current acceptance baseline (must stay green after every change):
+
+  cmp_boot                 14/14 + 8/8
+  cmp_menu                 no difference
+  cmp_search               0/0/0
+  cmp_target 400 9.5       LCD 58 / audio 60 / bar 69-70      (still open)
+  probe_eecmp              0 of 1024
+  probe_contrast/menuwalk  0 differences
+  probe_menuedit2          0 differences
+  probe_repeat             rows 0-10 identical (row 0: 72 vs 68)
+
+4.1 Work in progress (step 9.3a-9) - must be verified and committed
+
+(a) 0x4D34 is NOT a beep routine, it is a delay loop.
+    It is "ldi 0x1388" + a sbiw/wdr loop repeated r25:r24 times; one unit is
+    about 1.003 ms (1500 units -> 1505 ms measured). The tone generator is the
+    block 0x1F50..0x1FA6 (single caller: 0x43BC): 0x0625 = 5*tone,
+    OCR2A = 0x0625, TCCR2A = 0x83, TCCR2B = 0x06, delay 75 units, then
+    TCCR2A = TCCR2B = 0; if 0x063F == 0 there is a silent branch (0x1FA6) that
+    uses 0x063E and DDRC = 0x7F.
+
+(b) Main discovery: the "  High Power !" guard (flash 0x1C76..0x1CD0).
+    Original code on the menu's OK path:
+
+      1c76  r30:r31 = pulse(int)     1c7c __floatsisf   1c84 log()
+      1c88  r25:r24:r27:r26 = 0x3FB50481 (1.4142)        1c90 multiply
+      1c9c  r30:r31 = freq(int)      1ca2 __floatsisf   1caa log()
+      1cb6  add                      1cc6 compare with 0x41680000 (14.5)
+      1cca  breq 0x1CCE (equal -> save)  1ccc brcc 0x1CD0 (> 14.5 -> refuse)
+      1cd0  call 0x47AC (clear LCD); string 0x0446 = "  High Power !" via 0x4832
+      1cdc  call 0x4D34(0x05DC = 1500)  -> 1505 ms
+      1ce4  r16 = 1  -> rjmp 0x127A (back to the menu, redraw)
+
+    Refusal condition (measured with probe_hpfloat.js on the patched oracle):
+
+      REFUSE  <=>  1.4142 * ln(pulse) + ln(freq) > 14.5
+
+    Boundary samples (measured arg1, arg2 = 14.5):
+      (400,410) = 14.4995 accept     (400,415) = 14.5167 refuse
+      (400,400) = 14.4646 accept     (400,417) refuse
+      (600,279) = 14.3612 accept     (600,300) = 14.4632 accept
+      (600,350) refuse               (999,200) = 14.3997 accept
+      (999,220) = 14.5345 refuse     (200,500) = 14.0870 accept
+      (500,500) refuse               (400,160) = 13.1688 accept
+    None of the 20+ measured points deviates from the formula by more than 0.001.
+
+    Implementation already written in final6/src/fj_search.c (NOT yet committed):
+
+      enum { M_ROW_MS = 225, M_IDLE_MS = 167, M_DRAW_MS = 4, M_HP_MS = 1505 };
+
+      static uint8_t m_hp_refuse(void)          /* 0x1C76..0x1CC6 */
+      {
+          float x = 1.4142f * logf((float)s_pulse) + logf((float)s_freq);
+          return (uint8_t)(x > 14.5f);
+      }
+
+    and the menu idle branch was reordered to match 0x1C54 before 0x1C72:
+    delay 167 ms FIRST, then check OK; OK is taken on the PRESS (not on release).
+    When m_hp_refuse() is true: fj_lcd_clear(), line 0 = "  High Power !",
+    line 1 blank, fj_delay_ms(1505), redraw both menu rows, continue the loop,
+    and touch no EEPROM cell.
+
+    Verified before this handoff: the message appears, EEPROM is untouched, the
+    message is held 1505 ms (oracle: message at +165 ms after the press, cleared
+    1505 ms later).
+    NOT verified yet (your next task): the full accept/reject table with
+    probe_highpower.js (must match the oracle exactly) and the whole regression
+    set from part 2 after the two changes above (the delay/OK reordering can
+    shift menu-exit timing).
+
+4.2 Two open regressions
+
+  1. Menu-exit stall (probe_menuexit.js 2). The oracle produces 18 LCD events,
+     writes EE[9] at pc = 0x5266 and ramps OCR2A from +730 ms; the clone
+     produces 0 LCD events after OK and no tone ramp. FIX THIS FIRST.
+  2. The "High Power !" guard (item b) - solved by the implementation above.
+
+
+5) MEASUREMENT LEDGER (do not re-derive these)
+--------------------------------------------------------------------------------
+Keys: DOWN = PC2 (0x127A), RIGHT = PC3, UP = PC4 (0x12A2), LEFT = PC5, OK = PB5.
+(Inside sbis/sbic, 0x06 is the I/O address, not the data value.)
+
+Menu (12 rows): Frequency 200, Pulse 160, Delay +20, Integ.W 44, Ground 5,
+Speed 7, Iron 14, BackLight 5, Contrast 17, Volume 2, Tone 10, Password OFF.
+idx = 0x0622, scroll = 0x0623, key block 0x1BFE, OK handler 0x1CD0 -> 0x127A.
+
+Handler limits: Frequency +-1 wrap 35..999; Pulse +-5 wrap 100..500;
+Delay +-2 (0..98 and 110-delay > integ); Integ.W +-2 (10..98 and
+110-integ >= delay); Ground +-1 wrap 0..10 ("OFF"); Speed 1..10, Iron 0..30,
+BackLight 0..10 (OCR0A = v ? 14v-142 : 0), Contrast 0..50 (OCR0B = 2v),
+Volume 0..10, Tone 1..12.
+
+Key repeat period = row beep length: row 0 = 14 ms, row 1 = 100 ms, others
+165-167 ms, row move = 225 ms. RIGHT held 1000 ms: 72/68, 45/45, 20->32,
+44->56, OFF, ->10, 6 steps, ->10, 17->23, 2->8, ->12. DOWN hold:
+oracle 110/340/570/800/1030/.../1940 ms, clone 130/360/580/810/1030/.../1930 ms.
+
+Menu exit 0x1D02..0x1F48: writes only the changed cells, then 0x061F = 6, a loop
+zeroing X = 0x054D + 2*0x061F, 0x062A = 5, 0x0624 = 0; EEPROM write order
+(eeprom_update_*): light 6, contrast 8, volume 7, tone 10, speed 13, iron 14,
+ground 12, delay 9, integ 11, freq 0 (word), pulse 2 (word).
+
+EEPROM map: 0:1 freq, 2:3 pulse, 4:5 marker (0x0908 / 0x095D), 6 light, 7 volume,
+8 contrast, 9 delay, 10 tone, 11 integ_w, 12 ground, 13 speed, 14 iron, 15 sens.
+
+Data map: 0x27 DDRC, 0x47 OCR0A, 0x48 OCR0B, 0xB3 OCR2A, 0x0444/0x0446/0x0497
+strings, 0x061B iron, 0x061F phase, 0x0622 idx, 0x0623 scroll, 0x0625 tone*5,
+0x0627 sens, 0x062B baseline, 0x062C/D win0/win1, 0x063E light, 0x063F volume,
+0x0640 contrast, 0x0641..0x0657 mirror cells.
+
+Correct exit timeline (oracle, row 2 + RIGHT, OK at t0): +140 ms line 1 cleared;
++210 ms "    11 (+22)    "; +870 ms "S15 D22F200 P160"; +940 ms "Balancing 16.8";
++950 ms " Pulse Width 160"; +1460 ms search. EE[9] ff->16 at pc = 0x5266;
+OCR2A 6->0 at +730 ms, then back to 6 in steps of 1.
+
+
+6) REMAINING WORK - IN THIS ORDER
+--------------------------------------------------------------------------------
+STEP 9.3a-9 (half done - start here)
+  - Run probe_highpower.js over both images on at least 20 points including the
+    boundaries above; record exact agreement.
+  - Make the whole regression set in part 2 green again.
+  - Close the menu-exit stall (probe_menuexit.js 2): the difference is in
+    0x1F00..0x1F48 and the tone block 0x1F50; the clone must reproduce the same
+    18 LCD events, the EE[9] write at pc = 0x5266 and the OCR2A ramp.
+  - Then the menu key beeps: each menu handler jumps to 0x1BFE after playing the
+    row tone through 0x1F50 (5*tone in OCR2A). Implement it and compare audio
+    with cmp_menu for all 12 rows; the key repeat period must not change.
+  - Persian report ITEM9_9_MENU_BEEP_FA.md + commit + push.
+
+STEP 9.3a-10 - final condition of the marker write + operating counter
+  - Decide whether EEPROM[4] = 0x09 at 4759 ms comes from 0x1EC0 or 0x1EFE and
+    what condition gates it (currently unconditional); then the counter path at
+    0x4686 and its EEPROM destination.
+  - Test: probe_eew.js with different EEPROM images.
+
+STEP 9.3a-11 - frame tail (close 22 us and the 10 tail events)
+  - FJ_TAILPAD 84 / FJ_TAILNOPS 15 only together with a shorter period delay
+    (padding alone breaks detection - see part 7).
+  - Test: cmp_search frame period 69644 vs 69622 -> difference < 5 us and zero
+    tail diffs, without breaking cmp_target.
+
+STEP 9.3a-12 - close the metal-scenario difference
+  - After step 11: cmp_target 400 9.5 -> LCD 58 / audio 60 / bar 69 vs 70 must
+    reach 0, or be closed with a documented reason.
+
+STEP 9.3a-13 - search sounds
+  - Pulse-by-pulse glide 0x2A6E..0x2ABC with denominator 0x061F+1 (the trial with
+    denominator 14 was worse), first-frame glide (OCR2A = 6), sounds 1..12, the
+    low-battery beep; block 0x3564..0x37C0.
+
+STEP 9.3a-14 - display and modes
+  - Bar block 0x37C0..0x3A16; ID/FE display 0x3156..0x3464 (in the simulator the
+    ADC saturation hides this path - tune fbAmp/fbSatUs so the second ADC window
+    never reaches 512); About animation; iron/FERRO mode.
+
+STEP 9.3a-15 - differential EEPROM test in long scenarios
+  - Change settings in the menu + cmp_menu + probe_eecmp; power cycle; long run.
+    EEPROM must be byte-identical.
+
+STEP 9.3a-16 - project close
+  - Regenerate final6/reports/DIFF_PERCENT_FA.md with fresh numbers
+    (size is now 15728 B; the 205/325 checkpoints and the 88.3% main-loop
+    coverage figure must be re-measured).
+  - Update README_FA.md and RESUME_FA.md.
+  - Build the final hex + .elf + symbols_fw.json and record the final sha256 in
+    the report.
+  - Finally: commit "item9.3a-16: project close", push, and update PR #48 with
+    the final acceptance table and the hex path.
+
+
+7) DEAD ENDS - DO NOT RETRY
+--------------------------------------------------------------------------------
+1.  0x4D34 is not audio, it is a delay (1.003 ms per unit). Tone lives in 0x1F50.
+2.  Editing menu rows writes NOTHING to 0xB0/0xB1/0xB3/0x47/0x48 (probe_menubeep
+    = 0 writes), so look for the sound on the exit/handler path.
+3.  In sbis/sbic the number 0x06 is the I/O address, not data: the menu keys are
+    PORTC (PINC); only OK is on PINB5.
+4.  pressKey(name, ms) internally advances ms+40: drive s.key(name, true/false)
+    plus a shared advance() loop instead.
+5.  "The original stores values one row late" is FALSE (the 166.7 ms idle wait
+    swallows short presses). Confirm rows from the LCD, not from EEPROM.
+6.  s.cpu.pcWatch does not exist: use cpu.writeHooks[addr], the LCD grid and the
+    EEPROM backend.
+7.  Audio differences below 0.2 s are SRAM seeding; frame probes need at least
+    14 s of warm-up; always run from final6/sim.
+8.  Raw LCD event counts are not comparable; merge changes shorter than 60 ms.
+9.  Do not use data 0x061F as a menu tick; do not redraw the menu LCD while idle
+    (the oracle writes 0 characters in 2 s).
+10. Changing m_period changes the step count: one calibration build per value.
+11. AVR STS into data space is the 32-bit form 0x9300 | ((r-16) << 4) plus the
+    address word; the 2-word form 0x9200 silently stores the stack return
+    address. Same for any injected LDS/STS.
+12. Oracle flash patching works: cpu.progMem is writable, a trampoline at 0x6000
+    is safe (the boot self-test only scans 0x7001..0x7FFD) and RAM
+    0x0700..0x0707 is a safe scratch area for register dumps.
+    probe_hpfloat.js is a working example (AT/TO via environment variables).
+13. sed with | or >> inside the pattern breaks; patch text with Python
+    str.replace instead.
+14. A byte diff between the full and demo builds is meaningless; word-by-word RAM
+    comparison with the oracle is invalid (sum/avg/thr); logf -> log does not
+    change the image.
+
+
+8) DEFINITION OF DONE (final acceptance)
+--------------------------------------------------------------------------------
+1. cmp_boot, cmp_menu, cmp_search, cmp_keys_120ms and cmp_target show no
+   difference in LCD text, audio, window and thr, with frame period differences
+   below 5 us.
+2. EEPROM is byte-identical in every scenario, for both original EEPROM images.
+3. Metal response (several amplitudes and decays) is identical.
+4. The final hex is built and stored in final6/hex/ with its size and sha256
+   written in the report.
+5. A final Persian report, every roadmap step checked off in RESUME_FA.md, and
+   PR #48 updated.
+
+
+9) PER-STEP REPORT TEMPLATE (Persian, like the existing ones)
+--------------------------------------------------------------------------------
+final6/reports/ITEM9_3A_N_<TOPIC>_FA.md containing:
+  1) one-line summary, 2) reference flash addresses, 3) what was done,
+  4) measurement table (oracle vs clone, with numbers), 5) regression table,
+  6) explicit UNVERIFIED list, 7) tooling lessons.
+
+
+10) START HERE
+--------------------------------------------------------------------------------
+1. git status, git log --oneline -3, and read final6/RESUME_FA.md.
+2. Build the hex and the symbols (part 2), run the whole baseline test set, and
+   record the result.
+3. Run probe_highpower.js exhaustively; if the oracle and clone tables match
+   exactly, commit and push step 9.3a-9 with its report.
+4. Then close the menu-exit stall (probe_menuexit.js 2), then the menu key beeps.
+5. Work through steps 10 to 16 in order: implementation -> tests -> Persian
+   report -> commit -> push, keeping RESUME_FA.md live.
+6. Finally build the final hex and update PR #48 with the acceptance table.
+7. NO PAUSING BETWEEN STEPS: after committing one step, start the next one
+   immediately. The only legal end of the run is the completion of item 9.3a-16
+   (clause 0.1).
