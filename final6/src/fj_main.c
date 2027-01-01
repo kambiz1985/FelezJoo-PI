@@ -22,6 +22,13 @@ static void text(uint8_t row, const char *s)
 }
 int main(void)
 {
+    /* 0x0140..0x0174: on every reset the original writes the settings marker
+     * 0x0908 into EEPROM bytes 4/5 unconditionally (raw EEPROM register
+     * sequences, no read-compare: EEAR=4/EEDR=8, EEAR=5/EEDR=9).  Verified by
+     * hooking the EEPROM backend of the oracle: two writes at t=0 with
+     * pc=0x152 and pc=0x170. */
+    eeprom_write_byte((uint8_t *)4, 0x08);
+    eeprom_write_byte((uint8_t *)5, 0x09);
     /* register values read from the running original */
     PORTB = 0x24; DDRB = 0xDF; PORTC = 0x3C; DDRC = 0x00; PORTD = 0x54; DDRD = 0xFF;
     uint8_t light = eeprom_read_byte((uint8_t *)6), contrast = eeprom_read_byte((uint8_t *)8);
@@ -65,6 +72,11 @@ int main(void)
         TCCR2A = 0;
         TCCR2B = 0;
     }
+    /* 0x4759 ms, pc 0x5266: the original then completes the marker by writing
+     * 0x09 over byte 4.  Measured placement: right after the power-up beep
+     * block — with Volume=2 the write lands at 4759 ms, with Volume=0 at
+     * 4709 ms (probe_eew.js), i.e. outside the `if (volume)` branch. */
+    eeprom_write_byte((uint8_t *)4, 0x09);
     _delay_ms(5104);                       /* keeps the Delay screen at 9860 ms */
 
     text(0, "     Delay:");
