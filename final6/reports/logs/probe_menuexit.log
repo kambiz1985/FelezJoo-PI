@@ -1,0 +1,33 @@
+before OK   O " Pulse Width 160|\u0000Delay       +22"
+            C " Pulse Width 160|\u0000Delay       +24"
+
+=== O: 13 events after OK ===
+  70 EE [9] ff->16 pc=0x5266
+  80 LCD "     Delay:     " / "                "
+  150 LCD "     Delay:     " / "    11 (+22)    "
+  805 LCD "                " / "                "
+  805 TI OCR2A=0x0 (was 0x6) pc=0x2ab8
+  810 TI OCR2A=0x1 (was 0x0) pc=0x2ab8
+  820 TI OCR2A=0x2 (was 0x1) pc=0x2ab8
+  830 TI OCR2A=0x3 (was 0x2) pc=0x2ab8
+  840 TI OCR2A=0x4 (was 0x3) pc=0x2ab8
+  850 TI OCR2A=0x5 (was 0x4) pc=0x2ab8
+  860 TI OCR2A=0x6 (was 0x5) pc=0x2ab8
+  875 LCD "S15 D22F200 P160" / "Balancing   16.8"
+  1225 LCD "S15 D22F200 P160" / "_           16.8"
+
+=== C: 12 events after OK ===
+  100 EE [9] ff->18 pc=0x302a
+  105 LCD "                " / "                "
+  175 LCD "     Delay:     " / "    11 (+24)    "
+  825 LCD "                " / "                "
+  900 LCD "S15 D24F200 P160" / "            16.8"
+  965 LCD "S15 D24F200 P160" / "Bala        16.8"
+  1315 LCD "S15 D24F200 P160" / "_           1   "
+  1385 LCD "S15 D24F200 P160" / "_           16. "
+  2360 LCD "S15 D24F200 P160" / "_            6.8"
+  2430 LCD "S15 D24F200 P160" / "_              8"
+  2500 LCD "S15 D24F200 P160" / "_               "
+  2570 LCD "S15 D24F200 P160" / "_               "
+
+EEPROM diffs after exit: 1 9

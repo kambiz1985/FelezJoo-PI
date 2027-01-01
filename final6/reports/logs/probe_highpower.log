@@ -1,0 +1,25 @@
+ freq pulse      x   expected                          oracle             clone
+  414   400 14.4990   accept (just below)               accept  accept    ok 
+  415   400 14.5014   refuse (just above)               refuse  refuse    ok 
+  302   500 14.4991   accept                            accept  accept    ok 
+  303   500 14.5024   refuse                            refuse  refuse    ok 
+  623   300 14.5008   accept                            refuse  refuse    ok 
+  624   300 14.5024   refuse                            refuse  refuse    ok 
+  350   450 14.4976   accept                            accept  accept    ok 
+  351   450 14.5005   refuse                            refuse  refuse    ok 
+  501   350 14.5009   accept                            refuse  refuse    ok 
+  502   350 14.5029   refuse                            refuse  refuse    ok 
+  806   250 14.5005   accept                            refuse  refuse    ok 
+  807   250 14.5018   refuse                            refuse  refuse    ok 
+  999   160 14.0841   accept (boundary above the 999 limit)accept  accept    ok 
+  999   200 14.3996   accept                            accept  accept    ok 
+  999   100 13.4194   accept                            accept  accept    ok 
+   35   500 12.3440   accept (x = 12.34)                accept  accept    ok   [MENU NOT OPEN]
+  900   500 15.5911   refuse (x = 15.59)                refuse  refuse    ok 
+  200   400 13.7714   accept (x = 14.28)                accept  accept    ok 
+  700   400 15.0242   refuse (x = 14.89)                refuse  refuse    ok 
+  500   300 14.2809   accept (x = 14.35)                accept  accept    ok 
+  560   300 14.3942   refuse (x = 14.47 ... borderline) accept  accept    ok 
+
+21 points, 0 mismatches between the two images (or vs the formula).
+boundary frequencies: pulse 300 -> 622.5, 350 -> 500.6, 400 -> 414.4, 450 -> 350.8, 500 -> 302.3

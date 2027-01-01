@@ -231,6 +231,30 @@ static void window_setup(uint8_t delay, uint8_t integ_s)
     }
 }
 
+/* Detection limit, flash 0x0F4C..0x0FBE (callers 0x27D8 at search init and
+ * 0x1D80 at menu exit).  The variable is [0x0657] = Speed (EEPROM[13]), NOT
+ * Tone [0x0654]: t = 10 - v is parked in [0x061F]; for 6 <= v < 11 the limit
+ * is Frequency * t / 70, otherwise Frequency * (6 - v) / 14 (signed); then
+ * limit = max(limit, t) by unsigned compare (0x0F9C..0x0FBE).  Measured on
+ * the oracle at 0x2CD4 with the stock EEPROM (Speed 7, Frequency 200):
+ * [0x061D] = 8 (probe_step12c.js).  The old clone used Tone (10) here and
+ * produced 0, which made the sig gate at 0x2CD4 fire one frame early. */
+static void limit_compute(void)
+{
+    uint8_t v = s_speed;                       /* [0x0657] */
+    uint8_t t = (uint8_t)(10u - v);            /* [0x061F] temporary */
+    uint16_t lim;
+    if (v >= 6 && v < 11)
+        lim = (uint16_t)((uint32_t)s_freq * t / 70u);
+    else {
+        uint8_t mb = (uint8_t)(6u - v);
+        int16_t m = (mb & 0x80) ? (int16_t)(mb - 256) : (int16_t)mb;
+        lim = (uint16_t)((int32_t)s_freq * m / 14);
+    }
+    if (lim < t) lim = t;
+    s_limit = lim;
+}
+
 /* Baseline initial fill, flash 0x2B70..0x2CB6 (runs only while s_thr == 0). */
 static void baseline_init(uint16_t avg)
 {
@@ -895,6 +919,11 @@ static void menu(void)
     eeprom_update_byte((uint8_t *)FJ_EE_CONTRAST, s_contrast);
     eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
     eeprom_update_byte((uint8_t *)FJ_EE_TONE, s_tone);
+    /* 0x1D64..0x1D80: recompute the detection limit when Frequency or Speed
+     * differs from EEPROM (freq word is still the old one at this point). */
+    if (eeprom_read_word((const uint16_t *)FJ_EE_FREQ) != s_freq ||
+        eeprom_read_byte((const uint8_t *)FJ_EE_SPEED) != s_speed)
+        limit_compute();
     eeprom_update_byte((uint8_t *)FJ_EE_SPEED, s_speed);
     eeprom_update_byte((uint8_t *)FJ_EE_IRON, s_ground);
     eeprom_update_byte((uint8_t *)FJ_EE_GROUND, s_integ_m);
@@ -983,9 +1012,7 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_freq = fj_cfg.freq;
     s_pulse = fj_cfg.pulse;
     window_setup(delay, integ_s);
-    s_limit = (uint16_t)((s_tone >= 6 && s_tone < 11)
-                         ? (uint32_t)s_freq * (uint8_t)(10 - s_tone) / 70u   /* 0x0F4C */
-                         : (uint32_t)s_freq * (uint8_t)(6 - s_tone) / 14u);
+    limit_compute();                                    /* 0x0F4C via 0x27D8 */
     s_thr = 0;
     s_prev = 0;
     s_idx = 0;
@@ -1098,15 +1125,18 @@ void fj_search(void)
 
         if (!s_thr) {
             baseline_init(avg);                              /* 0x2B70..0x2CB6 */
-            char l[16];
-            memset(l, ' ', 16);
-            memcpy(l, "Balancing  ", 11);                    /* RAM 0x0472 */
-            fj_lcd_put(0, 1, l);
+            /* 0x2CA8..0x2CB6: goto(0,1) then print the 11-char RAM string at
+             * 0x0472 ("Balancing  ").  The clone used to hand fj_lcd_put a
+             * 16-byte unterminated buffer, writing ~11 extra LCD characters
+             * (~0.9 ms) per baseline frame -- exactly the measured period
+             * excess of the first search frames (probe_step12f.js). */
+            fj_lcd_goto(0, 1);
+            fj_lcd_write("Balancing  ", 11);
         } else {
             /* ---- detection flag, flash 0x2CBC..0x2D42 ---- */
             uint8_t flag = (s_thr >= (uint16_t)(avg + s_neg_th)) ? 1 : 0;
             if (s_limit < s_iron || (s_iron >= 2 &&
-                (uint16_t)(avg - 0x96 + 3u * s_neg_th) < s_thr)) {
+                (uint16_t)(avg + 150u + 3u * s_neg_th) < s_thr)) {  /* 0x2CF0: subi 0x6A/sbci 0xFF = +150 */
                 s_sig = flag;
                 s_mag = (uint16_t)(s_thr - avg);
             }

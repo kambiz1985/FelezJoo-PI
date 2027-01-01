@@ -1,0 +1,8 @@
+ORACLE EEPROM writes: 3
+O t=0ms [4] ff->8 pc=0x152 sp=0x8ff stack=0,0,0,0
+O t=0ms [5] ff->9 pc=0x170 sp=0x8ff stack=0,0,0,0
+O t=4759ms [4] ff->9 pc=0x5266 sp=0x8fb stack=1e29,4a12,0,0
+CLONE  EEPROM writes: 3
+C t=0ms [4] ff->8 pc=0x302a sp=0x8af stack=c001,0,0,0
+C t=1ms [5] ff->9 pc=0x302a sp=0x8af stack=c501,0,0,0
+C t=4759ms [4] ff->9 pc=0x302a sp=0x8af stack=ab02,0,0,0

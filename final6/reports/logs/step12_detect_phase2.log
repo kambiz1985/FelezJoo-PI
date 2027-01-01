@@ -1,0 +1,45 @@
+O det t=13867.3 avg=13072 thr=13072 ironOld=0 limit=8
+O det t=13937.2 avg=13072 thr=13072 ironOld=0 limit=8
+O det t=14007.1 avg=13063 thr=13072 ironOld=0 limit=8
+O det t=14077.0 avg=12958 thr=13071 ironOld=0 limit=8
+O det t=14147.0 avg=12862 thr=13071 ironOld=1 limit=8
+O det t=14216.9 avg=12862 thr=13071 ironOld=2 limit=8
+O SIGSET t=14216.9
+O det t=14286.7 avg=12862 thr=13071 ironOld=3 limit=8
+O SIGSET t=14286.7
+O det t=14356.6 avg=12862 thr=13071 ironOld=4 limit=8
+O SIGSET t=14356.6
+O det t=14426.5 avg=12862 thr=13071 ironOld=5 limit=8
+O SIGSET t=14426.5
+O det t=14496.3 avg=12862 thr=13071 ironOld=6 limit=8
+O SIGSET t=14496.3
+O det t=14566.2 avg=12862 thr=13071 ironOld=7 limit=8
+O SIGSET t=14566.2
+O det t=14636.1 avg=12862 thr=13071 ironOld=8 limit=8
+O SIGSET t=14636.1
+C sumdone t=13866.3 sum=13072 avg(dbg prev)=13072 thr=13072 iron=0
+C sumdone t=13936.2 sum=13072 avg(dbg prev)=13072 thr=13072 iron=0
+C sumdone t=14006.0 sum=13054 avg(dbg prev)=13072 thr=13072 iron=0
+C sample t=14050 LCD1="_           16.8" OCR2A=0 TCCR2A=0
+C sumdone t=14075.9 sum=12862 avg(dbg prev)=13063 thr=13071 iron=0
+C sample t=14100 LCD1="_           16.8" OCR2A=0 TCCR2A=0
+C sumdone t=14146.0 sum=12862 avg(dbg prev)=12958 thr=13071 iron=1
+C sample t=14150 LCD1="_               " OCR2A=0 TCCR2A=0
+C sample t=14200 LCD1="_           16.8" OCR2A=0 TCCR2A=0
+C sumdone t=14216.0 sum=12862 avg(dbg prev)=12862 thr=13071 iron=2
+C sample t=14250 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sumdone t=14286.6 sum=12862 avg(dbg prev)=12862 thr=13071 iron=3
+C sample t=14300 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sample t=14350 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sumdone t=14357.3 sum=12864 avg(dbg prev)=12862 thr=13071 iron=4
+C sample t=14400 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sumdone t=14427.9 sum=12862 avg(dbg prev)=12863 thr=13071 iron=5
+C sample t=14450 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sumdone t=14498.5 sum=12862 avg(dbg prev)=12863 thr=13071 iron=6
+C sample t=14500 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sample t=14550 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sumdone t=14569.2 sum=12864 avg(dbg prev)=12862 thr=13071 iron=7
+C sample t=14600 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sumdone t=14639.8 sum=12862 avg(dbg prev)=12863 thr=13071 iron=8
+C sample t=14650 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66
+C sample t=14700 LCD1="\u0001\u0002\u0003\u0004    69  16.8" OCR2A=167 TCCR2A=66

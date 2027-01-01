@@ -3,8 +3,8 @@
 Updated after every step. Read this first if a session was cut off.
 
 ```
-current step : 9.3a-11 DONE + scope repair on arena/d7a34243-felezjoo-pi (local final6/sim/felezsim.js, run_all.sh)
-next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
+current step : 9.3a-12 DONE (limit from Speed 0x0F4C, +150 at 0x2CF0, absolute frame phase -0.95ms; cmp_target 400 9.5 LCD1/audio4)
+next step    : 9.3a-12b (find real job of 0xF10)
 ```
 
 > **If the sandbox was re-created:** the local branch may be back at the base
