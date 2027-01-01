@@ -1,0 +1,43 @@
+before 
+  o ["S15 D20F200 P160","_           16.8"] 
+  c ["S15 D20F200 P160","_           16.8"]
+UP held 60ms 
+  o ["\u0000=              ","_           16.8"] 
+  c ["S15 D20F200 P160","_           16.8"]
+after UP 1 
+  o ["\u0000=13072         ","_           16.8"] 
+  c ["S15 D20F200 P160","_           16.8"]
+after UP 2 
+  o [" A192 B436 C472 ","_           16.8"] 
+  c ["\u0000=13072         ","_           16.8"]
+after UP 3 (back to view 0) 
+  o ["S15 D20F200 P160","_           16.8"] 
+  c [" A192 B436 C472 ","_           16.8"]
+after RIGHT (sens+1) 
+  o ["  Sensitivity:  ","       16       "] 
+  c ["  Sensitivity:  ","       16       "]
+after DOWN re-balance 
+  o ["S16 D20F200 P160","_           16.8"] 
+  c ["S16 D20F200 P160","_           16.8"]
+--- 120 ms press ---
+before 
+  o ["S15 D20F200 P160","_           16.8"] 
+  c ["S15 D20F200 P160","_           16.8"]
+UP held 60ms 
+  o ["\u0000=              ","_           16.8"] 
+  c ["\u0000=              ","_               "]
+after UP 1 
+  o ["\u0000=13072         ","_           16.8"] 
+  c ["\u0000=13072         ","_           16.8"]
+after UP 2 
+  o [" A192 B436 C472 ","_           16.8"] 
+  c [" A192 B436 C472 ","_           16.8"]
+after UP 3 (back to view 0) 
+  o ["S15 D20F200 P160","_           16.8"] 
+  c ["S15 D20F200 P160","_           16.8"]
+after RIGHT (sens+1) 
+  o ["  Sensitivity:  ","       16       "] 
+  c ["  Sensitivity:  ","       16       "]
+after DOWN re-balance 
+  o ["S16 D20F200 P160","_           16.8"] 
+  c ["S16 D20F200 P160","_           16.8"]
