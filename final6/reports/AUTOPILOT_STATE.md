@@ -7,6 +7,15 @@ current step : 9.3a-11 DONE (committed)
 next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
 ```
 
+> **If the sandbox was re-created:** the local branch may be back at the base
+> commit `23f0846` with all commits on the remote. Recover with
+> `git fetch origin arena/cf3375ab-felezjoo-pi && git merge --ff-only FETCH_HEAD`
+> (the pushed tip is `614ccd2`). The wasm toolchain also has to be reinstalled:
+> `mkdir -p /tmp/avrw && (cd /tmp/avrw && npm install @horang-corp/avr-gcc-wasm)`.
+
+**The full work order for the remaining steps is `final6/reports/HANDOFF_NEXT_FA.md`
+(read it after this file).**
+
 ## Branch / PR reality check (2027-01-01)
 
 * The session branch is **`arena/cf3375ab-felezjoo-pi`**; the handoff text named
