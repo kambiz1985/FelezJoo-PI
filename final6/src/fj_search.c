@@ -22,6 +22,66 @@
 #include "c/fj_screens.h"
 #include "c/fj_power.h"
 
+/* ---- EEPROM settings loader, flash 0x2052..0x22E0 ----------------------
+ * Ranges and defaults were read off the oracle, both from the code and by
+ * booting it with a blank EEPROM (probe_blank.js): every out-of-range cell is
+ * skipped, so the field keeps the value the compiled-in preload put in RAM:
+ *   freq 200, pulse 160, BackLight 5, Volume 2, Sensitivity 17, Delay 10,
+ *   Tone 10, Integ.W 44, Ground 5, Speed 7, Iron Reject 0.
+ * The frequency is special: when it is out of range the loader jumps to
+ * 0x2230, which writes all eleven cells back and sets [0x062B] = 1. */
+fj_cfg_t fj_cfg;
+uint8_t  fj_cfg_repaired;
+
+static uint8_t  rd8(uint8_t a)  { return eeprom_read_byte((const uint8_t *)(uint16_t)a); }
+static uint16_t rd16(uint8_t a) { return eeprom_read_word((const uint16_t *)(uint16_t)a); }
+/* 0x5222 reads a byte and sign-extends it (brlt/brge tests), 0x521a a word. */
+static uint8_t rng(uint8_t a, uint8_t def, int8_t lo, int8_t hi)
+{
+    uint8_t v = rd8(a);
+    return ((int8_t)v >= lo && (int8_t)v < hi) ? v : def;
+}
+
+void fj_cfg_load(void)
+{
+    uint16_t f  = rd16(FJ_EE_FREQ);
+    uint8_t  pu_lo = rd8(FJ_EE_PULSE), pu_hi = rd8(FJ_EE_PULSE + 1);
+    uint16_t pu = (uint16_t)(pu_lo | (pu_hi << 8));
+    uint8_t  d_raw = rd8(FJ_EE_DELAY), i_raw = rd8(FJ_EE_INTEG_S);
+
+    fj_cfg.freq  = (f >= 35u && f < 1000u) ? f : 200u;              /* 0x20B0 */
+    fj_cfg.pulse = (pu >= 100u && pu < 501u) ? pu : 160u;           /* 0x20D4 */
+    fj_cfg.light  = rng(FJ_EE_LIGHT, 5, 0, 11);                     /* 0x20F8 */
+    fj_cfg.volume = rng(FJ_EE_VOLUME, 2, 0, 11);                    /* 0x2116 */
+    fj_cfg.sens   = rng(FJ_EE_SENS, 17, 1, 21);                     /* 0x2134 */
+    /* Delay (0x2152) and Integ.W (0x21A2) must also satisfy d + i < 112. */
+    fj_cfg.delay = ((int8_t)d_raw >= 0 && d_raw < 99 &&
+                    (int8_t)i_raw < (int8_t)(112 - d_raw)) ? d_raw : 10;
+    fj_cfg.tone   = rng(FJ_EE_TONE, 10, 1, 13);                     /* 0x2184 */
+    fj_cfg.integ_s = ((int8_t)i_raw >= 10 && i_raw < 99 &&
+                      (int8_t)i_raw < (int8_t)(112 - d_raw)) ? i_raw : 44;
+    fj_cfg.ground = rng(FJ_EE_GROUND, 5, 0, 11);                    /* 0x21D6 */
+    fj_cfg.speed  = rng(FJ_EE_SPEED, 7, 1, 11);                     /* 0x21F4 */
+    fj_cfg.iron   = rng(FJ_EE_IRON, 0, 0, 31);                      /* 0x2212 */
+    fj_cfg.contrast = rd8(FJ_EE_CONTRAST);   /* validated by the prompt, 0x2494 */
+
+    fj_cfg_repaired = 0;
+    if (!(f >= 35u && f < 1000u) || fj_marker < 0x07E0u) {          /* 0x2230..0x22DA */
+        eeprom_write_word((uint16_t *)FJ_EE_FREQ,  fj_cfg.freq);
+        eeprom_write_word((uint16_t *)FJ_EE_PULSE, fj_cfg.pulse);
+        eeprom_write_byte((uint8_t *)FJ_EE_LIGHT,    fj_cfg.light);
+        eeprom_write_byte((uint8_t *)FJ_EE_VOLUME,   fj_cfg.volume);
+        eeprom_write_byte((uint8_t *)FJ_EE_SENS,     fj_cfg.sens);
+        eeprom_write_byte((uint8_t *)FJ_EE_DELAY,    fj_cfg.delay);
+        eeprom_write_byte((uint8_t *)FJ_EE_TONE,     fj_cfg.tone);
+        eeprom_write_byte((uint8_t *)FJ_EE_INTEG_S,  fj_cfg.integ_s);
+        eeprom_write_byte((uint8_t *)FJ_EE_GROUND,   fj_cfg.ground);
+        eeprom_write_byte((uint8_t *)FJ_EE_SPEED,    fj_cfg.speed);
+        eeprom_write_byte((uint8_t *)FJ_EE_IRON,     fj_cfg.iron);
+        fj_cfg_repaired = 1;
+    }
+}
+
 /* Sensitivity table, flash 0x004D (20 bytes, lpm at 0x42F0). */
 static const uint8_t fj_sens_tab[20] = {
     205, 175, 150, 130, 115, 100, 85, 70, 56, 46, 36, 30, 25, 21, 18, 15, 12, 9, 6, 3
@@ -30,7 +90,7 @@ static const uint8_t fj_sens_tab[20] = {
 /* ---- settings (RAM mirrors) ---- */
 static uint8_t  s_delay;      /* 0x0641 */
 static uint8_t  s_integ_m;    /* 0x0656 */
-static uint8_t  s_tone;       /* 0x0657 */
+static uint8_t  s_tone;       /* 0x0654 (EEPROM[10]) */
 static uint8_t  s_sens;       /* 0x0627 */
 static uint8_t  s_light;      /* 0x063E */
 static uint8_t  s_volume;     /* 0x063F */
@@ -101,8 +161,7 @@ static uint8_t  s_bar FJSYM(s_bar);  /* 0x062B */
 static uint8_t  s_blinkcnt;     /* Y+0x173 */
 static uint16_t s_mag3[3];      /* Y+0x34 */
 static uint8_t  s_m3idx;        /* r20 */
-static uint8_t  s_speed;        /* EEPROM[4], menu "Speed" */
-static uint8_t  s_iron_r;       /* EEPROM[5], menu "Iron Reject" */
+static uint8_t  s_speed;        /* EEPROM[13] -> 0x0657, menu "Speed" */
 static uint8_t  s_contrast;     /* EEPROM[8], menu "Contrast" */
 static uint8_t  s_integ_s;      /* EEPROM[11], menu "Integ.W" */
 int16_t  fj_glide_delta;        /* Y+0, applied once per pulse by the frame loop */
@@ -562,9 +621,9 @@ static uint16_t m_get(uint8_t i)
     case M_PULSE: return s_pulse;
     case M_DELAY: return s_delay;
     case M_INTEG: return s_integ_s;
-    case M_GROUND: return s_ground;
-    case M_SPEED: return s_speed;
-    case M_IRON: return s_iron_r;
+    case M_GROUND: return s_integ_m;      /* EEPROM[12] -> 0x0656 */
+    case M_SPEED: return s_speed;         /* EEPROM[13] -> 0x0657 */
+    case M_IRON: return s_ground;         /* EEPROM[14] -> 0x0642 */
     case M_LIGHT: return s_light;
     case M_CONTRAST: return s_contrast;
     case M_VOLUME: return s_volume;
@@ -587,16 +646,83 @@ static void m_set(uint8_t i, int v)
          * is recomputed by the balance routine (0x0FC0), not by the menu. */
         s_integ_s = (uint8_t)v;
         break;
-    case M_GROUND: s_ground = (uint8_t)v; break;
+    case M_GROUND: s_integ_m = (uint8_t)v; break;
     case M_SPEED: s_speed = (uint8_t)v; break;
-    case M_IRON: s_iron_r = (uint8_t)v; break;
-    case M_LIGHT: s_light = (uint8_t)v; OCR0A = (uint8_t)(v * 14 - 142); break;
+    case M_IRON: s_ground = (uint8_t)v; break;
+    /* 0x17A2..0x17BA: OCR0A = (light >= 1) ? light * 14 - 142 : 0 */
+    case M_LIGHT: s_light = (uint8_t)v;
+        OCR0A = v >= 1 ? (uint8_t)(v * 14 - 142) : 0; break;
     case M_CONTRAST: s_contrast = (uint8_t)v; OCR0B = (uint8_t)(v * 2); break;
     case M_VOLUME: s_volume = (uint8_t)v; break;
     case M_TONE: s_tone = (uint8_t)v; s_sound = (uint8_t)v; break;
     default: break;
     }
 }
+/* One value step of the selected row, flash 0x142C..0x1930.  Every handler
+ * adds the step, then either wraps (Frequency, Pulse, Ground) or simply returns
+ * too early to keep the old value (all other rows).  The limits are read off the
+ * listing, not guessed:
+ *   0 Frequency  +-1, <35 -> 999, >999 -> 35            (0x1434..0x1456)
+ *   1 Pulse      +-5, <100 -> 500, >500 -> 100          (0x149E..0x14CC)
+ *   2 Delay      +-2, keep only 0 <= v < 99 && 110 - v >= Integ.W   (0x1508)
+ *   3 Integ.W    +-2, keep only 10 <= v < 99 && 110 - Delay >= v    (0x158C)
+ *   4 Ground     +-1, <0 -> 10, >=11 -> 0 (wraps 0..10)  (0x1606..0x1628)
+ *   5 Speed      +-1, only 1..10, else unchanged        (0x168A..0x16AA)
+ *   6 Iron       +-1, only 0..30, else unchanged        (0x16FE..0x171C)
+ *   7 BackLight  +-1, only 0..10, else unchanged; OCR0A (0x1780..0x17BA)
+ *   8 Contrast   +-1, only 0..50, else unchanged; OCR0B = 2*v (0x181A..0x1842)
+ *   9 Volume     +-1, only 0..10, else unchanged        (0x1886..0x18A4)
+ *  10 Tone       +-1, only 1..12, else unchanged        (0x1906..0x1924)
+ */
+static void m_step(uint8_t item, int d)
+{
+    int v = (int)m_get(item), n = v;
+    switch (item) {
+    case M_FREQ:
+        n = v + d;
+        if (n < 35) n = 999; else if (n > 999) n = 35;
+        break;
+    case M_PULSE:
+        n = v + 5 * d;
+        if (n < 100) n = 500; else if (n > 500) n = 100;
+        break;
+    case M_DELAY:
+        n = v + 2 * d;
+        if (n < 0 || n >= 99 || !(110 - n >= (int)s_integ_s)) return;
+        break;
+    case M_INTEG:
+        n = v + 2 * d;
+        if (n < 10 || n >= 99 || !(110 - (int)s_delay >= n)) return;
+        break;
+    case M_GROUND:
+        n = v + d;
+        if (n < 0) n = 10; else if (n > 10) n = 0;
+        break;
+    case M_SPEED: n = v + d; if (n < 1 || n > 10) return; break;
+    case M_IRON: n = v + d; if (n < 0 || n > 30) return; break;
+    case M_LIGHT: n = v + d; if (n < 0 || n > 10) return; break;
+    case M_CONTRAST: n = v + d; if (n < 0 || n > 50) return; break;
+    case M_VOLUME: n = v + d; if (n < 0 || n > 10) return; break;
+    case M_TONE: n = v + d; if (n < 1 || n > 12) return; break;
+    default: return;
+    }
+    m_set(item, n);
+}
+/* Menu loop period while a key is held.  The original ends every row handler with
+ * rjmp 0x1BFE, which plays the key beep; the beep length selects the tone of the
+ * row (0x1C24..0x1C52: idx 0 -> 10, idx 1 -> 100, everything else -> 165) and the
+ * row move uses 225.  Measured on the oracle by holding the key 1 s and counting
+ * value steps (probe_repeat.js):
+ *   Frequency 14 ms, Pulse 111 ms, other rows 167 ms, DOWN/UP 225 ms.
+ * Idle iterations run at 166.7 ms, so a press shorter than that can be missed by
+ * the original and by the clone in exactly the same way.  Verified with a 1 s key
+ * hold on both images (probe_repeat.js): Frequency 72 steps, Pulse 45, the rest 6
+ * per second, and 9 row moves for a DOWN hold (probe_hold.js). */
+static const uint8_t m_period[M_N] = {
+    14, 100, 167, 167, 167, 167, 167, 167, 167, 167, 167, 167, 167
+};
+enum { M_ROW_MS = 225, M_IDLE_MS = 167, M_DRAW_MS = 4 };
+
 static void m_line(uint8_t item, uint8_t cur, char l[16])
 {
     uint16_t v = m_get(item);
@@ -624,52 +750,57 @@ static void menu(void)
     uint8_t cur = 0, top = 0;
     char l0[16], l1[16];
     uint8_t released = 0;
+    /* Two visible rows and a scroll flag 0x0623: the selected row sits on line 1
+     * after a DOWN (0x127E: scroll = 1) and on line 0 after an UP (0x12A2: 0).
+     * The original only redraws when a key did something — 0 LCD characters are
+     * written during 2 s in an idle menu (probe_idlerate.js) — and the idle wait
+     * is 166.7 ms, which is why a press shorter than that can be missed. */
+    m_line(0, cur, l0);
+    m_line(1, cur, l1);
+    fj_lcd_line(0, l0);
+    fj_lcd_line(1, l1);
     for (;;) {
-        m_line(cur == top ? cur : top, cur, l0);
+        if (!K_DOWN && !K_UP && !K_RIGHT && !K_LEFT) {   /* idle: no redraw */
+            if (!K_OK) released = 1;
+            else if (released) break;
+            fj_delay_ms(M_IDLE_MS);
+            continue;
+        }
+        uint8_t it;
+        if (K_DOWN) {                                    /* PINC2, 0x127E */
+            cur = (uint8_t)(cur < M_N - 1 ? cur + 1 : 0);
+            top = cur ? (uint8_t)(cur - 1) : 0;
+            it = M_ROW_MS;
+        } else if (K_UP) {                               /* PINC4, 0x12A2 */
+            if (!cur) { cur = (uint8_t)(M_N - 1); top = (uint8_t)(cur - 1); }
+            else { cur--; top = cur; }
+            it = M_ROW_MS;
+        } else {                                         /* PINC3 / PINC5 -> r17 */
+            m_step(cur, K_RIGHT ? 1 : -1);
+            it = m_period[cur];
+        }
+        m_line(top, cur, l0);
         m_line((uint8_t)(top + 1), cur, l1);
         fj_lcd_line(0, l0);
         fj_lcd_line(1, l1);
-        fj_delay_ms(4);            /* 0x4B68(4) */
-        if (K_DOWN) {
-            if (cur < M_N - 1) cur++;
-            if (cur > top + 1) top = (uint8_t)(cur - 1);
-            fj_delay_ms(200);
-        } else if (K_UP) {
-            if (cur) cur--;
-            if (cur < top) top = cur;
-            fj_delay_ms(200);
-        } else if (K_RIGHT || K_LEFT) {
-            int d = K_RIGHT ? 1 : -1;
-            int v = (int)m_get(cur);
-            switch (cur) {
-            case M_FREQ: v += d; if (v < 35) v = 999; if (v > 999) v = 35; break;
-            case M_PULSE: v += 5 * d; if (v < 100) v = 500; if (v > 500) v = 100; break;
-            case M_DELAY: v += 2 * d; if (v < 0) v = 0; if (v > 98) v = 98; break;
-            case M_INTEG: v += 2 * d; if (v < 10) v = 98; if (v > 98) v = 10; break;
-            case M_GROUND: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
-            case M_SPEED: v += d; if (v < 1) v = 10; if (v > 10) v = 1; break;
-            case M_IRON: v += d; if (v < 0) v = 30; if (v > 30) v = 0; break;
-            case M_LIGHT: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
-            case M_CONTRAST: v += d; if (v < 0) v = 43; if (v > 43) v = 0; break;
-            case M_VOLUME: v += d; if (v < 0) v = 10; if (v > 10) v = 0; break;
-            case M_TONE: v += d; if (v < 1) v = 12; if (v > 12) v = 1; break;
-            default: break;
-            }
-            if (cur <= M_TONE) m_set(cur, v);
-            fj_delay_ms(150);
-        }
-        if (!K_OK) released = 1;
-        else if (released) break;      /* the OK that opened the menu must be released first */
+        fj_delay_ms((uint8_t)(it - M_DRAW_MS));           /* incl. 0x4B68(4) */
     }
-    eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
-    eeprom_update_word((uint16_t *)FJ_EE_PULSE, s_pulse);
+    /* Write-back order of the original, flash 0x1CFE..0x1F0A (each cell is
+     * written only when it differs, i.e. eeprom_update_*): light 6, contrast 8,
+     * volume 7, tone 10, speed 13, iron 14, ground 12, delay 9, integ 11,
+     * freq 0 (word), pulse 2 (word); sensitivity 15 is stored by its own row
+     * handler at 0x42E2. */
+    eeprom_update_byte((uint8_t *)FJ_EE_LIGHT, s_light);
+    eeprom_update_byte((uint8_t *)FJ_EE_CONTRAST, s_contrast);
+    eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
+    eeprom_update_byte((uint8_t *)FJ_EE_TONE, s_tone);
+    eeprom_update_byte((uint8_t *)FJ_EE_SPEED, s_speed);
+    eeprom_update_byte((uint8_t *)FJ_EE_IRON, s_ground);
+    eeprom_update_byte((uint8_t *)FJ_EE_GROUND, s_integ_m);
     eeprom_update_byte((uint8_t *)FJ_EE_DELAY, s_delay);
     eeprom_update_byte((uint8_t *)FJ_EE_INTEG_S, s_integ_s);
-    eeprom_update_byte((uint8_t *)FJ_EE_TONE, s_tone);
-    eeprom_update_byte((uint8_t *)FJ_EE_FE_K, s_ground);
-    eeprom_update_byte((uint8_t *)FJ_EE_SENS, s_sens);
-    eeprom_update_byte((uint8_t *)FJ_EE_LIGHT, s_light);
-    eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
+    eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
+    eeprom_update_word((uint16_t *)FJ_EE_PULSE, s_pulse);
     while (K_OK) { }
     fj_lcd_clear();
 }
@@ -730,14 +861,13 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_delay = delay;
     s_integ_s = integ_s;
     s_integ_m = integ_m;
-    s_contrast = eeprom_read_byte((const uint8_t *)FJ_EE_CONTRAST);
-    s_speed = eeprom_read_byte((const uint8_t *)FJ_EE_SPEED);
-    s_iron_r = eeprom_read_byte((const uint8_t *)FJ_EE_IRON);
-    s_tone = eeprom_read_byte((const uint8_t *)FJ_EE_TONE);
-    s_light = eeprom_read_byte((const uint8_t *)FJ_EE_LIGHT);
-    s_volume = eeprom_read_byte((const uint8_t *)FJ_EE_VOLUME);
-    s_freq = eeprom_read_word((const uint16_t *)FJ_EE_FREQ);
-    s_pulse = eeprom_read_word((const uint16_t *)FJ_EE_PULSE);
+    s_contrast = fj_cfg.contrast;
+    s_speed = fj_cfg.speed;
+    s_tone = fj_cfg.tone;
+    s_light = fj_cfg.light;
+    s_volume = fj_cfg.volume;
+    s_freq = fj_cfg.freq;
+    s_pulse = fj_cfg.pulse;
     window_setup(delay, integ_s);
     s_limit = (uint16_t)((s_tone >= 6 && s_tone < 11)
                          ? (uint32_t)s_freq * (uint8_t)(10 - s_tone) / 70u   /* 0x0F4C */
@@ -755,7 +885,7 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_y8b = 0;
     s_view = 0;
     s_batt = 0;
-    s_ground = eeprom_read_byte((const uint8_t *)FJ_EE_FE_K);
+    s_ground = fj_cfg.iron;              /* 0x0642 <- EEPROM[14] */
     for (uint8_t j = 0; j < 3; j++) {
         s_refv[j] = 0;
         s_mean[j] = 0;
@@ -771,7 +901,7 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_id = 0;
     s_fe = 0;
     s_fe_label = 0;
-    s_sound = eeprom_read_byte((const uint8_t *)10);   /* 0x0654 */
+    s_sound = fj_cfg.tone;                             /* 0x0654 */
     /* 0x063F / 0x0654 are already loaded when the search loop starts, so the
      * per-pulse glide gate of the very first frame sees the real values. */
     fj_sound_u8 = s_sound;

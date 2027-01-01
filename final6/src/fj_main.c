@@ -20,6 +20,38 @@ static void text(uint8_t row, const char *s)
 {
     char l[16]; memset(l, ' ', 16); fj_put(l, 0, s); fj_lcd_line(row, l);
 }
+#define K_OK_PIN   ((PINB & 0x20) == 0)      /* sbic 0x03,5 at 0x2520: true = pressed */
+/* 0x2494..0x2542 — the contrast screen the original shows when EEPROM[8] is out
+ * of range (< 0 or >= 51) or when the settings had to be repaired.  Every 250 ms
+ * the counter advances by 2, OCR0B follows the counter and the row shows
+ * counter/2; OK (PINB5) stores counter/2 into EEPROM[8] and leaves, otherwise the
+ * counter wraps at 100 and keeps ramping.  Verified against the oracle with a
+ * blank EEPROM and with only contrast invalid (probe_blank.js):
+ *   4770 ms "   Press OK !   |       0", +1 every 250 ms, OK at t -> EE[8] = t/2. */
+static uint8_t contrast_prompt(void)
+{
+    text(0, "   Press OK !   ");
+    uint8_t c = 0, disp = 0;
+    for (;;) {
+        if (c >= 101) break;                      /* 0x24C4 */
+        OCR0B = c;                                /* 0x24C8 */
+        disp = (uint8_t)(c >> 1);                 /* 0x24CE */
+        {   char l[16];
+            memset(l, ' ', 16);
+            uint8_t n = 0, v = disp;
+            char b[8];
+            do { b[n++] = (char)('0' + v % 10u); v /= 10u; } while (v);
+            for (uint8_t i = 0; i < n; i++) l[7 + i] = b[n - 1 - i];
+            fj_lcd_line(1, l);
+        }
+        _delay_ms(250);                           /* 0x250A */
+        if (c == 100) c = 0;                      /* 0x2512 */
+        if (K_OK_PIN) c = 101;                    /* 0x2520: OK held -> leave */
+        c = (uint8_t)(c + 2);                     /* 0x252A */
+    }
+    eeprom_write_byte((uint8_t *)FJ_EE_CONTRAST, disp);   /* 0x2536 */
+    return disp;
+}
 int main(void)
 {
     /* 0x0140..0x0174: on every reset the original writes the settings marker
@@ -39,8 +71,9 @@ int main(void)
     }
     /* register values read from the running original */
     PORTB = 0x24; DDRB = 0xDF; PORTC = 0x3C; DDRC = 0x00; PORTD = 0x54; DDRD = 0xFF;
-    uint8_t light = eeprom_read_byte((uint8_t *)6), contrast = eeprom_read_byte((uint8_t *)8);
-    uint8_t volume = eeprom_read_byte((uint8_t *)7);
+    fj_cfg_load();                     /* 0x2052..0x22E0, incl. the repair write-back */
+    uint8_t light = fj_cfg.light, contrast = fj_cfg.contrast;
+    uint8_t volume = fj_cfg.volume;
     /* I/O timeline measured on the original (avr8js, addresses = data space):
      *   40 ms   OCR0B = 4      (0x54C8, contrast PWM ramp at power-up)
      *   4589 ms OCR0B = 0      (0x232C, end of the banner)
@@ -50,16 +83,10 @@ int main(void)
      * backlight/contrast during the whole splash. */
     OCR0B = 4;
     TCCR0A = 0xA3; TCCR0B = 0x02; ADMUX = 0x40; ADCSRB = 0; ADCSRA = 0x85;
-    uint16_t freq = eeprom_read_word((uint16_t *)0);
-    fj_pulse_us = eeprom_read_word((uint16_t *)2);
-    /* A blank EEPROM (0xFFFF) would give a 15 us period. The original always
-     * ships with a programmed EEPROM; this guard only replaces those two
-     * impossible values with the factory ones (200 Hz, 160 us) and never
-     * changes behaviour when the EEPROM holds valid data. */
-    if (freq < 35 || freq > 999) freq = 200;
-    if (fj_pulse_us < 100 || fj_pulse_us > 500) fj_pulse_us = 160;
+    uint16_t freq = fj_cfg.freq;       /* range-checked by fj_cfg_load() */
+    fj_pulse_us = fj_cfg.pulse;
     fj_period_us = (uint16_t)((1000000UL + freq / 2) / freq);
-    uint8_t offset = eeprom_read_byte((uint8_t *)9), sens = eeprom_read_byte((uint8_t *)15);
+    uint8_t offset = fj_cfg.delay, sens = fj_cfg.sens;
 
     fj_lcd_init();
     _delay_ms(FJ_T0);
@@ -80,12 +107,26 @@ int main(void)
         TCCR2A = 0;
         TCCR2B = 0;
     }
-    /* 0x4759 ms, pc 0x5266: the original then completes the marker by writing
-     * 0x09 over byte 4.  Measured placement: right after the power-up beep
-     * block — with Volume=2 the write lands at 4759 ms, with Volume=0 at
-     * 4709 ms (probe_eew.js), i.e. outside the `if (volume)` branch. */
-    eeprom_write_byte((uint8_t *)4, 0x09);
-    _delay_ms(5104);                       /* keeps the Delay screen at 9860 ms */
+    /* 0x2486: the marker word is incremented once the boot is complete, which
+     * turns the 0x0908 stamped at reset into 0x0909.  Measured placement: right
+     * after the power-up beep block — with Volume=2 the write lands at 4759 ms,
+     * with Volume=0 at 4709 ms (probe_eew.js), i.e. outside `if (volume)`. */
+    {
+        uint16_t w = eeprom_read_word((uint16_t *)4);
+        eeprom_write_word((uint16_t *)4, (uint16_t)(w + 1));
+    }
+    /* 0x2494: contrast validity decides whether the "Press OK !" screen runs. */
+    {
+        int8_t c = (int8_t)contrast;
+        if (c < 0 || c >= 51 || fj_cfg_repaired) {
+            contrast = contrast_prompt();
+            fj_lcd_clear();
+            _delay_ms(4960);               /* key -> "Delay:" is 5140 ms */
+        } else {
+            OCR0B = (uint8_t)(contrast * 2);   /* 0x2554 */
+            _delay_ms(5104);               /* keeps the Delay screen at 9860 ms */
+        }
+    }
 
     text(0, "     Delay:");
     fj_boot_selftest();                    /* 0x08F2..0x0924 */
@@ -104,7 +145,6 @@ int main(void)
         fj_battery(l, fj_batt_dv(adc_read(0x41)));
         fj_lcd_line(1, l);
     }
-    fj_search_init(sens, offset, eeprom_read_byte((uint8_t *)FJ_EE_INTEG_S),
-                   eeprom_read_byte((uint8_t *)FJ_EE_INTEG_M));
+    fj_search_init(sens, offset, fj_cfg.integ_s, fj_cfg.ground);
     fj_search();                            /* stage 9.3a */
 }
