@@ -1,0 +1,16 @@
+at [" Password    OFF","\u0000About       <!>"]
+hits [
+  'L339_else? pc=0x16b8 r16=1 r17=12 PINC=0x34',
+  'L341_mstep pc=0x16bd r16=1 r17=12 PINC=0x34',
+  'L339_else? pc=0x16b8 r16=1 r17=12 PINC=0x34',
+  'L341_mstep pc=0x16bd r16=1 r17=12 PINC=0x34',
+  'L339_else? pc=0x16b8 r16=1 r17=12 PINC=0x34',
+  'L341_mstep pc=0x16bd r16=1 r17=12 PINC=0x34',
+  'L339_else? pc=0x16b8 r16=1 r17=12 PINC=0x34',
+  'L341_mstep pc=0x16bd r16=1 r17=12 PINC=0x34',
+  'L339_else? pc=0x16b8 r16=1 r17=12 PINC=0x34',
+  'L341_mstep pc=0x16bd r16=1 r17=12 PINC=0x34',
+  'L339_else? pc=0x16b8 r16=1 r17=12 PINC=0x34',
+  'L341_mstep pc=0x16bd r16=1 r17=12 PINC=0x34'
+]
+LCD [" Password    OFF","\u0000About       <!>"]

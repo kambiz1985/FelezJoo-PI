@@ -1,0 +1,22 @@
+frame 0 period O/C 69591.85 69599.35 tail lens 6 6
+  diff k=5 O ADC=d5@68541.1us(+1370822cyc) C ADC=d5@68664.35us(+1373287cyc) delta_us=123.25 delta_cyc=2465
+frame 1 period O/C 69603.40 69609.30 tail lens 6 6
+  diff k=5 O ADC=d5@68552.65us(+1371053cyc) C ADC=d5@68674.3us(+1373486cyc) delta_us=121.65 delta_cyc=2433
+frame 2 period O/C 69615.20 69619.25 tail lens 6 6
+  diff k=5 O ADC=d5@68564.2us(+1371284cyc) C ADC=d5@68684.25us(+1373685cyc) delta_us=120.05 delta_cyc=2401
+frame 3 period O/C 69626.50 69629.20 tail lens 6 6
+  diff k=5 O ADC=d5@68575.75us(+1371515cyc) C ADC=d5@68694.2us(+1373884cyc) delta_us=118.45 delta_cyc=2369
+frame 4 period O/C 69638.30 69639.15 tail lens 6 6
+  diff k=5 O ADC=d5@68587.3us(+1371746cyc) C ADC=d5@68704.15us(+1374083cyc) delta_us=116.85 delta_cyc=2337
+frame 5 period O/C 69649.85 69649.35 tail lens 6 6
+  diff k=5 O ADC=d5@68598.85us(+1371977cyc) C ADC=d5@68714.1us(+1374282cyc) delta_us=115.25 delta_cyc=2305
+frame 6 period O/C 69661.15 69659.30 tail lens 6 6
+  diff k=5 O ADC=d5@68610.4us(+1372208cyc) C ADC=d5@68724.05us(+1374481cyc) delta_us=113.65 delta_cyc=2273
+frame 7 period O/C 69672.70 69669.00 tail lens 6 6
+  diff k=5 O ADC=d5@68621.95us(+1372439cyc) C ADC=d5@68734us(+1374680cyc) delta_us=112.05 delta_cyc=2241
+frame 8 period O/C 69684.25 69679.20 tail lens 6 6
+  diff k=5 O ADC=d5@68633.5us(+1372670cyc) C ADC=d5@68743.95us(+1374879cyc) delta_us=110.45 delta_cyc=2209
+frame 9 period O/C 69695.80 69688.90 tail lens 6 6
+  diff k=5 O ADC=d5@68645.05us(+1372901cyc) C ADC=d5@68753.9us(+1375078cyc) delta_us=108.85 delta_cyc=2177
+frame 10 period O/C null null tail lens 0 0
+tail event diffs: 10

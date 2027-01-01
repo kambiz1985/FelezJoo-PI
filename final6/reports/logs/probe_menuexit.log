@@ -16,20 +16,20 @@ before OK   O " Pulse Width 160|\u0000Delay       +22"
   875 LCD "S15 D22F200 P160" / "Balancing   16.8"
   1225 LCD "S15 D22F200 P160" / "_           16.8"
 
-=== C: 28 events after OK ===
-  70 EE [9] ff->16 pc=0x3310
+=== C: 25 events after OK ===
+  70 EE [9] ff->16 pc=0x3582
   80 LCD "     Delay:     " / "                "
   150 LCD "     Delay:     " / "    11 (+22)    "
-  800 LCD "                " / "                "
-  870 LCD "S15 D22F200 P1  " / "                "
-  870 TI OCR2A=0x0 (was 0x6) pc=0xd32
-  875 TI OCR2A=0x1 (was 0x0) pc=0xd32
-  885 TI OCR2A=0x2 (was 0x1) pc=0xd32
-  895 TI OCR2A=0x3 (was 0x2) pc=0xd32
-  905 TI OCR2A=0x4 (was 0x3) pc=0xd32
-  915 TI OCR2A=0x5 (was 0x4) pc=0xd32
-  925 TI OCR2A=0x6 (was 0x5) pc=0xd32
-  940 LCD "S15 D22F200 P160" / "Balancing   16.8"
+  795 TI OCR2A=0x0 (was 0x6) pc=0xd32
+  800 LCD "                " / "            16.8"
+  800 TI OCR2A=0x1 (was 0x0) pc=0xd32
+  810 TI OCR2A=0x2 (was 0x1) pc=0xd32
+  820 TI OCR2A=0x3 (was 0x2) pc=0xd32
+  830 TI OCR2A=0x4 (was 0x3) pc=0xd32
+  845 TI OCR2A=0x5 (was 0x4) pc=0xd32
+  855 TI OCR2A=0x6 (was 0x5) pc=0xd32
+  870 LCD "S15 D22F200 P160" / "Balancing   16.8"
+  1215 LCD "S15 D22F200 P160" / "_               "
   1285 LCD "S15 D22F200 P160" / "_               "
   1355 LCD "S15 D22F200 P160" / "_               "
   1425 LCD "S15 D22F200 P160" / "_               "
@@ -40,10 +40,7 @@ before OK   O " Pulse Width 160|\u0000Delay       +22"
   1775 LCD "S15 D22F200 P160" / "_               "
   1845 LCD "S15 D22F200 P160" / "_               "
   1915 LCD "S15 D22F200 P160" / "_               "
-  1985 LCD "S15 D22F200 P160" / "_               "
-  2055 LCD "S15 D22F200 P160" / "_               "
-  2125 LCD "S15 D22F200 P160" / "_               "
-  2195 LCD "S15 D22F200 P160" / "_               "
-  2265 LCD "S15 D22F200 P160" / "_           16  "
+  1985 LCD "S15 D22F200 P160" / "_           1   "
+  2055 LCD "S15 D22F200 P160" / "_           16. "
 
 EEPROM diffs after exit: 0 

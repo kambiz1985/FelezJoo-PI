@@ -132,6 +132,7 @@ static uint16_t s_hold;       /* Y+40 */
 static uint16_t s_hold2;      /* 0x0619 */
 static uint16_t s_blink;      /* Y-0x71 */
 static uint8_t  s_status_dirty; /* Y-0x72 */
+static uint8_t  s_exit_pending; /* menu-exit (rebalance) status line deferred to the next frame */
 static uint8_t  s_y75;        /* Y-0x75, gates the 0x3F06 delay */
 static uint8_t  s_y8b;        /* Y-0x8B, cleared at 0x4366 */
 static uint8_t  s_view;       /* 0x0626 */
@@ -278,6 +279,13 @@ static void baseline_init(uint16_t avg)
     s_idx = 4;                             /* 0x2CA2 */
 }
 
+/* The oracle does every accumulate, word read and 32-bit divide through a
+ * call (0x50C4, 0x51DC, 0x5170); keeping them out of line reproduces its
+ * per-entry cost and therefore the frame period. */
+static __attribute__((noinline)) uint16_t rd16(const uint16_t *p) { return *p; }
+static __attribute__((noinline)) uint32_t acc32(uint32_t a, uint16_t v) { return a + v; }
+static __attribute__((noinline)) uint16_t div32(uint32_t a, uint8_t b) { return (uint16_t)(a / b); }
+
 /* Baseline update, flash 0x3DE2..0x3F30. */
 static void baseline_update(uint16_t avg)
 {
@@ -300,13 +308,6 @@ static void baseline_update(uint16_t avg)
     if (!added && !s_y75)                                    /* 0x3F06 / 0x3F26 */
         fj_delay_us((uint16_t)(31u * s_integ_m + 37u));
 }
-
-/* The oracle does every accumulate, word read and 32-bit divide through a
- * call (0x50C4, 0x51DC, 0x5170); keeping them out of line reproduces its
- * per-entry cost and therefore the frame period. */
-static __attribute__((noinline)) uint16_t rd16(const uint16_t *p) { return *p; }
-static __attribute__((noinline)) uint32_t acc32(uint32_t a, uint16_t v) { return a + v; }
-static __attribute__((noinline)) uint16_t div32(uint32_t a, uint8_t b) { return (uint16_t)(a / b); }
 
 /* Sums of the three sample windows, flash 0x046F/0x0493/0x04B7 (12 words each). */
 static void window_sums(uint16_t s[3])
@@ -347,7 +348,10 @@ static void signal_path(void)
     uint16_t s[3];
     window_sums(s);
     uint16_t d[3] = { 0, 0, 0 };
-    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] >= s_refv[2]) {   /* 0x2E48 */
+    /* 0x2E48..0x2E7C: all three windows must DROP below their references
+     * (s2 vs refv[2] is a drop too -- measured: oracle s2=4824 < refv 6144
+     * at 800/7 while the clone required >= and never entered). */
+    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] < s_refv[2]) {   /* 0x2E48 */
         d[0] = (uint16_t)(s_refv[0] - s[0]);
         d[1] = (uint16_t)(s_refv[1] - s[1]);
         d[2] = (uint16_t)(s_refv[2] - s[2]);
@@ -370,14 +374,29 @@ static void signal_path(void)
  * chain (0x3402..0x3436) is not reproduced yet. */
 static void id_fe(void)
 {
-    if (!s_sig || s_mean[0] < 10 || s_mean[1] < 10 || s_mean[2] < 10) return;
+    if (!s_sig || s_mean[0] < 10 || s_mean[1] < 10 || s_mean[2] < 10) {
+        s_fe_cnt = 0;                                              /* 0x344C */
+        s_fe_label = 0;
+        return;
+    }
     s_blink = 0;                                                      /* 0x30A8 */
     if (s_mean[0] >= 1500) return;                                    /* 0x30BE */
     float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
     s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
     s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
-    if (s_histn >= 3 && s_view == 0) s_y75 = 1;                       /* 0x3140..0x3156 */
-    /* display init 0x3156..0x31D4 not reproduced yet */
+    if (s_histn >= 3 && s_view == 0) {                                /* 0x3140..0x3156 */
+        s_y75 = 1;
+        if (!s_y8b) {                                               /* 0x3168 */
+            s_y8b = 1;
+            fj_lcd_goto(0, 0);
+            fj_lcd_write("ID:             ", 16);                    /* wire: C80 + 16 chars */
+        }
+        char b[4];
+        uint8_t nb = u2s(b, s_id);
+        fj_lcd_goto(3, 0);                                          /* 0x31B2 */
+        for (uint8_t k = 0; k < nb; k++) fj_lcd_char((uint8_t)b[k]);
+        if (s_id < 10) fj_lcd_char(' ');                            /* 0x31D0: RAM 0x0415 " " */
+    }
 
     float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
                    ((float)s_mean[0] * (float)s_refv[1])) + 0.65f;    /* 0x31D8 */
@@ -396,6 +415,20 @@ static void id_fe(void)
     if (!s_ground) fe = (uint8_t)(99 - fe);                           /* 0x33EA */
     s_fe = fe;
     s_fe_label = label_fe ? 1 : 0;
+
+    if (s_histn >= 3 && s_view == 0) {                                /* 0x3386 */
+        fj_lcd_char(' ');
+        if (s_ground) {                                             /* [0x0642] */
+            fj_lcd_write(label_fe ? "    FE:" : "NON-FE:", 7);      /* 0x33DA/0x33E0 */
+        } else {
+            fj_lcd_write(" FERRO:", 7);                             /* 0x33FA */
+        }
+        fj_lcd_char(s_ground ? (neg ? '-' : '+') : ' ');            /* Y+19 sign char */
+        char b[4];
+        uint8_t nb = u2s(b, fe);
+        for (uint8_t k = 0; k < nb; k++) fj_lcd_char((uint8_t)b[k]);
+        if (fe < 10) fj_lcd_char(' ');                              /* 0x3442: RAM 0x042F " " */
+    }
 }
 
 static void idle_line(uint16_t avg);
@@ -503,9 +536,9 @@ static void bar_block(uint16_t avg)
     }
     if (n) s_mag = (uint16_t)(s_mag / n);                            /* 0x3988 */
     char b[8];
-    u2s(b, s_mag);
+    uint8_t nb = u2s(b, s_mag);                    /* u2s leaves no NUL: use its length */
     fj_lcd_goto(8, 1);                                               /* 0x39CA */
-    for (const char *p = b; *p; p++) fj_lcd_char((uint8_t)*p);
+    for (uint8_t k = 0; k < nb; k++) fj_lcd_char((uint8_t)b[k]);
     if (s_mag < 10) { fj_lcd_char(' '); fj_lcd_char(' '); }           /* 0x39E8 */
     else if (s_mag < 100) fj_lcd_char(' ');                          /* 0x39FE */
     s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
@@ -852,10 +885,53 @@ static void m_delay_screen(void)
         s_wait = 0;
         s_iron = 0;
     }
-    /* The oracle's status line lands one frame after the clear (+805 -> +875 ms
-     * on probe_menuexit.js), i.e. at the next 69.6 ms frame boundary. */
-    fj_delay_ms(70);
-    status_line();                                       /* 0x78E */
+    /* The oracle's status line lands together with the first "Balancing"
+     * redraw one frame after the clear (+805 -> +875 ms on
+     * probe_menuexit.js): 0x858 returns into the frame loop and 0x78E is
+     * printed inside that frame, before the 0x2CB6 Balancing write.  The
+     * clone used to print it here after a 70 ms wait, putting the status
+     * one frame ahead of Balancing (870 vs 940 ms, same probe). */
+    s_exit_pending = 1;
+}
+
+/* About animation (RIGHT on the About row).  Measured wire timeline on the
+ * oracle (probe_about4.js bursts): title screen, clear + "Designed By:",
+ * a 16-step right-to-left scroll of "Hamid ( IRAN ) " at ~111 ms/step, then
+ * "IRAN" blinks (500 ms on / 200 ms off, 3 cycles), 1500 ms, back to the menu.
+ * Keys during the animation have no effect (blocking delays, no sampling). */
+static void about_anim(void)
+{
+    static const char who[] = "Hamid ( IRAN ) ";
+    fj_lcd_clear();
+    fj_lcd_goto(0, 0);
+    fj_lcd_write(" METALLDETECTOR0", 16);
+    fj_lcd_goto(0, 1);
+    fj_lcd_write("   FULL v3.35   ", 16);
+    fj_delay_ms(2000);
+    fj_lcd_clear();
+    fj_lcd_goto(0, 0);
+    fj_lcd_write("  Designed By:  ", 16);
+    fj_delay_ms(300);
+    for (uint8_t k = 0; k <= 15; k++) {
+        fj_lcd_goto(0, 1);
+        fj_lcd_write("                ", 16);
+        if (k) {
+            fj_lcd_goto((uint8_t)(16 - k), 1);
+            fj_lcd_write(who, k);
+        }
+        fj_delay_ms(111);
+    }
+    for (uint8_t b = 0; b < 3; b++) {
+        fj_lcd_goto(9, 1);
+        fj_lcd_write("IRAN", 4);
+        fj_delay_ms(500);
+        fj_lcd_goto(9, 1);
+        fj_lcd_write("    ", 4);
+        fj_delay_ms(200);
+    }
+    fj_lcd_goto(9, 1);
+    fj_lcd_write("IRAN", 4);
+    fj_delay_ms(1500);
 }
 
 static void menu(void)
@@ -901,8 +977,32 @@ static void menu(void)
                 else { cur--; top = cur; }
                 it = M_ROW_MS;
             } else {                                     /* PINC3 / PINC5 -> r17 */
-                m_step(cur, K_RIGHT ? 1 : -1);
-                it = prev_h ? m_period[cur] : M_IDLE_MS;
+                /* 0x1ACA..0x1BFC: RIGHT on About runs the animation, which
+                 * ends by jumping straight to the redraw at 0x127A with
+                 * r16 = 1.  A still-held RIGHT therefore re-enters the
+                 * animation with no intervening wait (measured on the
+                 * oracle: the title burst follows the menu redraw by
+                 * <20 ms), while a released RIGHT waits the 300-unit
+                 * post pass.  Hence no edge gate here: the clone's prev_h
+                 * is sampled after the idle wait, so gating on it would
+                 * never fire for a press that began during that wait. */
+                uint8_t about = 0;
+                if (cur == M_ABOUT && K_RIGHT) {
+                    about_anim();
+                    about = 1;
+                    it = 0;
+                } else {
+                    m_step(cur, K_RIGHT ? 1 : -1);
+                    it = prev_h ? m_period[cur] : M_IDLE_MS;
+                }
+                if (about) {
+                    m_line(top, cur, l0);
+                    m_line((uint8_t)(top + 1), cur, l1);
+                    fj_lcd_line(0, l0);
+                    fj_lcd_line(1, l1);
+                    post = 1;                            /* 0x1BFA: r16 = 1 */
+                    continue;                            /* 0x1BFC -> 0x127A */
+                }
             }
             m_line(top, cur, l0);
             m_line((uint8_t)(top + 1), cur, l1);
@@ -950,7 +1050,22 @@ static void menu(void)
         limit_compute();
     eeprom_update_byte((uint8_t *)FJ_EE_SPEED, s_speed);
     eeprom_update_byte((uint8_t *)FJ_EE_IRON, s_ground);
-    eeprom_update_byte((uint8_t *)FJ_EE_GROUND, s_integ_m);
+    /* 0x1DB6..0x1E0C: a Ground change (EEPROM[12] vs [0x0656]) writes the
+     * cell and then wipes the baseline ring from entry 6, leaving
+     * s_idx ([0x062A]) = 5 and s_wait ([0x0624]) = 0 -- measured with
+     * probe_ringdump.js: oracle ring[6..10]=0, idx=5 at exit; unchanged
+     * Ground leaves ring and idx untouched.  Entries 91..100 of the
+     * original loop fall outside the clone's ring array and are not
+     * observable in this layout (baseline_update uses at most 90). */
+    {
+        uint8_t ground_changed = (uint8_t)(eeprom_read_byte((const uint8_t *)FJ_EE_GROUND) != s_integ_m);
+        eeprom_update_byte((uint8_t *)FJ_EE_GROUND, s_integ_m);
+        if (ground_changed) {
+            for (uint8_t i = 6; i < 91; i++) s_ring[i] = 0;
+            s_idx = 5;
+            s_wait = 0;
+        }
+    }
     eeprom_update_byte((uint8_t *)FJ_EE_DELAY, s_delay);
     eeprom_update_byte((uint8_t *)FJ_EE_INTEG_S, s_integ_s);
     eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
@@ -1204,6 +1319,7 @@ void fj_search(void)
              * 16-byte unterminated buffer, writing ~11 extra LCD characters
              * (~0.9 ms) per baseline frame -- exactly the measured period
              * excess of the first search frames (probe_step12f.js). */
+            if (s_exit_pending) { s_exit_pending = 0; status_line(); }  /* 0x78E in this frame */
             fj_lcd_goto(0, 1);
             fj_lcd_write("Balancing  ", 11);
         } else {
@@ -1261,7 +1377,7 @@ void fj_search(void)
             else if (s_sig) pace = (uint16_t)(pace - 0x0190);
             if (s_view == 1) pace = (uint16_t)(pace - 0x0269);
             if (s_view == 2) pace = (uint16_t)(pace - 0x051A);
-            if (pace < fj_period_us) fj_delay_us((uint16_t)(fj_period_us - pace + 6));
+            if (pace < fj_period_us) fj_delay_us((uint16_t)(fj_period_us - pace + 16));  /* +10 us vs step 13: the step-14 code (ID/FE display, About) shifted codegen of this loop by ~200 cycles/frame; re-measured cmp_search period 69644 vs 69634 before this change */
         }
 
         fj_dbg_stage = 5;

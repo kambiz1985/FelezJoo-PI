@@ -12,7 +12,7 @@ after UP 2
   c [" A192 B436 C472 ","_           16.8"]
 after UP 3 (back to view 0) 
   o ["S15 D20F200 P160","_           16.8"] 
-  c ["S15 D20F200 P160","_               "]
+  c ["S15 D20F200 P160","_           16.8"]
 after RIGHT (sens+1) 
   o ["  Sensitivity:  ","       16       "] 
   c ["  Sensitivity:  ","       16       "]
