@@ -1037,6 +1037,39 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     sens_thresholds();
 }
 
+/* Operating counter, flash 0x4686..0x470A — the last block of the frame loop
+ * (0x470A jumps back to 0x2848, the frame top).  Measured with probe_cnt.js,
+ * which stops the oracle right after the divide (pc = 0x46C6):
+ *   0x4686 ADMUX = 0x40     (data address 0x7C = ADMUX: select the signal
+ *                           channel for the next frame)
+ *   0x468C..0x46A2          32-bit counter at Y+0x14 += 1; measured growth is
+ *                           exactly one per frame (cnt 1,2,3 ... 706 at 60 s)
+ *   0x46A4..0x46B4          limit = ([0x0628] ? 93 : Frequency); [0x0628] is 0
+ *                           during the whole search and the limit reads 200
+ *   0x46B6 call 0x5170      a 32-bit divide; the value that comes back grows
+ *                           as counter / limit (q = 2 at counter 420, 3 at 600)
+ *   0x46C6..0x46D4          brcs 0x470A when that value is below 3
+ *   0x46D6..0x4708          EEPROM word 4 += 1, [0x0549] += 1, counter = 0,
+ *                           [0x0617] += 1
+ * HONEST LIMIT: even when the divide result reaches 3 the oracle never enters
+ * 0x46D6 (0 hits at pc 0x46D6 in 60 s, probe_cnt.js) and never writes EEPROM
+ * word 4 in 90 s (probe_eew.js: 3 writes, all during boot).  So the gate is NOT
+ * `quotient >= 3` and the write side stays unimplemented until it is measured;
+ * the clone only reproduces the frame cost (divide) and the counter, which is
+ * what the frame period sees.  See the UNVERIFIED list of ITEM9_10. */
+static uint32_t s_opcnt;       /* Y+0x14 */
+static void op_counter(void)
+{
+    ADMUX = 0x40;                                        /* 0x4686 */
+    s_opcnt++;                                           /* 0x468C..0x46A2 */
+    uint16_t limit = s_freq;                             /* 0x46A4 */
+    volatile uint32_t q = s_opcnt / limit;               /* 0x46B6: call 0x5170 */
+    if (q < 3u) return;                                  /* 0x46C6..0x46D4 */
+    /* 0x46D6..0x4708 not reached by the original in 60 s of search; nothing
+     * is written here on purpose (no unmeasured EEPROM traffic). */
+    return;
+}
+
 void fj_search(void)
 {
     for (;;) {
@@ -1121,5 +1154,6 @@ void fj_search(void)
             fj_lcd_put(12, 1, b);
         }
         fj_dbg_stage = 6;
+        op_counter();                                        /* 0x4686..0x470A */
     }
 }

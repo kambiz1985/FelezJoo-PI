@@ -107,14 +107,16 @@ int main(void)
         TCCR2A = 0;
         TCCR2B = 0;
     }
-    /* 0x2486: the marker word is incremented once the boot is complete, which
-     * turns the 0x0908 stamped at reset into 0x0909.  Measured placement: right
-     * after the power-up beep block — with Volume=2 the write lands at 4759 ms,
-     * with Volume=0 at 4709 ms (probe_eew.js), i.e. outside `if (volume)`. */
-    {
-        uint16_t w = eeprom_read_word((uint16_t *)4);
-        eeprom_write_word((uint16_t *)4, (uint16_t)(w + 1));
-    }
+    /* 0x2486: the marker is incremented once the boot is complete, which turns
+     * the 0x0908 stamped at reset into 0x0909.  Measured placement: right after
+     * the power-up beep block — with Volume=2 the write lands at 4759 ms, with
+     * Volume=0 at 4709 ms (probe_eew.js), i.e. outside `if (volume)`.
+     * probe_eew.js counts the *byte* writes: the oracle performs exactly ONE
+     * write at 4759 ms, [4] 8->9 (pc=0x5266), and nothing on [5], while a
+     * word write would touch both cells (the clone did and showed 4 writes
+     * instead of 3).  So this is a byte write of the low byte of word 4 + 1;
+     * since the reset stamp above is unconditional the operand is always 9. */
+    eeprom_write_byte((uint8_t *)4, (uint8_t)((eeprom_read_word((uint16_t *)4) + 1) & 0xff));
     /* 0x2494: contrast validity decides whether the "Press OK !" screen runs. */
     {
         int8_t c = (int8_t)contrast;

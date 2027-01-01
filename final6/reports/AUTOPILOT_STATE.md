@@ -3,8 +3,8 @@
 Updated after every step. Read this first if a session was cut off.
 
 ```
-current step : 9.3a-9  DONE (committed)
-next step    : 9.3a-10 (EEPROM marker write condition + operating counter)
+current step : 9.3a-10 DONE (committed)
+next step    : 9.3a-11 (frame tail: 22 us period + 10 tail events)
 ```
 
 ## Branch / PR reality check (2027-01-01)
@@ -26,8 +26,8 @@ next step    : 9.3a-10 (EEPROM marker write condition + operating counter)
 | quantity | value |
 |---|---|
 | file | `final6/hex/x3_335_clone_final.hex` |
-| size | 16178 bytes (49.4 % of 32 KB) |
-| sha256 | `2fbd34e3d039056572755c737fd89de2516c6c38422362614d56a503222c1167` |
+| size | 16262 bytes (49.6 % of 32 KB) |
+| sha256 | `b2e2e75117374d2212c1e9ba46ca2abbc47e171f44f9853c552bfef9791824d3` |
 
 ## Exact next commands
 
@@ -63,6 +63,23 @@ node cmp_target.js 400 9.5         # open: LCD 58 / audio 60 / bar 69-vs-70
   `0x0641`; it goes to `s_delay_meas` (`0x062B`), so the status line keeps the
   edited D value like the oracle.
 
+## Step 9.3a-10 result (committed)
+
+* Boot marker is a single BYTE write `[4]: 8->9` at 4759 ms (the clone used a
+  word write and produced 4 EEPROM writes instead of 3). Now 3 vs 3, identical
+  addresses/values/times (`probe_eew.js`).
+* `0x1EC0` / `0x1EFE` are the frequency / pulse WORD writes of the menu exit
+  path, NOT the marker. The marker site is below 0x1000 (`0x2486` per timing).
+* Operating counter `0x4686..0x470A` decoded: 32-bit `Y+0x14` +1 per frame,
+  limit = Frequency (200), real 32-bit divide at `0x46B6`. Measured with the new
+  `probe_cnt.js` (pc hook at `0x46C6`).
+* The increment block `0x46D6` is entered **0 times in 60 s** even when the
+  quotient reaches 3 ⇒ the gate is not `quotient >= 3`; no EEPROM write from
+  that block is implemented (UNVERIFIED).
+* Big side effect: `ADMUX = 0x40` at the end of the frame. `cmp_target 400 9.5`
+  went from LCD 58 / audio 60 / bar 69-vs-70 to **LCD 2 / audio 4 / bar 69 = 69**.
+  Frame period is now +15 us (was -16 us): 69659 vs 69644.
+
 ## UNVERIFIED items carried forward
 
 1. `0xF10(0, 0x44)` costs 10 ms / 70 ms but produces no visible event; its job
@@ -76,3 +93,5 @@ node cmp_target.js 400 9.5         # open: LCD 58 / audio 60 / bar 69-vs-70
 6. Row-0 repeat count 74 vs 72 (one 10 ms probe sample).
 7. `probe_hpfloat.js`/`probe_hpmsg.js` were never recovered; the guard was
    verified differentially instead (stronger: both images, 21 points).
+8. Real gate of the counter increment (`0x46D6`) unknown; `0x0628` and `0x0617`
+   roles unknown; effect of `0x007C = 0x40` assumed to be `ADMUX`.
