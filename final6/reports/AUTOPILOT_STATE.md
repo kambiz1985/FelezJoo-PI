@@ -4,7 +4,7 @@ Updated after every step. Read this first if a session was cut off.
 
 ```
 current step : 9.3a-12 DONE (limit from Speed 0x0F4C, +150 at 0x2CF0, absolute frame phase -0.95ms; cmp_target 400 9.5 LCD1/audio4)
-next step    : 9.3a-13 (search sounds + OCR2A ramp, glide 0x2A6E..0x2ABC)
+next step    : 9.3a-14 (bar block 0x37C0..0x3A16, ID/FE 0x3156..0x3464, About animation)
 ```
 
 > **If the sandbox was re-created:** the local branch may be back at the base

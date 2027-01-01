@@ -158,6 +158,10 @@ static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
 static uint8_t  s_fe_label;     /* r19 */
 static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
 static uint8_t  s_note_off;     /* 0x0625 */
+static uint16_t s_battcnt;      /* 0x0619: low-battery beep counter (0x439A) */
+static uint16_t s_warble;       /* Y word at 0x461C: != 300 lets the critical-batt
+                                   warble fire once (0x4670 sets 300).  Its reset
+                                   path was not observed -- UNVERIFIED. */
 uint8_t  fj_y6e;               /* Y+0x16E (read by the asm glide step) */
 #define s_y6e fj_y6e
 static uint8_t  s_bar FJSYM(s_bar);  /* 0x062B */
@@ -423,10 +427,20 @@ static void audio(void)
             OCR2A = s_id ? (uint8_t)(255 - 2 * s_id) : 255;
         }
         if (tone == 9 || tone == 10) {                              /* 0x365C */
+            /* 0x3668..0x36B6: with the glide-done word nonzero the frame
+             * loop is chasing the new tone: delta = [0x062B] - OCR2A and
+             * [0x062B] is stepped by delta/14 (truncating 16x16/14).  When it
+             * is zero the delta word is cleared.  The per-pulse glide in
+             * fj_hw.c adds delta*(phase+1)/14 to [0x0537]; [0x0537] and
+             * [0x062B] are different words (measured by probe_step13.js:
+             * the oracle holds OCR2A at 167 during the glide, so the delta
+             * recomputed each signal frame is 0 there). */
             if (s_y6e) {
                 int16_t d = (int16_t)((int16_t)s_bar - (int16_t)OCR2A);
                 fj_glide_delta = d;                                 /* Y+0 for the frame loop */
                 s_bar = (uint8_t)(OCR2A + d / 14);
+            } else {
+                fj_glide_delta = 0;
             }
             OCR2A = s_bar;
             s_y6e = s_bar;
@@ -619,6 +633,7 @@ static void rebalance(void)
 static void ok_down(void)
 {
     if (K_OK) {
+        s_battcnt = 0;                                       /* 0x446E */
         menu();
         s_status_dirty = 1;
         s_blink = 0;
@@ -629,6 +644,7 @@ static void ok_down(void)
         s_blink = 0;
     }
     if (K_DOWN) {
+        s_battcnt = 0;                                       /* 0x4494 */
         rebalance();
         s_hold = 0;
         s_y72 = 0;
@@ -925,6 +941,7 @@ static void menu(void)
     eeprom_update_byte((uint8_t *)FJ_EE_LIGHT, s_light);
     eeprom_update_byte((uint8_t *)FJ_EE_CONTRAST, s_contrast);
     eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
+    if (s_volume) s_note_off = (uint8_t)((s_volume - 1) * 5);   /* 0x1D36..0x1D42 */
     eeprom_update_byte((uint8_t *)FJ_EE_TONE, s_tone);
     /* 0x1D64..0x1D80: recompute the detection limit when Frequency or Speed
      * differs from EEPROM (freq word is still the old one at this point). */
@@ -1004,6 +1021,8 @@ static void idle_line(uint16_t avg)
         }
     }
     fj_lcd_put(0, 1, l);
+    s_battcnt = 0;                                           /* 0x3A7A: batt >= 145 here */
+    s_warble = 0;                                            /* UNVERIFIED reset guess */
     fj_delay_us(25);                                         /* 0x3BA6: 500 cycles */
     fj_delay_us(50);                                         /* 0x3BAE: 1000 cycles */
 }
@@ -1058,15 +1077,23 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     fj_sound_u8 = s_sound;
     fj_vol_u8 = s_volume;
     fj_fe_label_u8 = 0;
-    /* NOTE: the original lets the *first* frame run the tone glide because
-     * 0x053F still holds the acquisition's last sample when the search loop
-     * starts (0x2B5E clears it inside that same frame).  Seeding fj_sig_u8
-     * here reproduces that, but the glide's C implementation costs a different
-     * number of cycles than the inline original and pushes 1 of the 14 pulses
-     * out of tolerance, so it is deliberately left disabled: keeping the
-     * TX/ADC train identical is worth more than the +1 in OCR2A. */
-    s_note_off = eeprom_read_byte((const uint8_t *)0x25);
+    /* The first frame runs the glide: 0x053F still holds the acquisition's
+     * last sample when the search loop starts (0x2B5E clears it inside that
+     * same frame).  Measured (probe_step13.js): oracle OCR2A writes in the
+     * first frame are 0,1,1,2,2,3,3,4,4,5,5,6,6 = floor(7*(phase+1)/14) with
+     * delta 7 and y6e 0, i.e. 0x0537 (s_y6e) and Y+0 (fj_glide_delta) also hold
+     * the acquisition leftovers 0 and 7.  Seeding them reproduces the ramp;
+     * the asm glide block in fj_hw.c costs the same cycles either way, so the
+     * pulse train is not touched (verified with cmp_search after the change). */
+    /* [0x0625] = (volume-1)*5, stored at boot (0x2458..0x2460) when volume
+     * is nonzero; menu exit refreshes it the same way (0x1D36..0x1D42 --
+     * step 14b owns the volume-change measurement).  Measured here first:
+     * probe_tone1.js shows the oracle OCR2A = 20 = 15 + [0x0625] at volume 2. */
+    s_note_off = s_volume ? (uint8_t)((s_volume - 1) * 5) : 0;
+    s_battcnt = 0;
+    fj_sig_u8 = 1;
     s_y6e = 0;
+    fj_glide_delta = 7;
     s_bar = 0;
     s_blinkcnt = 0;
     s_m3idx = 0;
@@ -1114,6 +1141,43 @@ static void op_counter(void)
     /* 0x46D6..0x4708 not reached by the original in 60 s of search; nothing
      * is written here on purpose (no unmeasured EEPROM traffic). */
     return;
+}
+
+/* Low-battery beep, flash 0x1F50..0x1FF2.  [0x061F] counts the three beeps
+ * (the frame loop resets it at 0x2854, so sharing fj_phase is safe).  With
+ * volume on it beeps OCR2A=[0x0625] through TCCR2A=0x83/TCCR2B=6, 75 units on
+ * and 75 off (0x4D34); with volume off it blinks the backlight 127/169
+ * instead (0x1FA6).  Both paths zero [0x0619] at 0x1FEE.  Measured timing:
+ * probe_lowbatt.js (gaps 75.0 ms), gate: probe_lowbatt2.js. */
+static void lowbatt_beep(void)
+{
+    fj_phase = 3;                                          /* 0x1F52 */
+    if (!s_volume) {                                       /* 0x1FA6 */
+        if (s_light) {
+            for (;;) {
+                fj_phase--;                                /* 0x1FAE */
+                if (fj_phase == 0xFF) break;               /* 0x1FBA -> 0x1FDE */
+                OCR0A = 127;
+                fj_delay_ms(75);
+                OCR0A = 169;
+                if (fj_phase) fj_delay_ms(75);
+            }
+            OCR0A = (uint8_t)(s_light * 14 - 142);         /* 0x1FE4 */
+        }
+    } else {
+        OCR2A = s_note_off;                                /* 0x1F5E */
+        for (;;) {
+            fj_phase--;                                    /* 0x1F66 */
+            if (fj_phase == 0xFF) break;                   /* 0x1F72 -> 0x1FA4 */
+            TCCR2A = 0x83;
+            TCCR2B = 6;
+            fj_delay_ms(75);
+            TCCR2A = 0;
+            TCCR2B = 0;
+            if (fj_phase) fj_delay_ms(75);
+        }
+    }
+    s_battcnt = 0;                                         /* 0x1FEE */
 }
 
 void fj_search(void)
@@ -1179,6 +1243,16 @@ void fj_search(void)
         fj_dbg_stage = 7;
         sens_key();                                          /* 0x4170 */
 
+        /* ---- low-battery beep gate, flash 0x4386..0x43BC: while the
+         * battery word is below 145 the counter grows once per frame and
+         * 4*cnt passing Frequency (r4:r5, cmp at 0x43B6) runs the beep.
+         * Measured: beeps at cnt 51 for freq 200, cnt 26 for freq 100
+         * (probe_lowbatt2.js / probe_lowbatt2f.js). ---- */
+        if (s_batt < 145) {
+            s_battcnt++;
+            if ((uint16_t)(s_battcnt * 4u) > s_freq) lowbatt_beep();  /* 0x512A product, 0x43B6 cmp */
+        }
+
         fj_dbg_stage = 4;
         /* ---- frame pacing, flash 0x43C0..0x442E: pad the loop to the period ---- */
         {
@@ -1193,6 +1267,7 @@ void fj_search(void)
         fj_dbg_stage = 5;
         ok_down();                                           /* 0x4450 */
         /* ---- battery, flash 0x44C4 ---- */
+        uint16_t batt_prev = s_batt;              /* old word -> [0x0543] at 0x44D0 */
         s_batt = fj_batt_dv(adc_read(0x41));
         {
             char b[6];                                       /* RAM 0x04EC "%u.%u" */
@@ -1201,6 +1276,32 @@ void fj_search(void)
             u2s(b + n + 1, s_batt % 10u);
             b[n + 2] = 0;
             fj_lcd_put(12, 1, b);
+        }
+        if (s_batt < 145) {                                  /* 0x45A4 */
+            TCCR2A = 0;                                      /* 0x45B0: second mute */
+            TCCR2B = 0;
+            fj_lcd_goto(0, 1);                               /* 0x45BC */
+            if ((uint16_t)(s_batt + 1) < batt_prev || s_batt < 85) {  /* 0x45D8/0x45EC */
+                fj_lcd_write("Power Off  ", 11);             /* 0x45F0: print 0x04F2 */
+                s_battcnt = 0;                               /* 0x45F8 */
+                if (s_volume && s_batt < 100 && s_warble != 300) {    /* 0x4600..0x4626 */
+                    OCR2A = s_note_off;                      /* 0x462A */
+                    TCCR2A = 0x83;
+                    TCCR2B = 4;
+                    fj_delay_ms(150);
+                    TCCR2B = 5;
+                    fj_delay_ms(150);
+                    TCCR2B = 6;
+                    fj_delay_ms(150);
+                    TCCR2A = 0;
+                    TCCR2B = 0;
+                    s_warble = 300;                          /* 0x4670 */
+                } else {
+                    fj_delay_ms(50);                         /* 0x4676 */
+                }
+            } else {
+                fj_lcd_write("Low Battery", 11);             /* 0x4680: print 0x04FE */
+            }
         }
         fj_dbg_stage = 6;
         op_counter();                                        /* 0x4686..0x470A */
