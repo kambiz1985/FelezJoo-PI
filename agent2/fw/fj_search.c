@@ -253,7 +253,10 @@ static void id_fe(void)
     float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
     s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
     s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
-    if (s_histn >= 3) { s_y75 = 1; idfe_line(); }                     /* 0x3140..0x3156 */
+    if (s_histn >= 3 && !s_y75) {                                      /* 0x3140..0x3156 */
+        s_y75 = 1;
+        idfe_line();                    /* drawn once when the target appears */
+    }
     /* display init 0x3156..0x31D4 not reproduced yet */
 
     float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
