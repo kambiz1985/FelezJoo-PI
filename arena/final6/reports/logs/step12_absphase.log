@@ -1,6 +1,0 @@
-ORACLE first frame abs ms= 10593.289 n= 58
-  entries rel to switch(ms): 11.34
-  last entry before switch rel(ms): -58.59
-CLONE first frame abs ms= 10649.940 n= 57
-  entries rel to switch(ms): 2.41
-  last entry before switch rel(ms): -67.45

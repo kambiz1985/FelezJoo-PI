@@ -1,5 +1,0 @@
-total frames to 0x43C0: 61
-{ t: 14470.9, f: 26, gate: 'BEEP', cnt: 26, r45: 100 }
-{ t: 18477.7, f: 52, gate: 'BEEP', cnt: 26, r45: 100 }
-BEEP calls: 2 first/last: { t: 14470.9, f: 26, gate: 'BEEP', cnt: 26, r45: 100 } { t: 18477.7, f: 52, gate: 'BEEP', cnt: 26, r45: 100 }
-beep frame indices: 26,52
