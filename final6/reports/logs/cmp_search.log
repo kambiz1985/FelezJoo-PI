@@ -1,3 +1,5 @@
+# cmp_search: 5 settings, 8 frames each (2027-01-01, hex=14482 B)
+== cmp_search 200 160 7
 search frames before thr!=0: original 5, new 5
 frame   sum  orig/new    thr  orig/new  idx o/n    win      iron o/n   period us o/n   events   lcd
    0   13072/  13072  13072/ 13072   5/  5 [13,41)    0/   0   69592/  69572   same 141/141 same 
@@ -12,7 +14,7 @@ LCD frame 0  original ["S15 D20F200 P160","Balancing   16.8"]
               new      ["S15 D20F200 P160","Balancing   16.8"]
 frames 8 (preamble tolerance 0.26us): pulse-train diffs 0, state diffs 0, LCD diffs 0, post-pulse-tail diffs 7
 frame period us: original 69627, new 69602
----
+== cmp_search 500 160 7
 search frames before thr!=0: original 5, new 5
 frame   sum  orig/new    thr  orig/new  idx o/n    win      iron o/n   period us o/n   events   lcd
    0   13072/  13072  13072/ 13072   5/  5 [13,41)    0/   0   29067/  29047   same 141/141 same 
@@ -27,7 +29,7 @@ LCD frame 0  original ["S15 D20F500 P160","Balancing   16.8"]
               new      ["S15 D20F500 P160","Balancing   16.8"]
 frames 8 (preamble tolerance 0.26us): pulse-train diffs 0, state diffs 0, LCD diffs 0, post-pulse-tail diffs 7
 frame period us: original 29101, new 29076
----
+== cmp_search 100 160 7
 search frames before thr!=0: original 5, new 5
 frame   sum  orig/new    thr  orig/new  idx o/n    win      iron o/n   period us o/n   events   lcd
    0   13072/  13072  13072/ 13072   5/  5 [13,41)    0/   0  139592/ 139572   same 141/141 same 
@@ -42,7 +44,7 @@ LCD frame 0  original ["S15 D20F100 P160","Balancing   16.8"]
               new      ["S15 D20F100 P160","Balancing   16.8"]
 frames 8 (preamble tolerance 0.26us): pulse-train diffs 0, state diffs 0, LCD diffs 0, post-pulse-tail diffs 7
 frame period us: original 139627, new 139602
----
+== cmp_search 200 160 7 30 30 5
 search frames before thr!=0: original 5, new 5
 frame   sum  orig/new    thr  orig/new  idx o/n    win      iron o/n   period us o/n   events   lcd
    0    9378/   9378   9378/  9378   5/  5 [19,38)    0/   0   69575/  69567   same 141/141 same 
@@ -57,7 +59,7 @@ LCD frame 0  original ["S5 D30 F200 P160","Balancing   16.8"]
               new      ["S5 D30 F200 P160","Balancing   16.8"]
 frames 8 (preamble tolerance 0.26us): pulse-train diffs 0, state diffs 0, LCD diffs 0, post-pulse-tail diffs 7
 frame period us: original 69609, new 69597
----
+== cmp_search 100 100 7 25 50 15
 search frames before thr!=0: original 5, new 5
 frame   sum  orig/new    thr  orig/new  idx o/n    win      iron o/n   period us o/n   events   lcd
    0   15132/  15132  15132/ 15132   5/  5 [16,47)    0/   0  139597/ 139574   same 141/141 same 

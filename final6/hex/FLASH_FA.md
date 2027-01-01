@@ -10,9 +10,10 @@
 ## مشخصات تصویر کلون
 
 ```
-flash  14382 / 32768 bytes   (43.9%)
+flash  14482 / 32768 bytes   (44.2%)
 .text  14006   .data 376   .bss 937        → RAM 1313 / 2048 bytes
-sha256 80a77df074bf8c21d9e226d5791fdf8e5fea9a41798b6005ba83e6bc4cf308f7
+sha256 f8e3c282a1d8611bb0f462d1039762546f2b8ca626b15f5c455692b0e5c236a4
+built  2027-01-01 (step 1 of the fidelity plan: glide + audio gate in asm)
 ```
 
 ## فیوزبیت‌ها (تأییدشده)

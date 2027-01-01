@@ -95,7 +95,8 @@ static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
 static uint8_t  s_fe_label;     /* r19 */
 static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
 static uint8_t  s_note_off;     /* 0x0625 */
-static uint8_t  s_y6e;          /* Y+0x16E */
+uint8_t  fj_y6e;               /* Y+0x16E (read by the asm glide step) */
+#define s_y6e fj_y6e
 static uint8_t  s_bar FJSYM(s_bar);  /* 0x062B */
 static uint8_t  s_blinkcnt;     /* Y+0x173 */
 static uint16_t s_mag3[3];      /* Y+0x34 */
@@ -289,21 +290,9 @@ static void id_fe(void)
 
 static void idle_line(uint16_t avg);
 
-/* One pulse of the tone glide, flash 0x2A94..0x2ABC: OCR2A = Y+0x16E + (Y+0)/14.
- * Called from the 14-pulse frame loop, not from the main loop. */
-#ifdef __cplusplus
-extern "C"
-#endif
-void fj_glide_pulse(void)
-{
-    /* flash 0x2A94..0x2ABC: OCR2A = Y+0x16E + (Y+0 * (phase+1)) / 14.
-     * The original multiplies first (0x5136, signed 16x16 truncated to 16 bit)
-     * and divides afterwards (0x5166, signed 16/16), so the ramp is linear
-     * across the 14 pulses of the frame instead of a fixed delta/14 step. */
-    int16_t p = (int16_t)((int16_t)fj_glide_delta * (int16_t)(fj_phase + 1));
-    int16_t q = (int16_t)(p / 14);
-    OCR2A = (uint8_t)((int16_t)s_y6e + q);
-}
+/* The tone glide (flash 0x2A94..0x2ABC) lives in the frame loop in fj_hw.c so
+ * that it costs the original's 317 cycles; fj_hw.c is where fj_phase, the glide
+ * delta and fj_y6e are read. */
 
 /* Audio, flash 0x3564..0x37C0. The mute path is 0x37AE. */
 static void audio(void)
