@@ -23,5 +23,6 @@ for(let t=12500;t<24500;t+=250){
 }
 console.log('amp',amp,'tau',tau,'sign',sign,'| frame samples with LCD diff:',diffs,'of',(24500-12500)/250);
 if(first)console.log('first diff at',first[0],'\n  o',JSON.stringify(first[1]),'\n  c',JSON.stringify(first[2]));
+console.log('last  o',JSON.stringify(g(o)),'\n      c',JSON.stringify(g(c)));
 console.log('oracle distinct screens:');
 for(const s of seen)console.log('  ',JSON.stringify(s));

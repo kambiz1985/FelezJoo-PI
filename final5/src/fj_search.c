@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <string.h>
 #include <util/delay_basic.h>
 #include <util/delay.h>
 #include "fj_hw.h"
@@ -253,10 +254,7 @@ static void id_fe(void)
     float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
     s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
     s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
-    if (s_histn >= 3 && !s_y75) {                                      /* 0x3140..0x3156 */
-        s_y75 = 1;
-        idfe_line();                    /* drawn once when the target appears */
-    }
+    s_y75 = s_histn >= 3;                                              /* 0x3140..0x3156 */
     /* display init 0x3156..0x31D4 not reproduced yet */
 
     float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
@@ -277,6 +275,7 @@ static void id_fe(void)
     if (!s_ground) fe = (uint8_t)(99 - fe);                           /* 0x33EA */
     s_fe = fe;
     s_fe_label = label_fe ? 1 : 0;
+    if (s_histn >= 3) idfe_line();          /* the row is refreshed every frame */
 }
 
 static void idle_line(uint16_t avg);
@@ -398,13 +397,10 @@ static void idfe_line(void)
     memcpy(l, "ID:", 3);
     n = u2s(b, s_id);
     for (uint8_t i = 0; i < n && 3 + i < 6; i++) l[3 + i] = b[i];
-    if (!s_ground) {
-        memcpy(l + 6, "FERRO:", 6);
-        l[13] = ' ';
-    } else {
-        memcpy(l + 6, s_fe_label ? "FE:" : "NON-FE:", s_fe_label ? 3 : 7);
-        l[13] = s_fe_neg ? '-' : '+';
-    }
+    const char *lab = !s_ground ? "FERRO:" : (s_fe_label ? "FE:" : "NON-FE:");
+    uint8_t ll = (uint8_t)strlen(lab);
+    memcpy(l + 13 - ll, lab, ll);
+    l[13] = !s_ground ? ' ' : (s_fe_neg ? '-' : '+');
     n = u2s(b, s_fe);
     l[14] = b[0];
     if (n > 1) l[15] = b[1];
