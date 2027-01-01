@@ -7,7 +7,7 @@ for(const l of fs.readFileSync(X+'/x3_reference/x3_335_eeprom_full.hex','utf8').
   const n=parseInt(l.substr(1,2),16),a=parseInt(l.substr(3,4),16);
   for(let i=0;i<n;i++)eep[a+i]=parseInt(l.substr(9+2*i,2),16);}
 function mk(hex,sym){const s=new FelezSim({hex,symbols:sym,eeprom:eep.slice(),skipDataSeed:true});
-  Object.assign(s.stim,{fbSatUs:10,fbAmp:400,fbDecay:10,fbSign:-1,noise:3,tgt:null,batVolts:16.5});return s;}
+  Object.assign(s.stim,{fbSatUs:10,fbAmp:400,fbDecay:10,fbSign:-1,noise:(+process.argv[5]||0),tgt:null,batVolts:16.5});return s;}
 const o=mk(X+'/x3_reference/x3_335_firmware_full.hex',X+'/sim/symbols_x3.json');
 const c=mk('/workspace/project/FelezJoo-PI/final5/src/../hex/x3_335_clone.hex','/workspace/project/FelezJoo-PI/agent2/sim/symbols_fw.json');
 const g=s=>s.lcd.grid.map(r=>r.join(''));
