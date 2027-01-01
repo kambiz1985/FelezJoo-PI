@@ -101,7 +101,7 @@
   frame tail, not in the delay routine.
 
 ## agent2 / final5 C clone (avr-gcc, ATmega328P @20 MHz)
-- Deliverable: `final5/hex/x3_335_clone.hex` (md5 f4fef9e7…), sources in
+- Deliverable: `final5/hex/x3_335_clone.hex` (md5 6bff11a3…), sources in
   `final5/src/`, branch `final5-delivery`. Build: `agent2/fw/build.sh`.
 - Oracle RAM decoded by diffing RAM with/without a target:
   refv 0x02BB/0x02B9/0x02B7, mean 0x03F3/0x03F1/0x03EF, s_sig 0x053F,
@@ -113,3 +113,7 @@
   0/30 LCD diffs in all three target configs.
 - The container loses apt-installed avr-gcc between turns; reinstall with
   `sudo apt-get update && sudo apt-get install -y gcc-avr binutils-avr avr-libc`.
+- Menu exit (0x1fec) and DOWN (0x447e) only clear the baseline state
+  (0x0619/0x061A, Y-0x172, Y-0x175, Y+40/41); 0x858 does NOT touch Delay.
+  Clone now zeroes s_thr/s_ring[1] on menu exit and keeps s_delay on DOWN;
+  post-menu "Balancing" sequence matches frame by frame.
