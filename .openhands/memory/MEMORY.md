@@ -25,3 +25,58 @@
   patches `pulseOffCycle` on the PB2 rising edge.
 - Parallel sessions can push to `main`; fetch/rebase before pushing.
   My independent clone is preserved on local branch `backup/x3clone-mine`.
+
+## agent2 rewrite (readable C, no Arduino) - step 9.3a done
+- Build: `agent2/fw/build.sh` (avr-gcc -Os) -> fw.hex + `agent2/sim/symbols_fw.json`
+  (symbol addresses, masked to data space). Test: `agent2/sim/cmp_search.js`
+  [freq pulse frames delay integ sens]. Report: `agent2/ITEM9_3A_FA.md`.
+- Decoded constants: window 0x062C=trunc(0.625*Delay+0.5),
+  0x062D=start+trunc(0.625*Integ.W+0.5) (flash 0x0FC0, float);
+  0x061D=freq*(10-tone)/70 for tone 6..10 else freq*(6-tone)/14 (0x0F4C);
+  frame pacing 0x43C0: pace=0x0CFE+31*IntegMode, delay(period-pace+6).
+- Battery lives at Y+0x16C (=0x3F5), NOT Y-0x16C: `subi 0x94/sbci 0xFE` adds.
+- The old "5 cycle" open issue is ADC-prescaler phase, the ORIGINAL itself
+  jitters -392.55..-392.80 us on the first pulse of alternating frames.
+- Original LCD char = 82 us (0x4716 three 33-iteration loops + 0x4770 250-loop).
+  Matching it made cmp_boot 14/14 balance pulses identical (was 13/14).
+- Frame period still -300 us (-0.2..0.4%): from reference block 0x3F38 (260 us,
+  9.3b) and run counter 0x4686 (39 us, 9.4); rest of the loop matches.
+
+## x3 oracle: decoded map (2026-12-30, item 9.3b)
+- Sample table = RAM 0x046F..0x04FB (70 words); three windows 0x046F/0x0493/0x04B7,
+  12 words each (fj_tbl[18*j+i]).
+- Reference path 0x3F38..0x415A: 3x30 rings Y-0xB2/Y-0x76/Y+0x3A, index r21,
+  means -> Y+50/Y+48/Y+46; skipped when iron||wait, replaced by 0x415C
+  (2125 x sbiw/brne = 425 us).
+- Signal path 0x2D8A..0x306A: drop only if sum0<ref0 && sum1<ref1 && sum2>=ref2
+  (third window inverted!), 3x20 rings Y-0x3E/Y-0x16/Y-0xEE, index r18,
+  means -> Y-0x6A/-0x68/-0x66, count -> Y-0x74.
+- ID/FE: ID=100*mean2/mean1 -> 0x0543, min 99 -> Y-0x6F; FE =
+  log((m1*Y50)/(m0*Y48)) + 0.65 - log(ratio)*0.769 - Ground(0x0642)*0.03;
+  0x062B holds the FE value then the bar block overwrites it with the bar
+  length trunc(log((mag-r17)/2+3)), max 8 segments.
+- Float lib: 0x4E42 int->float, 0x4BE0 log, 0x4F56 mul, 0x4FF2 div,
+  0x4EB6 add, 0x5200 sub, 0x4D6A neg, 0x4DD0 float->int16, 0x5104 u8->float,
+  0x51DC = read word from RAM via X, 0x50C4 = 32-bit add, 0x5170 = 32/8 div.
+- RAM strings: 0x0404 "ID:", 0x0417 "    FE:", 0x041F "NON-FE:",
+  0x0427 " FERRO:", 0x043B "_", 0x0457 "!", 0x0643 battery text.
+- Target screen (Ground!=0, measured): bar chars 0x01.. + 4 spaces +
+  2 digits (cols 8-9) + space + battery at col 12. No "ID:" text on that row.
+- Oracle boot is slow: first search frame only at ~11 s sim time.
+
+## x3 frame-offset convention (learned 2026-12-30)
+- `subi r26,lo; sbci r27,0xFE` yields a POSITIVE offset: 0xFE94 -> Y+0x16C
+  (battery), 0xFE8C -> Y+0x174, 0xFE96 -> Y+0x16A (mean0), 0xFEC2 -> Y+0x13E
+  (hist0), 0xFEEA -> Y+0x116 (hist1). Only `sbci ...,0xFF` (e.g. 0xFF4E)
+  gives a negative offset (ref rings Y-0xB2 / Y-0x76).
+- avr8js `cpu.pc` is a WORD address; `FelezSim.pcWatch` keys must be byte>>1.
+  `s.pcWatch = new Map()` before use.
+- Signal-path drop needs sum0<ref0 AND sum1<ref1 AND sum2<ref2 (0x2E54/0x2E66/
+  0x2E78). Window 2 saturates at 512 in the sim, so ref2=6144=sum2 and the
+  ID/FE history never fills -> the ID/FE display 0x3156..0x3436 is unreachable.
+- Audio glide, decoded and implemented 2026-12-30: per pulse (frame block
+  0x2A6E..0x2ABC) OCR2A = Y+0x16E + (int16)(Y+0 * (0x061F+1)) / 14; 0x5136 is
+  a 16x16 MULTIPLY (0x511A), 0x5166 a signed 16/16 divide (0x5140). Entry
+  needs sig!=0, Sound in {9,10}, Volume!=0, r19==0. Adding 5 nop to the
+  no-glide path keeps the ADC event aligned (else pulse diffs 6).
+- Flash strings: 0x02A5="%u", 0x03DE="%u ", 0x0472="Balancing  ".
