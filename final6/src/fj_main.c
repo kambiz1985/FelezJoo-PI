@@ -138,14 +138,17 @@ int main(void)
         fj_echo_idx = echo;
         char l[16]; fj_delay_line(l, fj_delay(echo), (int8_t)offset); fj_lcd_line(1, l);
     } else text(1, "  Coil Error !");
-    _delay_ms(650);
+    _delay_ms(654);   /* measured: value screen complete 9934 ms in both images, clear at 10588 (oracle) vs 10584 with 650 ms (probe_step12f.js) */
     fj_lcd_clear();
     {
+        /* Measured on the oracle (probe_step12f.js, 1 ms sampling): the status
+         * line completes at 10593 ms and the first search frame enters at
+         * 10593.29 ms; "Balancing" is written only after that frame's sum
+         * (10659 ms, the thr==0 block at 0x2B70 in fj_search).  The clone used
+         * to wait 60 ms here and pre-write "Balancing", which put its first
+         * frame 56.7 ms late (10649.94 vs 10593.29 ms) and shifted the frame
+         * phase against any later stimulus by almost a full frame. */
         char l[16]; fj_status(l, 0, sens, (int8_t)offset, freq, fj_pulse_us); fj_lcd_line(0, l);
-        _delay_ms(60);
-        memset(l, ' ', 16); fj_put(l, 0, echo ? "Balancing" : "Coil Error");
-        fj_battery(l, fj_batt_dv(adc_read(0x41)));
-        fj_lcd_line(1, l);
     }
     fj_search_init(sens, offset, fj_cfg.integ_s, fj_cfg.ground);
     fj_search();                            /* stage 9.3a */

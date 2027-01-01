@@ -1,0 +1,16 @@
+ORACLE bursts: 14
+ #0 t=4709.4 frame~0 
+ #1 t=14262.9 frame~53 periodMs=9553.5
+ #2 t=14413.0 frame~53 periodMs=150.0
+ #3 t=14563.0 frame~53 periodMs=150.0
+ #4 t=18193.3 frame~104 periodMs=3630.3
+ #5 t=18343.3 frame~104 periodMs=150.0
+ORACLE B0 writes in 1000-1050s window: 0 
+CLONE bursts: 16
+ #0 t=4708.4 frame~0 
+ #1 t=14075.9 frame~52 periodMs=9367.5
+ #2 t=14225.9 frame~52 periodMs=150.0
+ #3 t=14376.0 frame~52 periodMs=150.0
+ #4 t=17934.8 frame~103 periodMs=3558.9
+ #5 t=18084.9 frame~103 periodMs=150.0
+CLONE B0 writes in 1000-1050s window: 0 

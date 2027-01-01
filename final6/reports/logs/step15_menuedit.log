@@ -1,0 +1,28 @@
+=== menuedit2 0 2 ../../firmware/x3clone/x3_reference/x3_335_eeprom_demo.hex
+            C "S11 D0 F225 P170|_           16.8"
+O EE writes: 4 t=13020 [0] ff->cc pc=0x5266
+C EE writes: 5 t=13020 [0] ff->e1 pc=0x3582 | t=13020 [1] ff->0 pc=0x3582
+EEPROM diffs: 1 0:O=cc/C=e1
+O[0..15] cc 0 aa 0 9 9 5 2 11 0 a 2c 5 8 d b
+C[0..15] e1 0 aa 0 9 9 5 2 11 0 a 2c 5 8 d b
+=== menuedit2 4 1 ../../firmware/x3clone/x3_reference/x3_335_eeprom_demo.hex
+            C "S11 D0 F200 P170|_           16.8"
+O EE writes: 4 t=14050 [12] ff->6 pc=0x5266
+C EE writes: 4 t=14050 [12] ff->6 pc=0x3582
+EEPROM diffs: 0 
+O[0..15] c8 0 aa 0 9 9 5 2 11 0 a 2c 6 8 d b
+C[0..15] c8 0 aa 0 9 9 5 2 11 0 a 2c 6 8 d b
+=== menuedit2 9 2 ../../firmware/x3clone/x3_reference/x3_335_eeprom_demo.hex
+            C "S11 D0 F200 P170|_           16.8"
+O EE writes: 4 t=15810 [7] ff->4 pc=0x5266
+C EE writes: 4 t=15810 [7] ff->4 pc=0x3582
+EEPROM diffs: 0 
+O[0..15] c8 0 aa 0 9 9 5 4 11 0 a 2c 5 8 d b
+C[0..15] c8 0 aa 0 9 9 5 4 11 0 a 2c 5 8 d b
+=== menuedit2 4 1 ../../firmware/x3clone/x3_reference/x3_335_eeprom_full.hex
+            C "S15 D20F200 P160|_           16.8"
+O EE writes: 4 t=14050 [12] ff->6 pc=0x5266
+C EE writes: 4 t=14050 [12] ff->6 pc=0x3582
+EEPROM diffs: 0 
+O[0..15] c8 0 a0 0 9 9 5 2 11 14 a 2c 6 7 e f
+C[0..15] c8 0 a0 0 9 9 5 2 11 14 a 2c 6 7 e f

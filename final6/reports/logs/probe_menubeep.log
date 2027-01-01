@@ -1,0 +1,20 @@
+row  0 RIGHT: O [-]  C [-]
+row  1 RIGHT: O [-]  C [-]
+row  2 RIGHT: O [-]  C [-]
+row  3 RIGHT: O [-]  C [-]
+row  4 RIGHT: O [-]  C [-]
+row  5 RIGHT: O [-]  C [-]
+row  6 RIGHT: O [-]  C [-]
+row  7 RIGHT: O [OCR0A=0xc6 pc=0x17ba]  C [OCR0A=0xc6 pc=0x2fc6]
+row  8 RIGHT: O [OCR0B=0x24 pc=0x1842]  C [OCR0B=0x24 pc=0x2fde]
+row  9 RIGHT: O [-]  C [-]
+row 10 RIGHT: O [-]  C [-]
+O: menu navigation of 9030 ms, 2 sound/light register writes
+   OCR0A=0xc6 pc=0x17ba
+   OCR0B=0x24 pc=0x1842
+   LCD now " Volume      4  " "\u0000Tone        11 "
+C: menu navigation of 9030 ms, 2 sound/light register writes
+   OCR0A=0xc6 pc=0x2fc6
+   OCR0B=0x24 pc=0x2fde
+   LCD now " Volume      4  " "\u0000Tone        11 "
+menu screen when navigation started: "\u0000Frequency   200| Pulse Width 160"

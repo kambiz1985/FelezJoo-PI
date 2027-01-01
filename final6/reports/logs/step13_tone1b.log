@@ -1,0 +1,22 @@
+ORACLE tone1 rows (r17,mag,ocr,[0627],[0625]):
+{ r17: 18, mag: 209, ocr: 5, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 209, ocr: 20, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 209, ocr: 20, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 208, ocr: 20, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 208, ocr: 20, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 209, ocr: 20, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 208, ocr: 20, n0627: 15, n0625: 5 }
+{ r17: 18, mag: 208, ocr: 20, n0627: 15, n0625: 5 }
+CLONE tone1 rows (mag,ocr) first target writes:
+[
+  { mag: 0, negth: 0, ocr: 5 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 },
+  { mag: 209, negth: 18, ocr: 15 }
+]

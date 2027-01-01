@@ -15,6 +15,7 @@
 #include <util/delay.h>
 #include "fj_hw.h"
 #include "fj_lcd_hw.h"
+#include "fj_glyphs.h"
 #include "fj_search.h"
 #include "fj_boot.h"
 #include "c/fj_echo.h"
@@ -131,6 +132,7 @@ static uint16_t s_hold;       /* Y+40 */
 static uint16_t s_hold2;      /* 0x0619 */
 static uint16_t s_blink;      /* Y-0x71 */
 static uint8_t  s_status_dirty; /* Y-0x72 */
+static uint8_t  s_exit_pending; /* menu-exit (rebalance) status line deferred to the next frame */
 static uint8_t  s_y75;        /* Y-0x75, gates the 0x3F06 delay */
 static uint8_t  s_y8b;        /* Y-0x8B, cleared at 0x4366 */
 static uint8_t  s_view;       /* 0x0626 */
@@ -157,6 +159,10 @@ static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
 static uint8_t  s_fe_label;     /* r19 */
 static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
 static uint8_t  s_note_off;     /* 0x0625 */
+static uint16_t s_battcnt;      /* 0x0619: low-battery beep counter (0x439A) */
+static uint16_t s_warble;       /* Y word at 0x461C: != 300 lets the critical-batt
+                                   warble fire once (0x4670 sets 300).  Its reset
+                                   path was not observed -- UNVERIFIED. */
 uint8_t  fj_y6e;               /* Y+0x16E (read by the asm glide step) */
 #define s_y6e fj_y6e
 static uint8_t  s_bar FJSYM(s_bar);  /* 0x062B */
@@ -231,6 +237,30 @@ static void window_setup(uint8_t delay, uint8_t integ_s)
     }
 }
 
+/* Detection limit, flash 0x0F4C..0x0FBE (callers 0x27D8 at search init and
+ * 0x1D80 at menu exit).  The variable is [0x0657] = Speed (EEPROM[13]), NOT
+ * Tone [0x0654]: t = 10 - v is parked in [0x061F]; for 6 <= v < 11 the limit
+ * is Frequency * t / 70, otherwise Frequency * (6 - v) / 14 (signed); then
+ * limit = max(limit, t) by unsigned compare (0x0F9C..0x0FBE).  Measured on
+ * the oracle at 0x2CD4 with the stock EEPROM (Speed 7, Frequency 200):
+ * [0x061D] = 8 (probe_step12c.js).  The old clone used Tone (10) here and
+ * produced 0, which made the sig gate at 0x2CD4 fire one frame early. */
+static void limit_compute(void)
+{
+    uint8_t v = s_speed;                       /* [0x0657] */
+    uint8_t t = (uint8_t)(10u - v);            /* [0x061F] temporary */
+    uint16_t lim;
+    if (v >= 6 && v < 11)
+        lim = (uint16_t)((uint32_t)s_freq * t / 70u);
+    else {
+        uint8_t mb = (uint8_t)(6u - v);
+        int16_t m = (mb & 0x80) ? (int16_t)(mb - 256) : (int16_t)mb;
+        lim = (uint16_t)((int32_t)s_freq * m / 14);
+    }
+    if (lim < t) lim = t;
+    s_limit = lim;
+}
+
 /* Baseline initial fill, flash 0x2B70..0x2CB6 (runs only while s_thr == 0). */
 static void baseline_init(uint16_t avg)
 {
@@ -248,6 +278,13 @@ static void baseline_init(uint16_t avg)
     }
     s_idx = 4;                             /* 0x2CA2 */
 }
+
+/* The oracle does every accumulate, word read and 32-bit divide through a
+ * call (0x50C4, 0x51DC, 0x5170); keeping them out of line reproduces its
+ * per-entry cost and therefore the frame period. */
+static __attribute__((noinline)) uint16_t rd16(const uint16_t *p) { return *p; }
+static __attribute__((noinline)) uint32_t acc32(uint32_t a, uint16_t v) { return a + v; }
+static __attribute__((noinline)) uint16_t div32(uint32_t a, uint8_t b) { return (uint16_t)(a / b); }
 
 /* Baseline update, flash 0x3DE2..0x3F30. */
 static void baseline_update(uint16_t avg)
@@ -271,13 +308,6 @@ static void baseline_update(uint16_t avg)
     if (!added && !s_y75)                                    /* 0x3F06 / 0x3F26 */
         fj_delay_us((uint16_t)(31u * s_integ_m + 37u));
 }
-
-/* The oracle does every accumulate, word read and 32-bit divide through a
- * call (0x50C4, 0x51DC, 0x5170); keeping them out of line reproduces its
- * per-entry cost and therefore the frame period. */
-static __attribute__((noinline)) uint16_t rd16(const uint16_t *p) { return *p; }
-static __attribute__((noinline)) uint32_t acc32(uint32_t a, uint16_t v) { return a + v; }
-static __attribute__((noinline)) uint16_t div32(uint32_t a, uint8_t b) { return (uint16_t)(a / b); }
 
 /* Sums of the three sample windows, flash 0x046F/0x0493/0x04B7 (12 words each). */
 static void window_sums(uint16_t s[3])
@@ -318,7 +348,10 @@ static void signal_path(void)
     uint16_t s[3];
     window_sums(s);
     uint16_t d[3] = { 0, 0, 0 };
-    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] >= s_refv[2]) {   /* 0x2E48 */
+    /* 0x2E48..0x2E7C: all three windows must DROP below their references
+     * (s2 vs refv[2] is a drop too -- measured: oracle s2=4824 < refv 6144
+     * at 800/7 while the clone required >= and never entered). */
+    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] < s_refv[2]) {   /* 0x2E48 */
         d[0] = (uint16_t)(s_refv[0] - s[0]);
         d[1] = (uint16_t)(s_refv[1] - s[1]);
         d[2] = (uint16_t)(s_refv[2] - s[2]);
@@ -341,14 +374,29 @@ static void signal_path(void)
  * chain (0x3402..0x3436) is not reproduced yet. */
 static void id_fe(void)
 {
-    if (!s_sig || s_mean[0] < 10 || s_mean[1] < 10 || s_mean[2] < 10) return;
+    if (!s_sig || s_mean[0] < 10 || s_mean[1] < 10 || s_mean[2] < 10) {
+        s_fe_cnt = 0;                                              /* 0x344C */
+        s_fe_label = 0;
+        return;
+    }
     s_blink = 0;                                                      /* 0x30A8 */
     if (s_mean[0] >= 1500) return;                                    /* 0x30BE */
     float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
     s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
     s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
-    if (s_histn >= 3 && s_view == 0) s_y75 = 1;                       /* 0x3140..0x3156 */
-    /* display init 0x3156..0x31D4 not reproduced yet */
+    if (s_histn >= 3 && s_view == 0) {                                /* 0x3140..0x3156 */
+        s_y75 = 1;
+        if (!s_y8b) {                                               /* 0x3168 */
+            s_y8b = 1;
+            fj_lcd_goto(0, 0);
+            fj_lcd_write("ID:             ", 16);                    /* wire: C80 + 16 chars */
+        }
+        char b[4];
+        uint8_t nb = u2s(b, s_id);
+        fj_lcd_goto(3, 0);                                          /* 0x31B2 */
+        for (uint8_t k = 0; k < nb; k++) fj_lcd_char((uint8_t)b[k]);
+        if (s_id < 10) fj_lcd_char(' ');                            /* 0x31D0: RAM 0x0415 " " */
+    }
 
     float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
                    ((float)s_mean[0] * (float)s_refv[1])) + 0.65f;    /* 0x31D8 */
@@ -367,6 +415,20 @@ static void id_fe(void)
     if (!s_ground) fe = (uint8_t)(99 - fe);                           /* 0x33EA */
     s_fe = fe;
     s_fe_label = label_fe ? 1 : 0;
+
+    if (s_histn >= 3 && s_view == 0) {                                /* 0x3386 */
+        fj_lcd_char(' ');
+        if (s_ground) {                                             /* [0x0642] */
+            fj_lcd_write(label_fe ? "    FE:" : "NON-FE:", 7);      /* 0x33DA/0x33E0 */
+        } else {
+            fj_lcd_write(" FERRO:", 7);                             /* 0x33FA */
+        }
+        fj_lcd_char(s_ground ? (neg ? '-' : '+') : ' ');            /* Y+19 sign char */
+        char b[4];
+        uint8_t nb = u2s(b, fe);
+        for (uint8_t k = 0; k < nb; k++) fj_lcd_char((uint8_t)b[k]);
+        if (fe < 10) fj_lcd_char(' ');                              /* 0x3442: RAM 0x042F " " */
+    }
 }
 
 static void idle_line(uint16_t avg);
@@ -398,10 +460,20 @@ static void audio(void)
             OCR2A = s_id ? (uint8_t)(255 - 2 * s_id) : 255;
         }
         if (tone == 9 || tone == 10) {                              /* 0x365C */
+            /* 0x3668..0x36B6: with the glide-done word nonzero the frame
+             * loop is chasing the new tone: delta = [0x062B] - OCR2A and
+             * [0x062B] is stepped by delta/14 (truncating 16x16/14).  When it
+             * is zero the delta word is cleared.  The per-pulse glide in
+             * fj_hw.c adds delta*(phase+1)/14 to [0x0537]; [0x0537] and
+             * [0x062B] are different words (measured by probe_step13.js:
+             * the oracle holds OCR2A at 167 during the glide, so the delta
+             * recomputed each signal frame is 0 there). */
             if (s_y6e) {
                 int16_t d = (int16_t)((int16_t)s_bar - (int16_t)OCR2A);
                 fj_glide_delta = d;                                 /* Y+0 for the frame loop */
                 s_bar = (uint8_t)(OCR2A + d / 14);
+            } else {
+                fj_glide_delta = 0;
             }
             OCR2A = s_bar;
             s_y6e = s_bar;
@@ -464,9 +536,9 @@ static void bar_block(uint16_t avg)
     }
     if (n) s_mag = (uint16_t)(s_mag / n);                            /* 0x3988 */
     char b[8];
-    u2s(b, s_mag);
+    uint8_t nb = u2s(b, s_mag);                    /* u2s leaves no NUL: use its length */
     fj_lcd_goto(8, 1);                                               /* 0x39CA */
-    for (const char *p = b; *p; p++) fj_lcd_char((uint8_t)*p);
+    for (uint8_t k = 0; k < nb; k++) fj_lcd_char((uint8_t)b[k]);
     if (s_mag < 10) { fj_lcd_char(' '); fj_lcd_char(' '); }           /* 0x39E8 */
     else if (s_mag < 100) fj_lcd_char(' ');                          /* 0x39FE */
     s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
@@ -594,6 +666,7 @@ static void rebalance(void)
 static void ok_down(void)
 {
     if (K_OK) {
+        s_battcnt = 0;                                       /* 0x446E */
         menu();
         s_status_dirty = 1;
         s_blink = 0;
@@ -604,6 +677,7 @@ static void ok_down(void)
         s_blink = 0;
     }
     if (K_DOWN) {
+        s_battcnt = 0;                                       /* 0x4494 */
         rebalance();
         s_hold = 0;
         s_y72 = 0;
@@ -811,18 +885,67 @@ static void m_delay_screen(void)
         s_wait = 0;
         s_iron = 0;
     }
-    /* The oracle's status line lands one frame after the clear (+805 -> +875 ms
-     * on probe_menuexit.js), i.e. at the next 69.6 ms frame boundary. */
-    fj_delay_ms(70);
-    status_line();                                       /* 0x78E */
+    /* The oracle's status line lands together with the first "Balancing"
+     * redraw one frame after the clear (+805 -> +875 ms on
+     * probe_menuexit.js): 0x858 returns into the frame loop and 0x78E is
+     * printed inside that frame, before the 0x2CB6 Balancing write.  The
+     * clone used to print it here after a 70 ms wait, putting the status
+     * one frame ahead of Balancing (870 vs 940 ms, same probe). */
+    s_exit_pending = 1;
+}
+
+/* About animation (RIGHT on the About row).  Measured wire timeline on the
+ * oracle (probe_about4.js bursts): title screen, clear + "Designed By:",
+ * a 16-step right-to-left scroll of "Hamid ( IRAN ) " at ~111 ms/step, then
+ * "IRAN" blinks (500 ms on / 200 ms off, 3 cycles), 1500 ms, back to the menu.
+ * Keys during the animation have no effect (blocking delays, no sampling). */
+static void about_anim(void)
+{
+    static const char who[] = "Hamid ( IRAN ) ";
+    fj_lcd_clear();
+    fj_lcd_goto(0, 0);
+    fj_lcd_write(" METALLDETECTOR0", 16);
+    fj_lcd_goto(0, 1);
+    fj_lcd_write("   FULL v3.35   ", 16);
+    fj_delay_ms(2000);
+    fj_lcd_clear();
+    fj_lcd_goto(0, 0);
+    fj_lcd_write("  Designed By:  ", 16);
+    fj_delay_ms(300);
+    for (uint8_t k = 0; k <= 15; k++) {
+        fj_lcd_goto(0, 1);
+        fj_lcd_write("                ", 16);
+        if (k) {
+            fj_lcd_goto((uint8_t)(16 - k), 1);
+            fj_lcd_write(who, k);
+        }
+        fj_delay_ms(111);
+    }
+    for (uint8_t b = 0; b < 3; b++) {
+        fj_lcd_goto(9, 1);
+        fj_lcd_write("IRAN", 4);
+        fj_delay_ms(500);
+        fj_lcd_goto(9, 1);
+        fj_lcd_write("    ", 4);
+        fj_delay_ms(200);
+    }
+    fj_lcd_goto(9, 1);
+    fj_lcd_write("IRAN", 4);
+    fj_delay_ms(1500);
 }
 
 static void menu(void)
 {
+    /* 0x1200..0x120C: menu entry reloads CGRAM glyph 0 with the diamond at
+     * flash 0x04 (the cursor shown at the start of the selected row). */
+    fj_lcd_glyph(0, fj_glyphs);
     uint8_t cur = 0, top = 0;
     char l0[16], l1[16];
     uint8_t prev_h = 0;      /* r18: RIGHT/LEFT was held at the previous pass */
-    uint8_t post = 0;        /* r16: 1 for one pass after a "High Power" redraw */
+    /* r16 is 1 on menu entry (measured: the first wait is 300 units, the
+     * following idle waits 165 -- probe_menuphase2.js pcWatch 0x1BFE->0x1C72),
+     * and the High Power redraw sets it again (0x1CE4). */
+    uint8_t post = 1;
     /* Two visible rows and a scroll flag 0x0623: the selected row sits on line 1
      * after a DOWN (0x127E: scroll = 1) and on line 0 after an UP (0x12A2: 0).
      * The original only redraws when a key did something — 0 LCD characters are
@@ -854,14 +977,38 @@ static void menu(void)
                 else { cur--; top = cur; }
                 it = M_ROW_MS;
             } else {                                     /* PINC3 / PINC5 -> r17 */
-                m_step(cur, K_RIGHT ? 1 : -1);
-                it = prev_h ? m_period[cur] : M_IDLE_MS;
+                /* 0x1ACA..0x1BFC: RIGHT on About runs the animation, which
+                 * ends by jumping straight to the redraw at 0x127A with
+                 * r16 = 1.  A still-held RIGHT therefore re-enters the
+                 * animation with no intervening wait (measured on the
+                 * oracle: the title burst follows the menu redraw by
+                 * <20 ms), while a released RIGHT waits the 300-unit
+                 * post pass.  Hence no edge gate here: the clone's prev_h
+                 * is sampled after the idle wait, so gating on it would
+                 * never fire for a press that began during that wait. */
+                uint8_t about = 0;
+                if (cur == M_ABOUT && K_RIGHT) {
+                    about_anim();
+                    about = 1;
+                    it = 0;
+                } else {
+                    m_step(cur, K_RIGHT ? 1 : -1);
+                    it = prev_h ? m_period[cur] : M_IDLE_MS;
+                }
+                if (about) {
+                    m_line(top, cur, l0);
+                    m_line((uint8_t)(top + 1), cur, l1);
+                    fj_lcd_line(0, l0);
+                    fj_lcd_line(1, l1);
+                    post = 1;                            /* 0x1BFA: r16 = 1 */
+                    continue;                            /* 0x1BFC -> 0x127A */
+                }
             }
             m_line(top, cur, l0);
             m_line((uint8_t)(top + 1), cur, l1);
             fj_lcd_line(0, l0);
             fj_lcd_line(1, l1);
-            fj_delay_ms((uint8_t)(it - M_DRAW_MS));       /* incl. 0x4B68(4) */
+            fj_delay_ms((uint8_t)((post ? M_POST_MS : it) - M_DRAW_MS));  /* 0x1C10: first pass waits 300 */
         }
         prev_h = (uint8_t)((K_LEFT || K_RIGHT) ? 1 : 0);  /* 0x1C6E: r18 */
         post = 0;                                        /* 0x1C70: r16 = 0 */
@@ -894,10 +1041,31 @@ static void menu(void)
     eeprom_update_byte((uint8_t *)FJ_EE_LIGHT, s_light);
     eeprom_update_byte((uint8_t *)FJ_EE_CONTRAST, s_contrast);
     eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
+    if (s_volume) s_note_off = (uint8_t)((s_volume - 1) * 5);   /* 0x1D36..0x1D42 */
     eeprom_update_byte((uint8_t *)FJ_EE_TONE, s_tone);
+    /* 0x1D64..0x1D80: recompute the detection limit when Frequency or Speed
+     * differs from EEPROM (freq word is still the old one at this point). */
+    if (eeprom_read_word((const uint16_t *)FJ_EE_FREQ) != s_freq ||
+        eeprom_read_byte((const uint8_t *)FJ_EE_SPEED) != s_speed)
+        limit_compute();
     eeprom_update_byte((uint8_t *)FJ_EE_SPEED, s_speed);
     eeprom_update_byte((uint8_t *)FJ_EE_IRON, s_ground);
-    eeprom_update_byte((uint8_t *)FJ_EE_GROUND, s_integ_m);
+    /* 0x1DB6..0x1E0C: a Ground change (EEPROM[12] vs [0x0656]) writes the
+     * cell and then wipes the baseline ring from entry 6, leaving
+     * s_idx ([0x062A]) = 5 and s_wait ([0x0624]) = 0 -- measured with
+     * probe_ringdump.js: oracle ring[6..10]=0, idx=5 at exit; unchanged
+     * Ground leaves ring and idx untouched.  Entries 91..100 of the
+     * original loop fall outside the clone's ring array and are not
+     * observable in this layout (baseline_update uses at most 90). */
+    {
+        uint8_t ground_changed = (uint8_t)(eeprom_read_byte((const uint8_t *)FJ_EE_GROUND) != s_integ_m);
+        eeprom_update_byte((uint8_t *)FJ_EE_GROUND, s_integ_m);
+        if (ground_changed) {
+            for (uint8_t i = 6; i < 91; i++) s_ring[i] = 0;
+            s_idx = 5;
+            s_wait = 0;
+        }
+    }
     eeprom_update_byte((uint8_t *)FJ_EE_DELAY, s_delay);
     eeprom_update_byte((uint8_t *)FJ_EE_INTEG_S, s_integ_s);
     eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
@@ -906,15 +1074,18 @@ static void menu(void)
      * OK sample at 0x1C72 is the only consumer and the screens start while the
      * key may still be down. */
     if (reb) {
-        /* 0x1F02..0x1F16: 0xF10(0, 0x44) costs about 10 ms here and shows
-         * nothing (UNVERIFIED what it does), then 0x858 draws the screen. */
+        /* 0x1F02..0x1F12: 0xF10(0, 0x44) reloads CGRAM glyph 0 with the boot
+         * pattern (measured 1.38 ms, probe_0xf10.js), then 0x858 draws the
+         * delay screen. */
+        fj_lcd_glyph(0, fj_glyphs + 64);
         m_delay_screen();
     } else {
-        /* 0x1F18..0x1F3E: 200-unit wait, clear, 0xF10(0, 0x44) (~70 ms, again
-         * without any visible effect, measured), then the status line only. */
+        /* 0x1F18..0x1F3E: 200-unit wait, clear, 0xF10(0, 0x44) glyph reload
+         * (1.38 ms measured; the old 70 ms placeholder was the surrounding
+         * clear+status cost, not the call), then the status line only. */
         fj_delay_ms(200);
         fj_lcd_clear();
-        fj_delay_ms(70);
+        fj_lcd_glyph(0, fj_glyphs + 64);
         status_line();                                   /* 0x78E */
     }
 }
@@ -965,6 +1136,8 @@ static void idle_line(uint16_t avg)
         }
     }
     fj_lcd_put(0, 1, l);
+    s_battcnt = 0;                                           /* 0x3A7A: batt >= 145 here */
+    s_warble = 0;                                            /* UNVERIFIED reset guess */
     fj_delay_us(25);                                         /* 0x3BA6: 500 cycles */
     fj_delay_us(50);                                         /* 0x3BAE: 1000 cycles */
 }
@@ -983,9 +1156,7 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     s_freq = fj_cfg.freq;
     s_pulse = fj_cfg.pulse;
     window_setup(delay, integ_s);
-    s_limit = (uint16_t)((s_tone >= 6 && s_tone < 11)
-                         ? (uint32_t)s_freq * (uint8_t)(10 - s_tone) / 70u   /* 0x0F4C */
-                         : (uint32_t)s_freq * (uint8_t)(6 - s_tone) / 14u);
+    limit_compute();                                    /* 0x0F4C via 0x27D8 */
     s_thr = 0;
     s_prev = 0;
     s_idx = 0;
@@ -1021,15 +1192,23 @@ void fj_search_init(uint8_t sens, uint8_t delay, uint8_t integ_s, uint8_t integ_
     fj_sound_u8 = s_sound;
     fj_vol_u8 = s_volume;
     fj_fe_label_u8 = 0;
-    /* NOTE: the original lets the *first* frame run the tone glide because
-     * 0x053F still holds the acquisition's last sample when the search loop
-     * starts (0x2B5E clears it inside that same frame).  Seeding fj_sig_u8
-     * here reproduces that, but the glide's C implementation costs a different
-     * number of cycles than the inline original and pushes 1 of the 14 pulses
-     * out of tolerance, so it is deliberately left disabled: keeping the
-     * TX/ADC train identical is worth more than the +1 in OCR2A. */
-    s_note_off = eeprom_read_byte((const uint8_t *)0x25);
+    /* The first frame runs the glide: 0x053F still holds the acquisition's
+     * last sample when the search loop starts (0x2B5E clears it inside that
+     * same frame).  Measured (probe_step13.js): oracle OCR2A writes in the
+     * first frame are 0,1,1,2,2,3,3,4,4,5,5,6,6 = floor(7*(phase+1)/14) with
+     * delta 7 and y6e 0, i.e. 0x0537 (s_y6e) and Y+0 (fj_glide_delta) also hold
+     * the acquisition leftovers 0 and 7.  Seeding them reproduces the ramp;
+     * the asm glide block in fj_hw.c costs the same cycles either way, so the
+     * pulse train is not touched (verified with cmp_search after the change). */
+    /* [0x0625] = (volume-1)*5, stored at boot (0x2458..0x2460) when volume
+     * is nonzero; menu exit refreshes it the same way (0x1D36..0x1D42 --
+     * step 14b owns the volume-change measurement).  Measured here first:
+     * probe_tone1.js shows the oracle OCR2A = 20 = 15 + [0x0625] at volume 2. */
+    s_note_off = s_volume ? (uint8_t)((s_volume - 1) * 5) : 0;
+    s_battcnt = 0;
+    fj_sig_u8 = 1;
     s_y6e = 0;
+    fj_glide_delta = 7;
     s_bar = 0;
     s_blinkcnt = 0;
     s_m3idx = 0;
@@ -1079,6 +1258,43 @@ static void op_counter(void)
     return;
 }
 
+/* Low-battery beep, flash 0x1F50..0x1FF2.  [0x061F] counts the three beeps
+ * (the frame loop resets it at 0x2854, so sharing fj_phase is safe).  With
+ * volume on it beeps OCR2A=[0x0625] through TCCR2A=0x83/TCCR2B=6, 75 units on
+ * and 75 off (0x4D34); with volume off it blinks the backlight 127/169
+ * instead (0x1FA6).  Both paths zero [0x0619] at 0x1FEE.  Measured timing:
+ * probe_lowbatt.js (gaps 75.0 ms), gate: probe_lowbatt2.js. */
+static void lowbatt_beep(void)
+{
+    fj_phase = 3;                                          /* 0x1F52 */
+    if (!s_volume) {                                       /* 0x1FA6 */
+        if (s_light) {
+            for (;;) {
+                fj_phase--;                                /* 0x1FAE */
+                if (fj_phase == 0xFF) break;               /* 0x1FBA -> 0x1FDE */
+                OCR0A = 127;
+                fj_delay_ms(75);
+                OCR0A = 169;
+                if (fj_phase) fj_delay_ms(75);
+            }
+            OCR0A = (uint8_t)(s_light * 14 - 142);         /* 0x1FE4 */
+        }
+    } else {
+        OCR2A = s_note_off;                                /* 0x1F5E */
+        for (;;) {
+            fj_phase--;                                    /* 0x1F66 */
+            if (fj_phase == 0xFF) break;                   /* 0x1F72 -> 0x1FA4 */
+            TCCR2A = 0x83;
+            TCCR2B = 6;
+            fj_delay_ms(75);
+            TCCR2A = 0;
+            TCCR2B = 0;
+            if (fj_phase) fj_delay_ms(75);
+        }
+    }
+    s_battcnt = 0;                                         /* 0x1FEE */
+}
+
 void fj_search(void)
 {
     for (;;) {
@@ -1098,15 +1314,19 @@ void fj_search(void)
 
         if (!s_thr) {
             baseline_init(avg);                              /* 0x2B70..0x2CB6 */
-            char l[16];
-            memset(l, ' ', 16);
-            memcpy(l, "Balancing  ", 11);                    /* RAM 0x0472 */
-            fj_lcd_put(0, 1, l);
+            /* 0x2CA8..0x2CB6: goto(0,1) then print the 11-char RAM string at
+             * 0x0472 ("Balancing  ").  The clone used to hand fj_lcd_put a
+             * 16-byte unterminated buffer, writing ~11 extra LCD characters
+             * (~0.9 ms) per baseline frame -- exactly the measured period
+             * excess of the first search frames (probe_step12f.js). */
+            if (s_exit_pending) { s_exit_pending = 0; status_line(); }  /* 0x78E in this frame */
+            fj_lcd_goto(0, 1);
+            fj_lcd_write("Balancing  ", 11);
         } else {
             /* ---- detection flag, flash 0x2CBC..0x2D42 ---- */
             uint8_t flag = (s_thr >= (uint16_t)(avg + s_neg_th)) ? 1 : 0;
             if (s_limit < s_iron || (s_iron >= 2 &&
-                (uint16_t)(avg - 0x96 + 3u * s_neg_th) < s_thr)) {
+                (uint16_t)(avg + 150u + 3u * s_neg_th) < s_thr)) {  /* 0x2CF0: subi 0x6A/sbci 0xFF = +150 */
                 s_sig = flag;
                 s_mag = (uint16_t)(s_thr - avg);
             }
@@ -1139,6 +1359,16 @@ void fj_search(void)
         fj_dbg_stage = 7;
         sens_key();                                          /* 0x4170 */
 
+        /* ---- low-battery beep gate, flash 0x4386..0x43BC: while the
+         * battery word is below 145 the counter grows once per frame and
+         * 4*cnt passing Frequency (r4:r5, cmp at 0x43B6) runs the beep.
+         * Measured: beeps at cnt 51 for freq 200, cnt 26 for freq 100
+         * (probe_lowbatt2.js / probe_lowbatt2f.js). ---- */
+        if (s_batt < 145) {
+            s_battcnt++;
+            if ((uint16_t)(s_battcnt * 4u) > s_freq) lowbatt_beep();  /* 0x512A product, 0x43B6 cmp */
+        }
+
         fj_dbg_stage = 4;
         /* ---- frame pacing, flash 0x43C0..0x442E: pad the loop to the period ---- */
         {
@@ -1147,12 +1377,13 @@ void fj_search(void)
             else if (s_sig) pace = (uint16_t)(pace - 0x0190);
             if (s_view == 1) pace = (uint16_t)(pace - 0x0269);
             if (s_view == 2) pace = (uint16_t)(pace - 0x051A);
-            if (pace < fj_period_us) fj_delay_us((uint16_t)(fj_period_us - pace + 6));
+            if (pace < fj_period_us) fj_delay_us((uint16_t)(fj_period_us - pace + 16));  /* +10 us vs step 13: the step-14 code (ID/FE display, About) shifted codegen of this loop by ~200 cycles/frame; re-measured cmp_search period 69644 vs 69634 before this change */
         }
 
         fj_dbg_stage = 5;
         ok_down();                                           /* 0x4450 */
         /* ---- battery, flash 0x44C4 ---- */
+        uint16_t batt_prev = s_batt;              /* old word -> [0x0543] at 0x44D0 */
         s_batt = fj_batt_dv(adc_read(0x41));
         {
             char b[6];                                       /* RAM 0x04EC "%u.%u" */
@@ -1161,6 +1392,32 @@ void fj_search(void)
             u2s(b + n + 1, s_batt % 10u);
             b[n + 2] = 0;
             fj_lcd_put(12, 1, b);
+        }
+        if (s_batt < 145) {                                  /* 0x45A4 */
+            TCCR2A = 0;                                      /* 0x45B0: second mute */
+            TCCR2B = 0;
+            fj_lcd_goto(0, 1);                               /* 0x45BC */
+            if ((uint16_t)(s_batt + 1) < batt_prev || s_batt < 85) {  /* 0x45D8/0x45EC */
+                fj_lcd_write("Power Off  ", 11);             /* 0x45F0: print 0x04F2 */
+                s_battcnt = 0;                               /* 0x45F8 */
+                if (s_volume && s_batt < 100 && s_warble != 300) {    /* 0x4600..0x4626 */
+                    OCR2A = s_note_off;                      /* 0x462A */
+                    TCCR2A = 0x83;
+                    TCCR2B = 4;
+                    fj_delay_ms(150);
+                    TCCR2B = 5;
+                    fj_delay_ms(150);
+                    TCCR2B = 6;
+                    fj_delay_ms(150);
+                    TCCR2A = 0;
+                    TCCR2B = 0;
+                    s_warble = 300;                          /* 0x4670 */
+                } else {
+                    fj_delay_ms(50);                         /* 0x4676 */
+                }
+            } else {
+                fj_lcd_write("Low Battery", 11);             /* 0x4680: print 0x04FE */
+            }
         }
         fj_dbg_stage = 6;
         op_counter();                                        /* 0x4686..0x470A */

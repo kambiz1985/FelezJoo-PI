@@ -1,0 +1,10 @@
+ORACLE menuTextAt(rel run)= 15121 holdStart= 15521 firstChanges(ms after hold start):
+   16 [" Frequency   200","\u0000Pulse Width 160"]
+   17 [" Frequency    00","\u0000Pulse Width 160"]
+   18 [" Frequency   200","\u0000Pulse Width 160"]
+   19 [" Frequency   200","\u0000Pulse Width    "]
+CLONE menuTextAt(rel run)= 15121 holdStart= 15521 firstChanges(ms after hold start):
+   42 [" Frequency   200"," Pulse Width 160"]
+   44 [" Frequency   200","\u0000Pulse Width 160"]
+   266 [" Pulsuency   200","\u0000Pulse Width 160"]
+   267 [" Pulse Width 160","\u0000Pulse Width 160"]

@@ -1,20 +1,13 @@
 #!/usr/bin/env node
-/* ---------------------------------------------------------------------------
- * final6 vaulted copy of the shared simulator harness.
- *
- *   source : firmware/x3clone/sim/felezsim.js  @ commit 23f0846 (base of this
- *            branch) — that file is NEVER modified by the final6 work.
- *   reason : the clone's boot self-test (flash 0x7001..0x7FFD must read blank)
- *            needs erased NOR flash to read 0xFF, which avr-objcopy images do
- *            not cover.  Instead of patching the shared harness we keep a copy
- *            here that applies exactly that one fix, so the oracle tree stays
- *            pristine and comparable.
- *   diff   : ONE line — `new Uint16Array(words)` -> `.fill(0xFFFF)` (see below,
- *            marked "final6 patch").  Everything else is byte-identical to the
- *            base file; verify with:
- *              diff <(git show 23f0846:firmware/x3clone/sim/felezsim.js) \
- *                   final6/sim/felezsim.js
- * --------------------------------------------------------------------------- */
+/* final6 LOCAL copy of the shared harness firmware/x3clone/sim/felezsim.js
+ * (base f44713b tree; the shared file itself is NOT modified by final6 work).
+ * Only differences from the shared file:
+ *   1) avr8js require path one level shallower (../../tools/...).
+ *   2) progMem is filled with 0xFFFF (erased flash) -- already present in the
+ *      shared file at f44713b (line 'new Uint16Array(words).fill(0xFFFF)').
+ * All final6 probes require('./felezsim.js') so oracle/clone comparisons stay
+ * on the same harness while firmware/ stays pristine for this work.
+ */
 /* Full-system instruction-level simulation of FelezJoo v16.19 (ATmega328P @ 20MHz)
  * on the vendored avr8js 0.21.1 runtime (same core as the Wokwi simulator).
  *
@@ -53,8 +46,6 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-/* final6 patch: this copy sits one level shallower (final6/sim), so the
- * repo-root-relative path needs one `..` less than the shared harness. */
 const avr8js = require(path.join(__dirname, '../../tools/vendor/avr8js/runtime/index.js'));
 const {
   CPU, avrInstruction,
@@ -148,7 +139,10 @@ function loadHex(file, progWords) {
     }
   }
   const words = Math.max(progWords, (maxAddr + 2) >> 1);   // ceil((maxAddr+1)/2)
-  /* final6 patch: erased NOR flash reads 0xFF, not 0x00 (see header). */
+  /* Erased NOR flash reads 0xFF, not 0x00.  The original hex dumps cover the
+   * whole 32 kB, but an avr-objcopy image only covers the used part, so a
+   * zero-filled tail made the clone's boot self-test (flash 0x7001..0x7FFD must
+   * be blank, oracle 0x08F2..0x0924) fail in the simulator only. */
   const mem = new Uint16Array(words).fill(0xFFFF);
   for (const [byteAddr, data] of recs) {
     for (let i = 0; i < data.length; i++) {
