@@ -19,6 +19,7 @@
 #include "fj_boot.h"
 #include "c/fj_echo.h"
 #include "c/fj_echo_delay.h"
+#include "c/fj_balance.h"
 #include "c/fj_screens.h"
 #include "c/fj_power.h"
 
@@ -88,7 +89,8 @@ static const uint8_t fj_sens_tab[20] = {
 };
 
 /* ---- settings (RAM mirrors) ---- */
-static uint8_t  s_delay;      /* 0x0641 */
+static uint8_t  s_delay;      /* 0x0641, edited Delay row */
+static uint8_t  s_delay_meas; /* 0x062B, delay measured by the last scan */
 static uint8_t  s_integ_m;    /* 0x0656 */
 static uint8_t  s_tone;       /* 0x0654 (EEPROM[10]) */
 static uint8_t  s_sens;       /* 0x0627 */
@@ -572,7 +574,12 @@ static void rebalance(void)
         uint8_t echo = fj_echo(fj_btbl);
         if (echo) {
             fj_echo_idx = echo;
-            s_delay = fj_delay(echo);
+            /* The measured delay is RAM 0x062B, NOT the edited Delay row (that
+             * one is 0x0641 and keeps its value: the oracle's status line still
+             * shows D22 after a re-balance of a +22 setting, measured with
+             * probe_menuexit.js).  The measured value is only used for the
+             * " Delay: " screen and the window, so it lives here. */
+            s_delay_meas = fj_delay(echo);
             s_thr = 0;
             for (uint8_t i = 0; i < 91; i++) s_ring[i] = 0;
             s_idx = 0;
@@ -719,9 +726,29 @@ static void m_step(uint8_t item, int d)
  * hold on both images (probe_repeat.js): Frequency 72 steps, Pulse 45, the rest 6
  * per second, and 9 row moves for a DOWN hold (probe_hold.js). */
 static const uint8_t m_period[M_N] = {
-    14, 100, 167, 167, 167, 167, 167, 167, 167, 167, 167, 167, 167
+    13, 100, 167, 167, 167, 167, 167, 167, 167, 167, 167, 167, 167
 };
-enum { M_ROW_MS = 225, M_IDLE_MS = 167, M_DRAW_MS = 4 };
+enum { M_ROW_MS = 225, M_IDLE_MS = 167, M_DRAW_MS = 4, M_POST_MS = 303, M_HP_MS = 1505 };
+
+/* " High Power !" guard, flash 0x1C76..0x1CE6.  Runs when OK is held in the
+ * menu, before anything is written back:
+ *   1c76 r30:r31 = pulse -> __floatsisf -> logf (0x4E42, 0x4BE0)
+ *   1c88 r25:r24:r27:r26 = 0x3FB50481 (= 1.4142f) -> mul
+ *   1c9c r30:r31 = freq -> __floatsisf -> logf
+ *   1cb6 add (0x4EB6)
+ *   1cbe r30:r31 = 0, r22:r23 = 0x4168 (= 14.5f in the high word) -> 0x507C
+ *   1cca breq 0x1CCE  (x == 14.5 -> accept)
+ *   1ccc brcc 0x1CD0  (x >  14.5 -> refuse)
+ *   1cce rjmp 0x1CE8  (accept: EEPROM write-back)
+ * Refuse path 0x1CD0..0x1CE6: clear LCD (0x47AC), print the string at flash
+ * 0x0446 = "  High Power !" (0x4832), delay 0x05DC = 1500 units (0x4D34),
+ * r16 = 1, rjmp 0x127A (menu top: redraw, no EEPROM cell touched).
+ * The unit of 0x4D34 measured 1.0033 ms on the oracle, hence 1505 ms. */
+static uint8_t m_hp_refuse(void)
+{
+    float x = 1.4142f * logf((float)s_pulse) + logf((float)s_freq);
+    return (uint8_t)(x > 14.5f);
+}
 
 static void m_line(uint8_t item, uint8_t cur, char l[16])
 {
@@ -745,11 +772,57 @@ static void m_line(uint8_t item, uint8_t cur, char l[16])
     }
     if (item == cur) l[0] = 0;
 }
+/* Exit screen of the settings menu, flash 0x1F02..0x1F16 and 0x1F18..0x1F3E.
+ * Both branches end in the same two calls — 0xF10(0, 0x44) and then either
+ * 0x858 (settings that need a re-balance) or 0x78E (the plain status line) —
+ * and 0xF10 is the same " Delay: " screen the boot path draws with the measured
+ * delay and the edited offset on line 1 (format 0x02F3).  The unchanged branch
+ * puts a 200-unit wait and a clear in front of it (0x1F22..0x1F2E).
+ * Measured on the oracle with probe_menuexit.js (row 2, +2): title at +80 ms,
+ * " 11 (+22) " at +150 ms, screen cleared at +805 ms. */
+static void m_delay_screen(void)
+{
+    char l[16];
+    fj_lcd_clear();                                      /* 0x47AC inside 0xF10 */
+    memset(l, ' ', 16);
+    fj_put(l, 0, "     Delay:");                         /* 0xF10 */
+    fj_lcd_line(0, l);
+    fj_boot_acquire();                                   /* 0x858 acquisition */
+    uint8_t echo = fj_echo(fj_btbl);
+    memset(l, ' ', 16);
+    if (echo) {
+        fj_echo_idx = echo;
+        fj_delay_line(l, fj_delay(echo), (int8_t)s_delay);
+    } else {
+        fj_put(l, 0, "  Coil Error !");
+    }
+    fj_lcd_line(1, l);
+    fj_delay_ms(650);
+    fj_lcd_clear();                                      /* measured at +805 ms */
+    /* 0x858 continues with the re-balance state of the DOWN key path: the
+     * window is thrown away so the search re-enters "Balancing" (measured:
+     * the oracle redraws "Balancing" at +875 ms and the idle line at +1225 ms). */
+    TCCR2A = 0;
+    TCCR2B = 0;
+    if (echo) {
+        s_thr = 0;
+        for (uint8_t i = 0; i < 91; i++) s_ring[i] = 0;
+        s_idx = 0;
+        s_wait = 0;
+        s_iron = 0;
+    }
+    /* The oracle's status line lands one frame after the clear (+805 -> +875 ms
+     * on probe_menuexit.js), i.e. at the next 69.6 ms frame boundary. */
+    fj_delay_ms(70);
+    status_line();                                       /* 0x78E */
+}
+
 static void menu(void)
 {
     uint8_t cur = 0, top = 0;
     char l0[16], l1[16];
-    uint8_t released = 0;
+    uint8_t prev_h = 0;      /* r18: RIGHT/LEFT was held at the previous pass */
+    uint8_t post = 0;        /* r16: 1 for one pass after a "High Power" redraw */
     /* Two visible rows and a scroll flag 0x0623: the selected row sits on line 1
      * after a DOWN (0x127E: scroll = 1) and on line 0 after an UP (0x12A2: 0).
      * The original only redraws when a key did something — 0 LCD characters are
@@ -760,31 +833,59 @@ static void menu(void)
     fj_lcd_line(0, l0);
     fj_lcd_line(1, l1);
     for (;;) {
-        if (!K_DOWN && !K_UP && !K_RIGHT && !K_LEFT) {   /* idle: no redraw */
-            if (!K_OK) released = 1;
-            else if (released) break;
-            fj_delay_ms(M_IDLE_MS);
+        /* 0x1BFE..0x1C54: the original WAITS first and only then samples OK
+         * (0x1C72) and r18 (0x1C6E), so a press shorter than the wait is missed
+         * by both images in exactly the same way.  The wait is 225 units for a
+         * row move (0x1C20), 10 / 100 / 165 for a held RIGHT/LEFT when r18 (the
+         * key state sampled at the END of the previous wait) is also set
+         * (0x1C36 / 0x1C4C / 0x1C50), 165 when idle, and 300 in the pass right
+         * after the " High Power !" redraw (0x1C12, r16 != 0). */
+        uint8_t hnow = (uint8_t)((K_LEFT || K_RIGHT) ? 1 : 0);
+        if (!K_DOWN && !K_UP && !hnow) {                 /* idle: no redraw */
+            fj_delay_ms(post ? M_POST_MS : M_IDLE_MS);
+        } else {
+            uint8_t it;
+            if (K_DOWN) {                                /* PINC2, 0x127E */
+                cur = (uint8_t)(cur < M_N - 1 ? cur + 1 : 0);
+                top = cur ? (uint8_t)(cur - 1) : 0;
+                it = M_ROW_MS;
+            } else if (K_UP) {                           /* PINC4, 0x12A2 */
+                if (!cur) { cur = (uint8_t)(M_N - 1); top = (uint8_t)(cur - 1); }
+                else { cur--; top = cur; }
+                it = M_ROW_MS;
+            } else {                                     /* PINC3 / PINC5 -> r17 */
+                m_step(cur, K_RIGHT ? 1 : -1);
+                it = prev_h ? m_period[cur] : M_IDLE_MS;
+            }
+            m_line(top, cur, l0);
+            m_line((uint8_t)(top + 1), cur, l1);
+            fj_lcd_line(0, l0);
+            fj_lcd_line(1, l1);
+            fj_delay_ms((uint8_t)(it - M_DRAW_MS));       /* incl. 0x4B68(4) */
+        }
+        prev_h = (uint8_t)((K_LEFT || K_RIGHT) ? 1 : 0);  /* 0x1C6E: r18 */
+        post = 0;                                        /* 0x1C70: r16 = 0 */
+        if (!K_OK) continue;                             /* 0x1C72 */
+        if (m_hp_refuse()) {                             /* 0x1CD0..0x1CE6 */
+            fj_lcd_clear();                              /* 0x47AC */
+            fj_lcd_line(0, "  High Power !  ");          /* flash 0x0446 */
+            fj_lcd_line(1, "                ");
+            fj_delay_ms(M_HP_MS);                        /* 1500 units = 1505 ms */
+            post = 1;                                    /* 0x1CE4: r16 = 1 */
+            m_line(top, cur, l0);                        /* 0x127A: redraw, no */
+            m_line((uint8_t)(top + 1), cur, l1);         /* EEPROM cell touched */
+            fj_lcd_line(0, l0);
+            fj_lcd_line(1, l1);
             continue;
         }
-        uint8_t it;
-        if (K_DOWN) {                                    /* PINC2, 0x127E */
-            cur = (uint8_t)(cur < M_N - 1 ? cur + 1 : 0);
-            top = cur ? (uint8_t)(cur - 1) : 0;
-            it = M_ROW_MS;
-        } else if (K_UP) {                               /* PINC4, 0x12A2 */
-            if (!cur) { cur = (uint8_t)(M_N - 1); top = (uint8_t)(cur - 1); }
-            else { cur--; top = cur; }
-            it = M_ROW_MS;
-        } else {                                         /* PINC3 / PINC5 -> r17 */
-            m_step(cur, K_RIGHT ? 1 : -1);
-            it = m_period[cur];
-        }
-        m_line(top, cur, l0);
-        m_line((uint8_t)(top + 1), cur, l1);
-        fj_lcd_line(0, l0);
-        fj_lcd_line(1, l1);
-        fj_delay_ms((uint8_t)(it - M_DRAW_MS));           /* incl. 0x4B68(4) */
+        break;                                           /* 0x1CCE -> accept */
     }
+    /* Flash 0x1E10..0x1E50: the four cells that force a re-balance are compared
+     * BEFORE they are written, so the flag has to be taken here. */
+    uint8_t reb = (uint8_t)((eeprom_read_word((const uint16_t *)FJ_EE_FREQ) != s_freq) ||
+                            (eeprom_read_word((const uint16_t *)FJ_EE_PULSE) != s_pulse) ||
+                            (eeprom_read_byte((const uint8_t *)FJ_EE_DELAY) != s_delay) ||
+                            (eeprom_read_byte((const uint8_t *)FJ_EE_INTEG_S) != s_integ_s));
     /* Write-back order of the original, flash 0x1CFE..0x1F0A (each cell is
      * written only when it differs, i.e. eeprom_update_*): light 6, contrast 8,
      * volume 7, tone 10, speed 13, iron 14, ground 12, delay 9, integ 11,
@@ -801,8 +902,21 @@ static void menu(void)
     eeprom_update_byte((uint8_t *)FJ_EE_INTEG_S, s_integ_s);
     eeprom_update_word((uint16_t *)FJ_EE_FREQ, s_freq);
     eeprom_update_word((uint16_t *)FJ_EE_PULSE, s_pulse);
-    while (K_OK) { }
-    fj_lcd_clear();
+    /* Exit screens.  There is no wait for the OK release in the original: the
+     * OK sample at 0x1C72 is the only consumer and the screens start while the
+     * key may still be down. */
+    if (reb) {
+        /* 0x1F02..0x1F16: 0xF10(0, 0x44) costs about 10 ms here and shows
+         * nothing (UNVERIFIED what it does), then 0x858 draws the screen. */
+        m_delay_screen();
+    } else {
+        /* 0x1F18..0x1F3E: 200-unit wait, clear, 0xF10(0, 0x44) (~70 ms, again
+         * without any visible effect, measured), then the status line only. */
+        fj_delay_ms(200);
+        fj_lcd_clear();
+        fj_delay_ms(70);
+        status_line();                                   /* 0x78E */
+    }
 }
 
 /* No-target path, flash 0x3464..0x3562. */
