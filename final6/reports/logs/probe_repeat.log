@@ -1,4 +1,4 @@
-  changes: O 72  C 73   period O 14 ms  C 14 ms
+  changes: O 72  C 75   period O 14 ms  C 13 ms
 row 0  Pulse Width 160  RIGHT held 1000 ms
   O 200 -> 272  (delta 72)
-  C 200 -> 273  (delta 73)   [ Pulse Width 160]
+  C 200 -> 276  (delta 76)   [ Pulse Width 160]

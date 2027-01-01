@@ -1,5 +1,5 @@
 before OK   O " Pulse Width 160|\u0000Delay       +22"
-            C " Pulse Width 160|\u0000Delay       +24"
+            C " Pulse Width 160|\u0000Delay       +22"
 
 === O: 13 events after OK ===
   70 EE [9] ff->16 pc=0x5266
@@ -16,18 +16,27 @@ before OK   O " Pulse Width 160|\u0000Delay       +22"
   875 LCD "S15 D22F200 P160" / "Balancing   16.8"
   1225 LCD "S15 D22F200 P160" / "_           16.8"
 
-=== C: 12 events after OK ===
-  100 EE [9] ff->18 pc=0x302a
-  105 LCD "                " / "                "
-  175 LCD "     Delay:     " / "    11 (+24)    "
-  825 LCD "                " / "                "
-  900 LCD "S15 D24F200 P160" / "            16.8"
-  965 LCD "S15 D24F200 P160" / "Bala        16.8"
-  1315 LCD "S15 D24F200 P160" / "_           1   "
-  1385 LCD "S15 D24F200 P160" / "_           16. "
-  2360 LCD "S15 D24F200 P160" / "_            6.8"
-  2430 LCD "S15 D24F200 P160" / "_              8"
-  2500 LCD "S15 D24F200 P160" / "_               "
-  2570 LCD "S15 D24F200 P160" / "_               "
+=== C: 21 events after OK ===
+  70 EE [9] ff->16 pc=0x30f6
+  80 LCD "     Delay:     " / "                "
+  150 LCD "     Delay:     " / "    11 (+22)    "
+  800 LCD "                " / "                "
+  870 LCD "S15 D22F200 P16 " / "                "
+  940 LCD "S15 D22F200 P160" / "Balancing   16.8"
+  1285 LCD "S15 D22F200 P160" / "_               "
+  1355 LCD "S15 D22F200 P160" / "_               "
+  1425 LCD "S15 D22F200 P160" / "_               "
+  1495 LCD "S15 D22F200 P160" / "_               "
+  1565 LCD "S15 D22F200 P160" / "_               "
+  1635 LCD "S15 D22F200 P160" / "_               "
+  1705 LCD "S15 D22F200 P160" / "_               "
+  1775 LCD "S15 D22F200 P160" / "_               "
+  1845 LCD "S15 D22F200 P160" / "_               "
+  1915 LCD "S15 D22F200 P160" / "_               "
+  1985 LCD "S15 D22F200 P160" / "_               "
+  2055 LCD "S15 D22F200 P160" / "_               "
+  2125 LCD "S15 D22F200 P160" / "_               "
+  2195 LCD "S15 D22F200 P160" / "_           1   "
+  2265 LCD "S15 D22F200 P160" / "_           16. "
 
-EEPROM diffs after exit: 1 9
+EEPROM diffs after exit: 0 

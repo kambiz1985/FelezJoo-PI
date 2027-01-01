@@ -15,6 +15,7 @@
 #include <util/delay.h>
 #include "fj_hw.h"
 #include "fj_lcd_hw.h"
+#include "fj_glyphs.h"
 #include "fj_search.h"
 #include "fj_boot.h"
 #include "c/fj_echo.h"
@@ -843,10 +844,16 @@ static void m_delay_screen(void)
 
 static void menu(void)
 {
+    /* 0x1200..0x120C: menu entry reloads CGRAM glyph 0 with the diamond at
+     * flash 0x04 (the cursor shown at the start of the selected row). */
+    fj_lcd_glyph(0, fj_glyphs);
     uint8_t cur = 0, top = 0;
     char l0[16], l1[16];
     uint8_t prev_h = 0;      /* r18: RIGHT/LEFT was held at the previous pass */
-    uint8_t post = 0;        /* r16: 1 for one pass after a "High Power" redraw */
+    /* r16 is 1 on menu entry (measured: the first wait is 300 units, the
+     * following idle waits 165 -- probe_menuphase2.js pcWatch 0x1BFE->0x1C72),
+     * and the High Power redraw sets it again (0x1CE4). */
+    uint8_t post = 1;
     /* Two visible rows and a scroll flag 0x0623: the selected row sits on line 1
      * after a DOWN (0x127E: scroll = 1) and on line 0 after an UP (0x12A2: 0).
      * The original only redraws when a key did something — 0 LCD characters are
@@ -885,7 +892,7 @@ static void menu(void)
             m_line((uint8_t)(top + 1), cur, l1);
             fj_lcd_line(0, l0);
             fj_lcd_line(1, l1);
-            fj_delay_ms((uint8_t)(it - M_DRAW_MS));       /* incl. 0x4B68(4) */
+            fj_delay_ms((uint8_t)((post ? M_POST_MS : it) - M_DRAW_MS));  /* 0x1C10: first pass waits 300 */
         }
         prev_h = (uint8_t)((K_LEFT || K_RIGHT) ? 1 : 0);  /* 0x1C6E: r18 */
         post = 0;                                        /* 0x1C70: r16 = 0 */
@@ -935,15 +942,18 @@ static void menu(void)
      * OK sample at 0x1C72 is the only consumer and the screens start while the
      * key may still be down. */
     if (reb) {
-        /* 0x1F02..0x1F16: 0xF10(0, 0x44) costs about 10 ms here and shows
-         * nothing (UNVERIFIED what it does), then 0x858 draws the screen. */
+        /* 0x1F02..0x1F12: 0xF10(0, 0x44) reloads CGRAM glyph 0 with the boot
+         * pattern (measured 1.38 ms, probe_0xf10.js), then 0x858 draws the
+         * delay screen. */
+        fj_lcd_glyph(0, fj_glyphs + 64);
         m_delay_screen();
     } else {
-        /* 0x1F18..0x1F3E: 200-unit wait, clear, 0xF10(0, 0x44) (~70 ms, again
-         * without any visible effect, measured), then the status line only. */
+        /* 0x1F18..0x1F3E: 200-unit wait, clear, 0xF10(0, 0x44) glyph reload
+         * (1.38 ms measured; the old 70 ms placeholder was the surrounding
+         * clear+status cost, not the call), then the status line only. */
         fj_delay_ms(200);
         fj_lcd_clear();
-        fj_delay_ms(70);
+        fj_lcd_glyph(0, fj_glyphs + 64);
         status_line();                                   /* 0x78E */
     }
 }

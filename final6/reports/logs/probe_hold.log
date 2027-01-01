@@ -4,7 +4,7 @@ O DOWN held 1000 ms -> steps: 4
   570ms " Delay       +20/\u0000Integ.W     44 "
   800ms " Integ.W     44 /\u0000Ground      5  "
 C DOWN held 1000 ms -> steps: 4
-  140ms " Frequency   200/\u0000Pulse Width 160"
-  370ms " Pulse Width 160/\u0000Delay       +20"
-  590ms " Delay       +20/\u0000Integ.W     44 "
-  820ms " Integ.W     44 /\u0000Ground      5  "
+  110ms " Frequency   200/\u0000Pulse Width 160"
+  340ms " Pulse Width 160/\u0000Delay       +20"
+  560ms " Delay       +20/\u0000Integ.W     44 "
+  780ms " Intey       +20/\u0000Integ.W     44 "
