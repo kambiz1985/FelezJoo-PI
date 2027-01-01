@@ -1,5 +1,8 @@
 # دستور کار نهایی — کلون `x3 3.35 FULL` تا حداکثر شباهت
 
+> **نسخهٔ ۲ (خودبسنده و کامل‌تر) در `final6/reports/PROMPT_AUTOPILOT_FA.md` است — اول آن
+> را به عامل بده. این فایل به‌عنوان آرشیو/دفتر اندازه‌گیری می‌ماند.**
+
 **نسخهٔ ۱ · ۲۰۲۷-۰۱-۰۱ · این فایل هم «دستور کار» است و هم «حافظهٔ بیرونی پروژه».**
 
 مخزن: `kambiz1985/FelezJoo-PI` · شاخهٔ کار: `arena/cf3375ab-felezjoo-pi` (از `23f0846`) ·
@@ -43,6 +46,13 @@ PR باز از همین شاخه: **#49** · PR قدیمی **#48** روی شاخ
 5. `final6/RESUME_FA.md` در پایان هر گام به‌روز شود؛ گام‌های تمام‌شده تیک بخورند.
 6. پس از **هر** تغییر در `final6/src/*.c` باید هگز **و** نمادها بازسازی شوند، چون آدرس‌ها
    جابه‌جا می‌شوند و `fj_glide_entry` عوض می‌شود؛ نماد کهنه پروب‌ها را می‌شکند.
+7. **همهٔ تغییرات فقط داخل `final6/`.** هیچ فایلی در `firmware/` (اوراکل‌ها، لیستینگ،
+   `EEPROM_MAP.md`، هارنس `firmware/x3clone/sim/felezsim.js`) و هیچ فایل دیگری در ریشهٔ
+   مخزن تغییر نمی‌کند. اگر هارنس باید رفتار دیگری داشته باشد، کپی/پچ داخل `final6/sim/`
+   ساخته می‌شود؛ اگر سند مرجع باید توضیح بگیرد، فایل جدا داخل `final6/reports/`.
+   بازبینی هر قدم: `git diff --stat 23f0846..HEAD -- . ':(exclude)final6'` باید **خالی**
+   باشد. (سابقه: دو فایل مشترک در قدم‌های قبل تغییر کرده بود؛ در
+   `final6/reports/REPAIR_SCOPE_FA.md` برگردانده و مستند شد.)
 
 ---
 
@@ -82,7 +92,11 @@ node probe_cnt.js 30000
   `x3_335_eeprom_full.hex`؛ `x3_335_firmware_demo.hex` و `x3_335_eeprom_demo.hex`.
 - لیستینگ: `firmware/x3clone/x3_reference/x3_annotated.lst` — **فقط `0x1000..0x55C2`** را
   پوشش می‌دهد؛ هر آدرس زیر `0x1000` را فقط با پروب می‌توان اندازه گرفت.
-- شبیه‌ساز: `firmware/x3clone/sim/felezsim.js` (کلاس `FelezSim`؛ `cpu.progMem` قابل پچ،
+- شبیه‌ساز مورد استفاده: **`final6/sim/felezsim.js`** — کپی محلیِ
+  `firmware/x3clone/sim/felezsim.js`@`23f0846` با یک پچ (`fill(0xFFFF)` = فلش پاک‌شده `0xFF`)
+  و مسیر اصلاح‌شدهٔ `avr8js`. همهٔ ۸۲ اسکریپت `final6/sim/*.js` همین را با
+  `require('./felezsim.js')` می‌گیرند؛ فایل مشترک `firmware/` **دست‌نخورده** است.
+  کلاس: `FelezSim`؛ `cpu.progMem` قابل پچ،
   `cpu.data` فضای داده، `sim.pcWatch` با کلید `addr>>1`، `cpu.writeHooks[addr]`،
   `s.eepromBackend`, `s.lcd.grid`, `s.stim{fbSatUs,fbAmp,fbDecay,fbSign,noise,batVolts}`).
 - برش سریع لیستینگ: `python3 final6/tools/lst.py 0x1bfe 0x1c80`.

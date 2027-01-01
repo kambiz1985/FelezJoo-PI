@@ -5,7 +5,7 @@
  */
 const fs = require('fs'), path = require('path');
 const X = path.join(__dirname, '../../firmware/x3clone');
-const { FelezSim } = require(X + '/sim/felezsim.js');
+const { FelezSim } = require('./felezsim.js');
 const hold = +(process.argv[2] || 600), KEY = process.argv[3] || 'DOWN';
 const eep = new Uint8Array(1024).fill(255);
 for (const l of fs.readFileSync(X + '/x3_reference/x3_335_eeprom_full.hex', 'utf8').split(/\r?\n/)) {

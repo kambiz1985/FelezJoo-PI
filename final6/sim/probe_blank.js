@@ -4,7 +4,7 @@
  */
 const fs = require('fs'), path = require('path');
 const X = path.join(__dirname, '../../firmware/x3clone');
-const { FelezSim } = require(X + '/sim/felezsim.js');
+const { FelezSim } = require('./felezsim.js');
 const ef = process.argv[2] || '/tmp/eep_blank.hex';
 const okAt = +(process.argv[3] || 0), ms = +(process.argv[4] || 20000);
 const eep = new Uint8Array(1024).fill(255);
