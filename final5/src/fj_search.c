@@ -77,6 +77,7 @@ static uint8_t  s_y72;          /* Y-0x72 */
 static uint16_t s_idraw;        /* 0x0543 */
 static uint8_t  s_id;           /* Y-0x6F */
 static uint8_t  s_fe;           /* 0x062B before the bar block overwrites it */
+static uint8_t  s_fe_neg;       /* sign bit of the FE value, 0x32B8 */
 static uint8_t  s_fe_label;     /* r19 */
 static uint8_t  s_sound;        /* 0x0654, EEPROM[10] */
 static uint8_t  s_note_off;     /* 0x0625 */
@@ -221,7 +222,7 @@ static void signal_path(void)
     uint16_t s[3];
     window_sums(s);
     uint16_t d[3] = { 0, 0, 0 };
-    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] >= s_refv[2]) {   /* 0x2E48 */
+    if (s[0] < s_refv[0] && s[1] < s_refv[1] && s[2] < s_refv[2]) {   /* 0x2E48, fj_drop */
         d[0] = (uint16_t)(s_refv[0] - s[0]);
         d[1] = (uint16_t)(s_refv[1] - s[1]);
         d[2] = (uint16_t)(s_refv[2] - s[2]);
@@ -240,6 +241,8 @@ static void signal_path(void)
         s_mean[j] = n ? div32(acc[j], n) : 0xFFFF;                    /* 0x3002 */
 }
 
+static void idfe_line(void);
+
 /* ID and FE, flash 0x306A..0x344A. Numeric part only for now: the display
  * chain (0x3402..0x3436) is not reproduced yet. */
 static void id_fe(void)
@@ -250,7 +253,7 @@ static void id_fe(void)
     float ratio = (float)s_mean[2] / (float)s_mean[1];                /* 0x30C8 */
     s_idraw = (uint16_t)(100.0f * ratio);                             /* 0x3100 */
     s_id = s_idraw >= 100 ? 99 : (uint8_t)s_idraw;                    /* 0x3120 */
-    if (s_histn >= 3 && s_view == 0) s_y75 = 1;                       /* 0x3140..0x3156 */
+    if (s_histn >= 3) { s_y75 = 1; idfe_line(); }                     /* 0x3140..0x3156 */
     /* display init 0x3156..0x31D4 not reproduced yet */
 
     float s = logf(((float)s_mean[1] * (float)s_refv[0]) /
@@ -258,6 +261,7 @@ static void id_fe(void)
     float x = s - logf(ratio) * 0.769f;                               /* 0x3258 */
     x = x - (float)s_ground * 0.03f;                                  /* 0x3288 */
     uint8_t neg = signbit(x) != 0;                                    /* 0x32B8 */
+    s_fe_neg = neg;
     if (neg) x = s_ground ? -x : 0.0f;                                /* 0x32C4 */
 
     uint8_t iron = s_ground && neg && s_id >= 25 && s_id < 74;        /* 0x32F2 */
@@ -378,6 +382,31 @@ static void bar_block(uint16_t avg)
     if (s_mag < 10) { fj_lcd_char(' '); fj_lcd_char(' '); }           /* 0x39E8 */
     else if (s_mag < 100) fj_lcd_char(' ');                          /* 0x39FE */
     s_m3idx = s_m3idx < 2 ? (uint8_t)(s_m3idx + 1) : 0;              /* 0x3A06 */
+}
+
+/* Row 0 while a target is tracked, flash 0x3156..0x31D4 and 0x3402..0x3436.
+ * Strings: 0x047E "ID:", 0x0493 "FE:", 0x0497 "NON-FE:", 0x04A0 "FERRO:". */
+static void idfe_line(void)
+{
+    char l[16];
+    char b[8];
+    uint8_t n;
+    memset(l, ' ', 16);
+    memcpy(l, "ID:", 3);
+    n = u2s(b, s_id);
+    for (uint8_t i = 0; i < n && 3 + i < 6; i++) l[3 + i] = b[i];
+    if (!s_ground) {
+        memcpy(l + 6, "FERRO:", 6);
+        l[13] = ' ';
+    } else {
+        memcpy(l + 6, s_fe_label ? "FE:" : "NON-FE:", s_fe_label ? 3 : 7);
+        l[13] = s_fe_neg ? '-' : '+';
+    }
+    n = u2s(b, s_fe);
+    l[14] = b[0];
+    if (n > 1) l[15] = b[1];
+    fj_lcd_goto(0, 0);
+    for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
 }
 
 /* 0x4D34: millisecond delay (0x1388 x 4 cycles at 20 MHz). */
