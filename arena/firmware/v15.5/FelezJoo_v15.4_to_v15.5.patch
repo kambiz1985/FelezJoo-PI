@@ -1,0 +1,511 @@
+--- FelezJoo_v15.4.ino	2026-10-25 16:57:53.227454202 +0000
++++ FelezJoo_v15.5.ino	2026-10-25 17:26:00.769746153 +0000
+@@ -1,10 +1,22 @@
+ /* =====================================================================
+- *  FelezJoo PI  —  v15.4  (طرح مهندس حمید)
++ *  FelezJoo PI  —  v15.5  (طرح مهندس حمید)
+  *  MCU     : ATmega328P DIP-28 @ 20 MHz (external crystal)
+  *  Hardware: FelezJoo PI PCB (IRF840 TX on OC1B/PB2, LF357N amp -> ADC0,
+  *            battery divider 22K/4.7K -> ADC1, BC337 buzzer on OC2A/PB3)
+  *  Display : HD44780 2x16 character LCD
+  *
++ *  v15.5 (نسبت به v15.4) — تفکیک دقیق‌تر و طلایاب:
++ *   - نمونه‌برداری چرخشی (equivalent-time): در یک پالس از هر N پالس (یکی در هر فریم)
++ *     منحنی میرایی با 5 تبدیل و فاز چرخشی 3.2us خوانده می‌شود؛ هر 8 پالس ET یک
++ *     منحنی کامل 40 نقطه‌ای 0..124.8us (گام 3.2us) ساخته می‌شود. کانال سنس (4 تپ)
++ *     دست نخورده است. زمان‌ها به کلاک ADC (1.6us) قفل‌اند (دوره TX مضرب 32 سیکل).
++ *   - ID از ثابت زمانی τ: برازش خطی وزن‌دار روی log2 منحنی (وزن = دامنه^2)
++ *     مستقل از عمق و Delay. ID = 14*log2(τ/1us) + 10  (τ=1us→10 ، 4us→38 ، 16us→66 ، 64us→94)
++ *   - ID در قله سیگنال: منحنی‌های هر عبور با وزن قدرت سیگنال جمع می‌شوند (سهم ∝ قدرت^2)
++ *     و ID فقط وقتی نمایش داده می‌شود که قله سیگنال >= 3 برابر آستانه باشد
++ *   - Gold Sense: عبارت GOLD روی نمایشگر و صدای دو تُنه مخصوص طلا
++ *   - مدل‌های کالیبره و Not-Sense قبلی (مقیاس ID قدیم) یک بار پاک می‌شوند؛ بقیه تنظیمات می‌مانند
++ *
+  *  v15.4 (نسبت به v15.3):
+  *   - نمایشگر و منوی اصلی مطابق فلزجوی اورجینال: Frequency .. Tone ، About
+  *     و همه گزینه‌های اضافه فقط داخل Advanced Menu (گزینه << Back حذف شد؛
+@@ -84,7 +96,7 @@
+ #define KEY_UP_PIN        PC4
+ #define KEY_LEFT_PIN      PC5
+ 
+-#define FW_VERSION_STR    "v15.4"
++#define FW_VERSION_STR    "v15.5"
+ 
+ /* ---------------------------- TX ------------------------------------ */
+ #define TX_PPS_DEFAULT       200
+@@ -117,6 +129,19 @@
+ #define BAT_DIV_NUM       267UL         /* (22K+4.7K)/4.7K */
+ #define BAT_DIV_DEN       47UL
+ 
++/* ---------------------------- Equivalent-time (ID) ----------------- */
++#define ET_PH             8             /* فاز چرخشی در هر دور */
++#define ET_CONV           5             /* تبدیل در هر پالس ET */
++#define ET_N              (ET_PH * ET_CONV)   /* 40 نقطه، گام 3.2us */
++#define ET_STEP_IT        16            /* 64 سیکل = 2 کلاک ADC = 3.2us */
++#define ET_GAP_IT         14            /* شروع تبدیل بعدی در کلاک 16 (25.6us) */
++#define ET_SAT            0xFFFFu
++#define ET_BASE_SHIFT     3
++#define ET_PEAK_MAX_K     3             /* قله منحنی باید در 10us اول باشد */
++#define ET_MIN_AMP_Q4     48            /* حداقل دامنه قله برای برازش (3 LSB) */
++#define ET_MIN_SNR16      48            /* ID فقط اگر قله سیگنال >= 3*آستانه (Q4) */
++#define ET_TAU_K16        3025566L      /* 3.2us*10*65536/ln2 => tau10 = K / -slope16 */
++
+ #define DELAY_MAX_US      250
+ #define AUTO_DLY_MIN_US   4
+ #define AUTO_DLY_MAX_US   80
+@@ -139,13 +164,13 @@
+ #define NS_FE_TOL         30
+ #define M2_ONE            65536L        /* فاصله ماهالانوبیس^2 = 1 */
+ #define GOLD_ACCEPT_M2    (9L * M2_ONE) /* 3 sigma */
+-#define GOLD_ID_LO10      30            /* بازه طلا بدون کالیبره: ID 3..40 */
+-#define GOLD_ID_HI10      400
++#define GOLD_ID_LO10      150           /* بازه طلا بدون کالیبره: ID 15..60 (τ≈1.3..12us) */
++#define GOLD_ID_HI10      600
+ #define VAR_MIN_ID        900L          /* sigma >= 3 ID */
+ #define VAR_MIN_FE        225L
+ #define VAR_MAX           40000L
+-#define CAP_FRAMES        100
+-#define CAP_MIN_HITS      8
++#define CAP_FRAMES        200           /* ~4s نمونه‌برداری کالیبره */
++#define CAP_MIN_HITS      6             /* حداقل منحنی ET معتبر */
+ 
+ #define SENS_MIN          1
+ #define SENS_MAX          20
+@@ -155,7 +180,7 @@
+ #define AUTOSAVE_IDLE_MS  2000
+ 
+ #define EEPROM_MAGIC      0xF380u
+-#define EEPROM_VERSION    22
++#define EEPROM_VERSION    23
+ #define EEPROM_BASE       2
+ 
+ /* ---------------------------- Types --------------------------------- */
+@@ -260,6 +285,23 @@
+ static uint8_t  s_bat_cnt, s_bat_div;
+ static uint8_t  s_seen_seq, s_bat_seen;
+ 
++/* Equivalent-time sampling */
++static const uint8_t k_et_order[ET_PH] PROGMEM = { 0, 4, 2, 6, 1, 5, 3, 7 };
++static uint16_t          s_et_stage[ET_N];
++static volatile uint16_t s_et_pub[ET_N];
++static volatile uint8_t  s_et_seq;
++static volatile uint8_t  s_et_every = 4;
++static uint8_t  s_et_cnt, s_et_ph;
++static int32_t  s_et_base[ET_N];     /* ADC << 12 */
++static int32_t  s_et_acc[ET_N];      /* Q4 * وزن */
++static uint16_t s_et_wsum;
++static uint8_t  s_et_seen, s_et_skip, s_et_base_n, s_et_pass;
++static int32_t  s_et_peak;           /* بیشترین SNR عبور (Q4) */
++static int16_t  s_et_id_raw = -1;
++static int16_t  s_et_tau10;
++static int32_t  s_blk_st;
++static uint8_t  s_blk_n;
++
+ /* DSP state */
+ static int32_t  s_base[TAP_COUNT];   /* Q2 << 12 */
+ static int32_t  s_air[TAP_COUNT];
+@@ -276,8 +318,8 @@
+ 
+ /* Detection state */
+ static uint8_t  s_active;
+-static int32_t  s_ema_id, s_ema_fe;  /* Q4 */
+-static uint8_t  s_id_init, s_fe_init;
++static int32_t  s_ema_fe;            /* Q4 */
++static uint8_t  s_fe_init;
+ static cls_t    s_cls_stable, s_cls_cand;
+ static uint8_t  s_cand_cnt;
+ static uint16_t s_ns_hits;
+@@ -570,6 +612,25 @@
+ ISR(TIMER1_COMPB_vect) {
+     uint16_t r0, r1, r2, r3;
+     delay_iter((uint16_t)s_isr_delay_us * ITER_PER_US);
++    if (++s_et_cnt >= s_et_every) {
++        /* پالس ET: 5 تبدیل با فاصله 16 کلاک ADC، شروع با فاز چرخشی ph*3.2us */
++        s_et_cnt = 0;
++        uint8_t ph = pgm_read_byte(&k_et_order[s_et_ph]);
++        delay_iter((uint16_t)ph * ET_STEP_IT);
++        uint16_t *p = &s_et_stage[ph];
++        for (uint8_t j = 0; j < ET_CONV; j++) {
++            uint16_t v = adc_conv();
++            *p = (v >= ADC_SAT_RAW) ? ET_SAT : v;
++            p += ET_PH;
++            delay_iter(ET_GAP_IT);
++        }
++        if (++s_et_ph >= ET_PH) {
++            s_et_ph = 0;
++            for (uint8_t k = 0; k < ET_N; k++) s_et_pub[k] = s_et_stage[k];
++            s_et_seq++;
++        }
++        goto battery;
++    }
+     r0 = adc_conv();
+     delay_iter(TAP_GAP1_IT);
+     r1 = adc_conv();
+@@ -593,6 +654,7 @@
+         s_pub_seq++;
+     }
+ 
++battery:
+     if (++s_bat_div >= BAT_EVERY_PULSES) {
+         s_bat_div = 0;
+         ADMUX = (1<<REFS0) | ADC_CH_BAT;
+@@ -670,7 +732,12 @@
+     uint8_t navg = (uint8_t)((pps + MAINS_HZ / 2) / MAINS_HZ);
+     if (navg < 1) navg = 1;
+     if (navg > NAVG_MAX) navg = NAVG_MAX;
+-    s_frame_ms = (uint16_t)(((uint32_t)navg * 1000UL) / pps);
++    /* هر فریم = navg پالس که آخرینش پالس ET است (برای navg < 3: هر 3 پالس یک ET) */
++    uint8_t et_every, nmain;
++    uint16_t fp2;                      /* پالس‌های هر فریم * 2 */
++    if (navg >= 3) { et_every = navg; nmain = (uint8_t)(navg - 1); fp2 = (uint16_t)navg * 2U; }
++    else           { et_every = 3;    nmain = navg;                fp2 = (uint16_t)navg * 3U; }
++    s_frame_ms = (uint16_t)(((uint32_t)fp2 * 500UL) / pps);
+     if (s_frame_ms < 1) s_frame_ms = 1;
+ 
+     uint8_t sreg = SREG;
+@@ -688,7 +755,11 @@
+ #endif
+     TCCR1B = (1<<WGM13) | (1<<WGM12);
+     OCR1B  = (uint16_t)pwt;
+-    s_navg = navg;
++    s_navg = nmain;
++    s_et_every = et_every;
++    s_et_cnt = 0; s_et_ph = 0;
++    s_acc_cnt = 0; s_acc_n = 0; s_acc_sat = 0;
++    for (uint8_t i = 0; i < TAP_COUNT; i++) s_acc[i] = 0;
+     s_isr_delay_us = delay_eff();
+     TIFR1  = (1<<OCF1B);
+     TIMSK1 = (1<<OCIE1B);
+@@ -799,9 +870,18 @@
+     if (eeprom_read_word((const uint16_t *)(uintptr_t)0) == EEPROM_MAGIC) {
+         eeprom_read_block(&cfg, (const void *)(uintptr_t)EEPROM_BASE, sizeof(cfg));
+         uint16_t crc = eeprom_read_word((const uint16_t *)(uintptr_t)(EEPROM_BASE + sizeof(cfg)));
+-        ok = (cfg.version == EEPROM_VERSION) &&
++        ok = (cfg.version == EEPROM_VERSION || cfg.version == EEPROM_VERSION - 1) &&
+              (crc == crc16_ccitt((const uint8_t *)&cfg, sizeof(cfg)));
+     }
++    if (ok && cfg.version != EEPROM_VERSION) {
++        /* v15.4 => v15.5: مقیاس ID عوض شده؛ فقط مدل‌ها و Not-Sense پاک می‌شوند */
++        memset(cfg.gold, 0, sizeof(cfg.gold));
++        memset(&cfg.soil, 0, sizeof(cfg.soil));
++        cfg.ns_count = 0;
++        settings_clamp();
++        settings_save();
++        return;
++    }
+     if (!ok) {
+         settings_defaults();
+         s_settings_reset = 1;
+@@ -839,7 +919,6 @@
+ 
+ static void detect_reset(void) {
+     s_active = 0;
+-    s_id_init = 0;
+     s_fe_init = 0;
+     s_cls_stable = CLS_NONE;
+     s_cls_cand = CLS_NONE;
+@@ -876,9 +955,6 @@
+     int32_t a[TAP_COUNT];
+     for (uint8_t i = 0; i < TAP_COUNT; i++) a[i] = (o->sign > 0) ? s_lp[i] : -s_lp[i];
+     if (a[0] > 16) {
+-        int32_t tail = 0;
+-        for (uint8_t i = 1; i < TAP_COUNT; i++) if (a[i] > 0) tail += a[i];
+-        o->id10 = (int16_t)clamp32((tail * 330L) / a[0], 0, 990);
+         if (a[3] >= FE_MIN_Q6 && a[1] > a[3] && a[0] > a[1]) {
+             int32_t e = (int32_t)log2q8((uint32_t)a[0]) - (int32_t)log2q8((uint32_t)a[1]);
+             int32_t l = (int32_t)log2q8((uint32_t)a[1]) - (int32_t)log2q8((uint32_t)a[3]);
+@@ -904,6 +980,132 @@
+         s_base[i] += (((int32_t)s_med[i]) << 12) >> gs;
+ }
+ 
++/* ---------------------------- Equivalent-time ID ------------------- */
++static void et_flush(void) {
++    s_et_seen = s_et_seq;
++    s_et_skip = 1;               /* دور نیمه‌کاره قبلی دور ریخته شود */
++}
++
++static uint8_t et_get(uint16_t *dst) {
++    uint8_t s = s_et_seq;
++    if (s == s_et_seen) return 0;
++    for (;;) {
++        for (uint8_t k = 0; k < ET_N; k++) dst[k] = s_et_pub[k];
++        uint8_t s2 = s_et_seq;
++        if (s2 == s) break;
++        s = s2;
++    }
++    s_et_seen = s;
++    if (s_et_skip) { s_et_skip--; return 0; }
++    for (uint8_t k = 0; k < ET_N; k++) if (dst[k] == ET_SAT) return 0;
++    return 1;
++}
++
++/* برازش نمایی: کمترین مربعات وزن‌دار روی log2 از قله تا جایی که دامنه به 1/16 برسد.
++ * وزن = (دامنه نسبی)^2 چون خطای log با 1/دامنه بزرگ می‌شود. خروجی: ID*10 یا -1 */
++static int16_t et_fit(const int32_t *c, int32_t min_amp) {
++    int32_t mx = 0;
++    uint8_t km = 0;
++    for (uint8_t k = 0; k < ET_N; k++) if (c[k] > mx) { mx = c[k]; km = k; }
++    if (mx < min_amp || mx <= 0 || km > ET_PEAK_MAX_K) return -1;
++    int32_t lim = mx >> 4;
++    int64_t sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
++    uint8_t np = 0, below = 0;
++    for (uint8_t k = km; k < ET_N; k++) {
++        int32_t v = c[k];
++        if (v < lim) { if (++below >= 2) break; continue; }
++        below = 0;
++        int32_t q = (int32_t)(((int64_t)v * 64) / mx);
++        int32_t w = q * q;
++        int32_t x = (int32_t)(k - km);
++        int32_t y = (int32_t)log2q8((uint32_t)v);
++        sw  += w;
++        sx  += (int64_t)w * x;
++        sy  += (int64_t)w * y;
++        sxx += (int64_t)w * x * x;
++        sxy += (int64_t)w * x * y;
++        np++;
++    }
++    int32_t b16;                 /* شیب log2 در هر گام 3.2us، Q16 */
++    if (np >= 3) {
++        int64_t den = sw * sxx - sx * sx;
++        if (den <= 0) return -1;
++        b16 = (int32_t)(((sw * sxy - sx * sy) * 256) / den);
++    } else {
++        int32_t v1 = (km + 1 < ET_N) ? c[km + 1] : 0;
++        b16 = (v1 > 0) ? ((int32_t)log2q8((uint32_t)v1) - (int32_t)log2q8((uint32_t)mx)) * 256L
++                       : -2048L * 256L;
++    }
++    int32_t tau10 = (b16 < 0) ? (ET_TAU_K16 / -b16) : 30000L;
++    if (tau10 < 1) tau10 = 1;
++    if (tau10 > 30000L) tau10 = 30000L;
++    s_et_tau10 = (int16_t)tau10;
++    int32_t id = ((140L * ((int32_t)log2q8((uint32_t)tau10) - 850L)) >> 8) + 100L;
++    return (int16_t)clamp32(id, 0, 990);
++}
++
++/* پردازش یک منحنی ET. active=0: به‌روزرسانی خط مبنا. w>0: جمع در منحنی عبور
++ * (وزن ∝ قدرت سیگنال => سهم ∝ قدرت^2). خروجی: ID همین منحنی (برای کالیبره) */
++static int16_t et_block(const uint16_t *raw, uint8_t active, int8_t pol, uint8_t w) {
++    if (!active || !s_et_base_n) {
++        uint8_t sh = cfg.ground ? ET_BASE_SHIFT : (ET_BASE_SHIFT + 2);
++        for (uint8_t k = 0; k < ET_N; k++) {
++            int32_t x = (int32_t)raw[k] << 12;
++            s_et_base[k] = s_et_base_n ? s_et_base[k] + ((x - s_et_base[k]) >> sh) : x;
++        }
++        s_et_base_n = 1;
++        s_et_pass = 0;
++        return -1;
++    }
++    if (!s_et_pass) {
++        memset(s_et_acc, 0, sizeof(s_et_acc));
++        s_et_wsum = 0;
++        s_et_pass = 1;
++    }
++    int32_t d[ET_N];
++    for (uint8_t k = 0; k < ET_N; k++) {
++        int32_t v = ((((int32_t)raw[k] << 12) - s_et_base[k]) >> 8);   /* Q4 */
++        d[k] = (pol < 0) ? -v : v;
++    }
++    int16_t bid = et_fit(d, ET_MIN_AMP_Q4);
++    if (w) {
++        uint8_t big = 0;
++        for (uint8_t k = 0; k < ET_N; k++) {
++            s_et_acc[k] += d[k] * (int32_t)w;
++            if (abs32(s_et_acc[k]) > (1L << 30)) big = 1;
++        }
++        s_et_wsum += w;
++        if (big || s_et_wsum > 60000U) {
++            for (uint8_t k = 0; k < ET_N; k++) s_et_acc[k] /= 2;
++            s_et_wsum /= 2;
++        }
++        s_et_id_raw = et_fit(s_et_acc, (int32_t)ET_MIN_AMP_Q4 * s_et_wsum);
++    }
++    return bid;
++}
++
++static void et_reset_pass(void) {
++    s_et_pass = 0;
++    s_et_peak = 0;
++    s_et_id_raw = -1;
++}
++
++/* منحنی ET در حالت جستجو: وزن = SNR متوسط همین بازه (Q4، حداکثر 255) */
++static void et_search_block(const uint16_t *eb, const dsp_t *d, const det_t *r) {
++    int32_t st = s_blk_n ? s_blk_st / s_blk_n : 0;
++    s_blk_st = 0; s_blk_n = 0;
++    uint8_t act = s_active && !d->ovl;
++    uint8_t w = 0;
++    if (act && !(s_pol && d->sign != s_pol)) {
++        int32_t snr16 = (st * 16L) / (r->thr ? r->thr : 1);
++        if (snr16 >= 16) {
++            w = (uint8_t)clamp32(snr16 / 2, 1, 255);
++            if (snr16 > s_et_peak) s_et_peak = snr16;
++        }
++    }
++    et_block(eb, act, s_pol ? s_pol : d->sign, w);
++}
++
+ /* ---------------------------- Models -------------------------------- */
+ static int32_t model_score(const model_t *m, int16_t id, int16_t fe) {
+     if (!m->valid) return INT32_MAX;
+@@ -1018,7 +1220,7 @@
+ 
+     cls_t raw;
+     if (!s_active) {
+-        s_id_init = 0;
++        et_reset_pass();
+         s_fe_init = 0;
+         s_cls_stable = CLS_NONE;
+         s_cls_cand = CLS_NONE;
+@@ -1029,15 +1231,11 @@
+     if (s_pol && d->sign != s_pol) {
+         raw = CLS_NEG;
+     } else {
+-        if (d->id10 >= 0) {
+-            if (!s_id_init) { s_ema_id = (int32_t)d->id10 << 4; s_id_init = 1; }
+-            else s_ema_id += (((int32_t)d->id10 << 4) - s_ema_id) >> 2;
+-        }
+         if (d->fe >= 0) {
+             if (!s_fe_init) { s_ema_fe = (int32_t)d->fe << 4; s_fe_init = 1; }
+             else s_ema_fe += (((int32_t)d->fe << 4) - s_ema_fe) >> 2;
+         }
+-        r->id10 = s_id_init ? (int16_t)(s_ema_id >> 4) : -1;
++        r->id10 = (s_et_peak >= ET_MIN_SNR16) ? s_et_id_raw : -1;
+         r->fe   = s_fe_init ? (int16_t)(s_ema_fe >> 4) : -1;
+         raw = (r->id10 >= 0) ? classify(r->id10, r->fe) : CLS_NONFE;
+     }
+@@ -1066,11 +1264,22 @@
+ static void zero_run(uint8_t frames, uint8_t set_air) {
+     frame_t f;
+     int32_t tot[TAP_COUNT] = { 0, 0, 0, 0 };
+-    uint8_t cnt = 0;
++    uint16_t eb[ET_N];
++    uint8_t cnt = 0, ecnt = 0;
+     frame_wait(&f);
+     frame_wait(&f);
+-    for (uint8_t k = 0; k < frames; k++) {
++    et_flush();
++    for (uint8_t k = 0; k < frames || (ecnt < 2 && k < 4 * frames); k++) {
+         if (!frame_wait(&f) || f.n == 0) continue;
++        if (et_get(eb)) {
++            /* خط مبنای منحنی ET = میانگین دقیق منحنی‌های زمان صفر کردن */
++            for (uint8_t i = 0; i < ET_N; i++) {
++                int32_t x = (int32_t)eb[i] << 12;
++                s_et_base[i] = ecnt ? s_et_base[i] + (x - s_et_base[i]) / (ecnt + 1) : x;
++            }
++            if (ecnt < 255) ecnt++;
++        }
++        if (k >= frames) continue;
+         for (uint8_t i = 0; i < TAP_COUNT; i++)
+             tot[i] += (int32_t)(((uint32_t)f.sum[i] * 4UL + (f.n >> 1)) / f.n);
+         cnt++;
+@@ -1082,6 +1291,9 @@
+         }
+         if (set_air) s_air_valid = 1;
+     }
++    if (ecnt) s_et_base_n = 1;
++    et_reset_pass();
++    s_blk_st = 0; s_blk_n = 0;
+     dsp_reset();
+     detect_reset();
+ }
+@@ -1128,22 +1340,34 @@
+     dsp_reset();
+     s_learn = 0;
+     s_nf = NF_INIT * 2;
++    uint16_t eb[ET_N];
++    int32_t st_sum = 0;
++    uint8_t st_n = 0;
+     lcd_line_P(0, PSTR("Sampling..."));
++    et_flush();
++    et_reset_pass();
+     for (uint8_t k = 0; k < CAP_FRAMES; k++) {
+         if (!frame_wait(&f)) continue;
+         dsp_frame(&f, &d);
+-        if (k >= 6 && !d.ovl && d.id10 >= 0 && d.strength > threshold_now() && a->n < 250) {
+-            a->s_id  += d.id10;
+-            a->s_id2 += (int64_t)d.id10 * d.id10;
++        st_sum += d.strength; st_n++;
++        if (!et_get(eb)) goto progress;
++        {
++            int32_t st = st_sum / st_n;
++            st_sum = 0; st_n = 0;
++            int16_t id = et_block(eb, 1, s_pol ? s_pol : d.sign, 0);
++            if (k < 6 || d.ovl || id < 0 || st <= threshold_now() || a->n >= 250) goto progress;
++            a->s_id  += id;
++            a->s_id2 += (int64_t)id * id;
+             if (d.fe >= 0) {
+                 a->s_fe   += d.fe;
+                 a->s_fe2  += (int64_t)d.fe * d.fe;
+-                a->s_idfe += (int64_t)d.id10 * d.fe;
++                a->s_idfe += (int64_t)id * d.fe;
+                 a->n_fe++;
+             }
+             if (d.sign > 0) a->pos++; else a->neg++;
+             a->n++;
+         }
++progress:
+         if ((k & 7) == 7) {
+             uint8_t nb = (uint8_t)(((uint16_t)(k + 1) * 16U) / CAP_FRAMES);
+             for (uint8_t b = 0; b < 16; b++) bar[b] = (b < nb) ? 5 : ' ';
+@@ -1151,6 +1375,7 @@
+             lcd_line(1, bar);
+         }
+     }
++    et_reset_pass();
+     s_pinpoint = keep_pp;
+ }
+ 
+@@ -1542,7 +1767,9 @@
+     } else if (metal) {
+         int32_t sg = (s_pol < 0) ? -r->s4 : r->s4;
+         meter_put(l, (uint8_t)clamp32((r->strength * 2L) / thr, 1, 8), sg / 2);
+-        if (r->id10 >= 0) {
++        if (r->cls == CLS_GOLD) {
++            put_right(l, "GOLD", 4);
++        } else if (r->id10 >= 0) {
+             uint8_t id = (uint8_t)(r->id10 / 10);
+             v[0] = 'I'; v[1] = 'D'; v[2] = (char)('0' + id / 10); v[3] = (char)('0' + id % 10);
+             put_right(l, v, 4);
+@@ -1589,10 +1816,11 @@
+         n = 0;
+         if (d->cls == CLS_NS) {
+             n = fmt_P(v, PSTR("N-SENSE"));
+-        } else if (cfg.iron_reject || d->cls == CLS_GOLD) {
++        } else if (d->cls == CLS_GOLD) {
++            n = fmt_P(v, PSTR("GOLD"));
++        } else if (cfg.iron_reject) {
+             int16_t m = (d->fe >= 0) ? (int16_t)clamp32((iron_gate() - d->fe) / 5, -99, 99) : 0;
+-            if (d->cls == CLS_GOLD) n = fmt_P(v, PSTR("GOLD:"));
+-            else if (d->cls == CLS_IRON) { n = fmt_P(v, PSTR("FE:")); if (m > 0) m = -m; }
++            if (d->cls == CLS_IRON) { n = fmt_P(v, PSTR("FE:")); if (m > 0) m = -m; }
+             else { n = fmt_P(v, PSTR("NON-FE:")); if (m < 0) m = -m; }
+             n += fmt_s(v + n, m);
+         } else {
+@@ -1692,6 +1920,9 @@
+         }
+         if (!cfg.audio_disc) base = 700;
+         if (!mute) f = tone_scale(base + off);
++        /* صدای مخصوص طلا: دو تُنه 1100/1500Hz با تناوب 80ms (همیشه، مستقل از Audio Disc) */
++        if (!mute && r->cls == CLS_GOLD)
++            f = tone_scale(((frame_no & 2) ? 1500U : 1100U) + off);
+         if (!f && cfg.void_mode && r->void_meter >= 10 && (r->cls == CLS_NONE || r->cls == CLS_NEG))
+             f = (uint16_t)(150U + ((r->void_meter > 99 ? 99U : r->void_meter) * 2U));
+     }
+@@ -1826,6 +2057,7 @@
+     frame_t f;
+     dsp_t   d;
+     det_t   r;
++    uint16_t eb[ET_N];
+     memset(&r, 0, sizeof(r));
+     uint8_t  frame_no = 0, blink = 0;
+     uint16_t disp_ms = 0, msg_ms = 0, bat_beep_ms = 0, void_ms = 0, starve = 0;
+@@ -1845,6 +2077,9 @@
+             starve = 0;
+             dsp_frame(&f, &d);
+             detect_run(&d, &r);
++            s_blk_st += r.strength;
++            if (++s_blk_n == 0) { s_blk_n = 255; }
++            if (et_get(eb)) et_search_block(eb, &d, &r);
+             audio_update(&r, frame_no);
+             frame_no++;
+             battery_poll();

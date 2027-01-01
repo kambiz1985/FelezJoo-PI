@@ -1,0 +1,25 @@
+{
+  "name": "avr8js",
+  "version": "0.21.1",
+  "main": "runtime/index.js",
+  "types": "runtime/index.d.ts",
+  "author": "Uri Shaked <uri@urishaked.com>",
+  "repository": "https://github.com/wokwi/avr8js",
+  "license": "MIT",
+  "description": "Vendored CommonJS runtime of avr8js 0.21.1 for FelezJoo instruction-level simulation",
+  "keywords": [
+    "Arduino",
+    "AVR",
+    "simulator",
+    "ATmega",
+    "ATmega328P"
+  ],
+  "files": [
+    "runtime"
+  ],
+  "engines": {
+    "node": ">= 20.19.0"
+  },
+  "vendored": true,
+  "vendored_note": "Only the CommonJS build is included, under runtime/ instead of dist/ so the workspace snapshot keeps it. Source: npm package avr8js@0.21.1 (MIT)."
+}

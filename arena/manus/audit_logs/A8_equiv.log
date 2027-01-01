@@ -1,0 +1,8 @@
+sweep points 192
+accept diffs 22  class diffs 154  audio diffs 89  coil diffs 0  carryover diffs 151
+timing orig {"pw":159.95,"off2s1Min":10.75,"off2s1Max":31.55,"s1s2":21.4,"period":4995.6,"samplesPerPulse":7,"pulses":600}
+timing clone {"pw":160,"off2s1Min":10.75,"off2s1Max":31.55,"s1s2":21.4,"period":4996.15,"samplesPerPulse":7,"pulses":602}
+coil orig {"echo":5,"blank":9,"coilError":0}  clone {"echo":0,"blank":168,"coilError":0}
+eeprom equal true
+menu equal true
+first diffs [{"i":35,"tau":20,"depth":25,"noise":0,"soil":"flat","amp":8.7,"accept":[0,1]},{"i":37,"tau":35,"depth":5,"noise":0,"soil":"flat","amp":80.3,"audio":[1,0]},{"i":38,"tau":35,"depth":10,"noise":0,"soil":"flat","amp":46.1,"cls":["NON-FE","NONE"],"audio":[1,0]},{"i":39,"tau":35,"depth":15,"noise":0,"soil":"flat","amp":26.4,"cls":["NON-FE","NONE"],"audio":[1,0],"pre":[true,false]},{"i":40,"tau":35,"depth":20,"noise":0,"soil":"flat","amp":15.2,"cls":["NON-FE","NONE"],"audio":[1,0],"pre":[true,false]}]

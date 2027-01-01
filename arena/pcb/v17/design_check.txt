@@ -1,0 +1,7 @@
+FelezJoo v17 PCB design check
+board: 100.0 x 70.0 mm, 2 layers, 96 pads, 16 nets
+track: 0.60 mm signal / 0.90 mm power, clearance 0.40 mm
+routes: 108 segments, vias: 56
+unrouted nets: none
+pad-to-pad clearance violations: 0
+hint: open FelezJoo_v17.kicad_pcb in KiCad and run DRC before fab.

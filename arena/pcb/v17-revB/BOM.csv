@@ -1,0 +1,69 @@
+Ref,Value,Footprint,Pins,Group,Note
+J1,COIL 350-400uH,TERM2,2,HV,"TX coil, max 1.8 ohm"
+J2,BAT 12-18V,TERM2,2,POWER,battery / DC input
+Q1,IRF840,TO220,3,HV,"N-MOSFET 500V/8A, heatsink"
+U1,TC4420,DIP8,8,DRIVER,"6A gate driver, PDIP-8 real pinout (1/8 VDD, 4/5 GND, 6/7 OUT)"
+U2,MCP6002,DIP8,8,AFE,dual RRIO op-amp: gain stage A + buffer B
+J5,BLACKPILL L,HDR1x20,20,MCU,left row B12..B9 / 5V / G / 3V3
+J4,BLACKPILL R,HDR1x20,20,MCU,"right row, USB at top"
+J8,BUCK 5V 3A,HDR4H,4,POWER,"LM2596 / MP1584 module, set to 5.0V BEFORE fitting"
+J6,ESP32-C6 LCD,HDR4H,4,LINK,"Waveshare ESP32-C6-LCD-1.47, UART 921600"
+J7,ANGLE POT 10K,HDR1x3,3,UI,360 deg pot for 3D scan; NEVER 5V (ADC is 3.3V only)
+J3,BUZZER,TERM2,2,UI,active/magnetic buzzer
+J9,SENSE COIL,TERM2,2,HV,"RX coil / tap, see JP2"
+J10,EXT KEY,HDR1x2,2,UI,"optional panel key, parallel with onboard PA0 KEY"
+JP1,DAMP SEL,JP2,2,HV,closed = 390R damping active
+JP2,1-COIL SEL,JP2,2,HV,"closed = single-coil PI, open = separate RX coil on J9"
+J11,RESET BTN,HDR1x2,2,UI,"optional panel reset, parallel with BlackPill NRST"
+Q2,BC337,TO92,3,UI,"NPN buzzer driver, check B/E/C of your part"
+F1,PTC 4A,F5.08,2,POWER,resettable fuse
+C2,470uF/25V,CR10,2,POWER,local VBAT bulk
+C3,4700uF/25V,CR18,2,POWER,pulse energy bank A
+C4,4700uF/25V,CR18,2,POWER,pulse energy bank B
+C7,2200uF/16V,CR16,2,POWER,5V rail bulk for ESP32 WiFi current peaks
+C1,4n7/1kV,C7.5,2,HV,"snubber across coil, MUST be 1kV"
+C13,100nF,C5.08,2,HV,AC coupling of the decay curve
+D1,P6KE18A,D7.62,2,HV,"TVS 18V, cathode to SW"
+R10,100R/2W,R10.16,2,HV,sense tap / damping feed
+R11,390R/2W,R10.16,2,HV,coil damping A
+R12,390R/2W,R10.16,2,HV,coil damping B
+C10,10uF/16V,C5.08,2,POWER,analogue bulk
+C11,100nF,C2.54,2,POWER,ADC filter
+C12,1nF,C2.54,2,POWER,ADC HF filter
+C6,100nF,C2.54,2,POWER,HF decoupling on VBAT
+C8,100nF,C2.54,2,POWER,5V decoupling
+C9,100nF,C2.54,2,POWER,analogue decoupling
+D2,1N5408,D10.16,2,POWER,reverse polarity protection
+L1,FB 600R,R7.62,2,POWER,ferrite: clean analogue 3V3
+L2,FB 600R,R7.62,2,POWER,ferrite: isolates ESP32 WiFi noise
+R2,22K,R7.62,2,POWER,"divider high, firmware scale 267/47"
+R3,4K7,R7.62,2,POWER,divider low
+R4,1K,R7.62,2,POWER,ADC series protection
+C22,10uF/25V,C5.08,2,DRIVER,gate driver bulk
+C5,100nF,C2.54,2,DRIVER,TC4420 local decoupling (place close to U1)
+R1,10R,R7.62,2,DRIVER,gate series resistor / ringing control
+R9,10K,R7.62,2,DRIVER,gate-driver input pulldown: MOSFET OFF at reset
+C14,1nF,C2.54,2,AFE,RF filter at op-amp input
+C15,100nF,C2.54,2,AFE,VREF decoupling
+C16,1nF,C2.54,2,AFE,anti-alias / ADC charge bucket
+D3,BAT85,D7.62,2,AFE,"lower clamp, protects PA1 path"
+D4,BAT85,D7.62,2,AFE,upper clamp
+D5,BAT85,D7.62,2,AFE,ADC lower clamp
+D6,BAT85,D7.62,2,AFE,"ADC upper clamp, 3.3V MAX on PA1"
+R13,1K,R7.62,2,AFE,ADC series protection
+R14,1M,R7.62,2,AFE,input bias to mid-rail
+R5,1K,R7.62,2,AFE,gain 1 + R6/R5 = 101x
+R6,100K,R7.62,2,AFE,feedback
+R7,10K,R7.62,2,AFE,VREF divider high (1.65V)
+R8,10K,R7.62,2,AFE,VREF divider low
+C18,100nF,C2.54,2,LINK,ESP32 HF decoupling
+C19,10uF/16V,C5.08,2,LINK,ESP32 local bulk
+R15,1K,R7.62,2,LINK,"UART series, PA2 -> GPIO17"
+R16,1K,R7.62,2,LINK,"UART series, GPIO16 -> PA3"
+C20,100nF,C2.54,2,UI,pot wiper filter
+C21,100nF,C2.54,2,UI,key debounce
+D7,1N4148,D7.62,2,UI,"flyback, cathode to +5V"
+D8,LED GREEN,LED3,2,UI,PC13 active-low LED
+R17,1K,R7.62,2,UI,NPN base resistor
+R18,10K,R7.62,2,UI,base pulldown
+R19,1K,R7.62,2,UI,status LED resistor

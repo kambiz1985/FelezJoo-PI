@@ -1,0 +1,324 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1750" viewBox="0 0 2400 1750">
+<rect x="0" y="0" width="2400" height="1750" rx="0" fill="#071018" stroke="#071018" stroke-width="0"/>
+<text x="70" y="70" fill="#e6f2f7" font-family="sans-serif" font-size="38" font-weight="bold" text-anchor="start">فلزجو PI v17 — اتصال مستقیم روی ماژولهای توسعه (بدون PCB جدید)</text>
+<text x="70" y="105" fill="#8aa9ba" font-family="sans-serif" font-size="22" font-weight="normal" text-anchor="start">Direct-wiring map · BlackPill F411 + ESP32-C6-LCD-1.47 · رنگها مطابق نتهای بورد v17</text>
+<path d="M140,860 L2050,860" fill="none" stroke="#ff5d5d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="296" y="823" width="102" height="26" rx="6" fill="#071018" stroke="#ff5d5d" stroke-width="1.5"/>
+<text x="303" y="841" fill="#ff5d5d" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">VBAT 12V</text>
+<path d="M140,1170 L2200,1170" fill="none" stroke="#9aa9b3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="696" y="1133" width="201" height="26" rx="6" fill="#071018" stroke="#9aa9b3" stroke-width="1.5"/>
+<text x="703" y="1151" fill="#9aa9b3" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">GND (اتصال مشترک)</text>
+<path d="M580,930 L580,820 L1720,820" fill="none" stroke="#ff8f3f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="896" y="783" width="102" height="26" rx="6" fill="#071018" stroke="#ff8f3f" stroke-width="1.5"/>
+<text x="903" y="801" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">+5V buck</text>
+<path d="M600,298 L700,298 L700,800 L1630,800" fill="none" stroke="#5aa9ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1046" y="763" width="223" height="26" rx="6" fill="#071018" stroke="#5aa9ff" stroke-width="1.5"/>
+<text x="1053" y="781" fill="#5aa9ff" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">+3V3 (از BlackPill)</text>
+<rect x="70" y="140" width="660" height="650" rx="16" fill="#0d1b26" stroke="#1d3a4d" stroke-width="2"/>
+<text x="100" y="180" fill="#29d3d3" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="start">ماژول WeAct BlackPill F411CE</text>
+<rect x="140" y="210" width="520" height="550" rx="10" fill="#0a1720" stroke="#2a5a70" stroke-width="2"/>
+<text x="400" y="245" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">USB-C</text>
+<circle cx="600" cy="280" r="7" fill="#071018" stroke="#ff8f3f" stroke-width="2.5"/>
+<text x="614" y="286" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">01 5V</text>
+<circle cx="180" cy="280" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="286" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">01 NC</text>
+<circle cx="600" cy="304" r="7" fill="#071018" stroke="#9aa9b3" stroke-width="2.5"/>
+<text x="614" y="310" fill="#9aa9b3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">02 GND</text>
+<circle cx="180" cy="304" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="310" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">02 NC</text>
+<circle cx="600" cy="328" r="7" fill="#071018" stroke="#5aa9ff" stroke-width="2.5"/>
+<text x="614" y="334" fill="#5aa9ff" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">03 3V3</text>
+<circle cx="180" cy="328" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="334" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">03 NC</text>
+<circle cx="600" cy="352" r="7" fill="#071018" stroke="#ff77c8" stroke-width="2.5"/>
+<text x="614" y="358" fill="#ff77c8" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">04 PB10 / BUZZ</text>
+<circle cx="180" cy="352" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="358" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">04 NC</text>
+<circle cx="600" cy="376" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="382" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">05 —</text>
+<circle cx="180" cy="376" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="382" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">05 NC</text>
+<circle cx="600" cy="400" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="406" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">06 —</text>
+<circle cx="180" cy="400" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="406" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">06 NC</text>
+<circle cx="600" cy="424" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="430" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">07 —</text>
+<circle cx="180" cy="424" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="430" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">07 NC</text>
+<circle cx="600" cy="448" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="454" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">08 —</text>
+<circle cx="180" cy="448" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="454" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">08 NC</text>
+<circle cx="600" cy="472" r="7" fill="#071018" stroke="#ff9f43" stroke-width="2.5"/>
+<text x="614" y="478" fill="#ff9f43" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">09 PA6 / TX_GATE_IN</text>
+<circle cx="180" cy="472" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="478" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">09 NC</text>
+<circle cx="600" cy="496" r="7" fill="#071018" stroke="#b98cff" stroke-width="2.5"/>
+<text x="614" y="502" fill="#b98cff" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">10 PA5 / ANGLE</text>
+<circle cx="180" cy="496" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="502" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">10 NC</text>
+<circle cx="600" cy="520" r="7" fill="#071018" stroke="#ffd45c" stroke-width="2.5"/>
+<text x="614" y="526" fill="#ffd45c" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">11 PA4 / BAT_SENSE</text>
+<circle cx="180" cy="520" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="526" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">11 NC</text>
+<circle cx="600" cy="544" r="7" fill="#071018" stroke="#29d3d3" stroke-width="2.5"/>
+<text x="614" y="550" fill="#29d3d3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">12 PA3 / UART_RX</text>
+<circle cx="180" cy="544" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="550" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">12 NC</text>
+<circle cx="600" cy="568" r="7" fill="#071018" stroke="#29d3d3" stroke-width="2.5"/>
+<text x="614" y="574" fill="#29d3d3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">13 PA2 / UART_TX</text>
+<circle cx="180" cy="568" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="574" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">13 NC</text>
+<circle cx="600" cy="592" r="7" fill="#071018" stroke="#46e08a" stroke-width="2.5"/>
+<text x="614" y="598" fill="#46e08a" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">14 PA1 / SIG</text>
+<circle cx="180" cy="592" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="598" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">14 NC</text>
+<circle cx="600" cy="616" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="622" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">15 —</text>
+<circle cx="180" cy="616" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="622" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">15 NC</text>
+<circle cx="600" cy="640" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="646" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">16 —</text>
+<circle cx="180" cy="640" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="646" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">16 NC</text>
+<circle cx="600" cy="664" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="670" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">17 —</text>
+<circle cx="180" cy="664" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="166" y="670" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">17 NC</text>
+<circle cx="600" cy="688" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="694" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">18 —</text>
+<circle cx="180" cy="688" r="7" fill="#071018" stroke="#ff8f3f" stroke-width="2.5"/>
+<text x="166" y="694" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">18 5V</text>
+<circle cx="600" cy="712" r="7" fill="#071018" stroke="#7CFC9B" stroke-width="2.5"/>
+<text x="614" y="718" fill="#7CFC9B" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">19 PC13 / LED</text>
+<circle cx="180" cy="712" r="7" fill="#071018" stroke="#9aa9b3" stroke-width="2.5"/>
+<text x="166" y="718" fill="#9aa9b3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">19 GND</text>
+<circle cx="600" cy="736" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="614" y="742" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">20 VBAT (NC)</text>
+<circle cx="180" cy="736" r="7" fill="#071018" stroke="#5aa9ff" stroke-width="2.5"/>
+<text x="166" y="742" fill="#5aa9ff" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">20 3V3</text>
+<text x="390" y="770" fill="#8aa9ba" font-family="sans-serif" font-size="16" font-weight="normal" text-anchor="middle">ردیف راست (A6,A5,A4,A3,A2,A1,…) همانی است که در کد v17 استفاده میشود</text>
+<rect x="1660" y="140" width="680" height="650" rx="16" fill="#0d1b26" stroke="#1d3a4d" stroke-width="2"/>
+<text x="1690" y="180" fill="#29d3d3" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="start">ماژول Waveshare ESP32-C6-LCD-1.47</text>
+<rect x="1700" y="210" width="600" height="470" rx="10" fill="#0a1720" stroke="#2a5a70" stroke-width="2"/>
+<text x="2000" y="245" fill="#8aa9ba" font-family="monospace" font-size="18" font-weight="normal" text-anchor="middle">ESP32-C6 + ST7789 172×320</text>
+<rect x="1760" y="270" width="250" height="340" rx="8" fill="#06121a" stroke="#29d3d3" stroke-width="2"/>
+<text x="1885" y="430" fill="#29d3d3" font-family="monospace" font-size="26" font-weight="normal" text-anchor="middle">LCD 1.47&quot;</text>
+<text x="1885" y="465" fill="#8aa9ba" font-family="monospace" font-size="18" font-weight="normal" text-anchor="middle">172 × 320</text>
+<circle cx="1740" cy="610" r="7" fill="#071018" stroke="#ff8f3f" stroke-width="2.5"/>
+<text x="1740" y="616" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle"></text>
+<text x="1740" y="645" fill="#ff8f3f" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">5V</text>
+<circle cx="1820" cy="610" r="7" fill="#071018" stroke="#9aa9b3" stroke-width="2.5"/>
+<text x="1820" y="616" fill="#9aa9b3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle"></text>
+<text x="1820" y="645" fill="#9aa9b3" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">GND</text>
+<circle cx="1900" cy="610" r="7" fill="#071018" stroke="#29d3d3" stroke-width="2.5"/>
+<text x="1900" y="616" fill="#29d3d3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle"></text>
+<text x="1900" y="645" fill="#29d3d3" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">TXD GPIO16</text>
+<circle cx="1980" cy="610" r="7" fill="#071018" stroke="#29d3d3" stroke-width="2.5"/>
+<text x="1980" y="616" fill="#29d3d3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle"></text>
+<text x="1980" y="645" fill="#29d3d3" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">RXD GPIO17</text>
+<text x="2040" y="290" fill="#e6f2f7" font-family="sans-serif" font-size="17" font-weight="bold" text-anchor="start">پینهای LCD روی ماژول:</text>
+<text x="2040" y="325" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">MOSI  = GPIO6</text>
+<text x="2040" y="353" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">SCLK  = GPIO7</text>
+<text x="2040" y="381" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">LCD_CS= GPIO14</text>
+<text x="2040" y="409" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">LCD_DC= GPIO15</text>
+<text x="2040" y="437" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">LCD_RST=GPIO21</text>
+<text x="2040" y="465" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">LCD_BL =GPIO22</text>
+<text x="2040" y="520" fill="#29d3d3" font-family="monospace" font-size="17" font-weight="normal" text-anchor="start">RF: WiFi AP  FLEZJOO-17</text>
+<text x="2040" y="552" fill="#29d3d3" font-family="monospace" font-size="17" font-weight="normal" text-anchor="start">IP: 192.168.4.1</text>
+<text x="2040" y="600" fill="#29d3d3" font-family="sans-serif" font-size="16" font-weight="normal" text-anchor="start">TXD → RXD و RXD ← TXD</text>
+<rect x="70" y="830" width="720" height="350" rx="14" fill="#0d1b26" stroke="#1d3a4d" stroke-width="2"/>
+<text x="100" y="870" fill="#29d3d3" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="start">۱) تغذیه و کویل ولتاژ بالا</text>
+<rect x="110" y="910" width="130" height="70" rx="8" fill="#112533" stroke="#8aa9ba" stroke-width="2"/>
+<line x1="125" y1="930" x2="125" y2="960" stroke="#ff5d5d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<line x1="145" y1="925" x2="145" y2="965" stroke="#ff5d5d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<line x1="175" y1="930" x2="175" y2="960" stroke="#9aa9b3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<line x1="195" y1="925" x2="195" y2="965" stroke="#9aa9b3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="175" y="995" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">BAT 12V</text>
+<rect x="300" y="900" width="120" height="60" rx="8" fill="#112533" stroke="#ff5d5d" stroke-width="2"/>
+<text x="360" y="935" fill="#ff5d5d" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">D2 1N5408</text>
+<rect x="490" y="900" width="150" height="70" rx="8" fill="#112533" stroke="#ff8f3f" stroke-width="2"/>
+<text x="565" y="935" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">J8  BUCK 5V</text>
+<text x="565" y="960" fill="#8aa9ba" font-family="monospace" font-size="13" font-weight="normal" text-anchor="middle">IN / OUT / GND</text>
+<rect x="110" y="1020" width="150" height="80" rx="8" fill="#112533" stroke="#ff5d5d" stroke-width="2"/>
+<text x="185" y="1060" fill="#e6f2f7" font-family="monospace" font-size="18" font-weight="normal" text-anchor="middle">J1  COIL</text>
+<circle cx="185" cy="1090" r="7" fill="#071018" stroke="#ff5da2" stroke-width="2.5"/>
+<text x="185" y="1096" fill="#ff5da2" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">SW</text>
+<rect x="370" y="1020" width="180" height="80" rx="8" fill="#112533" stroke="#e6f2f7" stroke-width="2"/>
+<text x="460" y="1050" fill="#e6f2f7" font-family="monospace" font-size="17" font-weight="normal" text-anchor="middle">Q1 IRF840</text>
+<circle cx="400" cy="1090" r="7" fill="#071018" stroke="#ff9f43" stroke-width="2.5"/>
+<text x="400" y="1096" fill="#ff9f43" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">G</text>
+<circle cx="460" cy="1090" r="7" fill="#071018" stroke="#ff5da2" stroke-width="2.5"/>
+<text x="460" y="1096" fill="#ff5da2" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">D</text>
+<circle cx="520" cy="1090" r="7" fill="#071018" stroke="#9aa9b3" stroke-width="2.5"/>
+<text x="520" y="1096" fill="#9aa9b3" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">S</text>
+<rect x="610" y="1030" width="140" height="50" rx="8" fill="#112533" stroke="#ff5da2" stroke-width="2"/>
+<text x="680" y="1060" fill="#ff5da2" font-family="monospace" font-size="14" font-weight="normal" text-anchor="middle">D1 TVS 18V</text>
+<rect x="610" y="1090" width="140" height="50" rx="8" fill="#112533" stroke="#ff5d5d" stroke-width="2"/>
+<text x="680" y="1120" fill="#ff5d5d" font-family="monospace" font-size="14" font-weight="normal" text-anchor="middle">C1 4n7/1kV</text>
+<rect x="300" y="1090" width="140" height="50" rx="8" fill="#112533" stroke="#ff5d5d" stroke-width="2"/>
+<text x="370" y="1120" fill="#ff5d5d" font-family="monospace" font-size="14" font-weight="normal" text-anchor="middle">C2 470uF</text>
+<rect x="830" y="830" width="620" height="350" rx="14" fill="#0d1b26" stroke="#1d3a4d" stroke-width="2"/>
+<text x="860" y="870" fill="#29d3d3" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="start">۲) درایور گیت</text>
+<rect x="900" y="900" width="100" height="210" rx="8" fill="#112533" stroke="#e6f2f7" stroke-width="2"/>
+<text x="950.0" y="928" fill="#e6f2f7" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">U1 TC4420</text>
+<circle cx="900" cy="952" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="888" y="958" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">NC</text>
+<circle cx="1000" cy="952" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1012" y="958" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">NC</text>
+<circle cx="900" cy="978" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="888" y="984" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">IN</text>
+<circle cx="1000" cy="978" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1012" y="984" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">VDD</text>
+<circle cx="900" cy="1004" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="888" y="1010" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">GND</text>
+<circle cx="1000" cy="1004" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1012" y="1010" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">OUT</text>
+<circle cx="900" cy="1030" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="888" y="1036" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">GND</text>
+<circle cx="1000" cy="1030" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1012" y="1036" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">VDD</text>
+<rect x="1140" y="920" width="130" height="60" rx="8" fill="#112533" stroke="#ff9f43" stroke-width="2"/>
+<text x="1205" y="955" fill="#ff9f43" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">R1 10R</text>
+<text x="1130" y="1040" fill="#ff5d5d" font-family="monospace" font-size="17" font-weight="normal" text-anchor="start">VDD = VBAT (12V)</text>
+<text x="1130" y="1070" fill="#ff9f43" font-family="sans-serif" font-size="17" font-weight="normal" text-anchor="start">MCU چنین مستقیم gate نزند!</text>
+<rect x="1490" y="830" width="850" height="350" rx="14" fill="#0d1b26" stroke="#1d3a4d" stroke-width="2"/>
+<text x="1520" y="870" fill="#29d3d3" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="start">۳) آپ امپ، تقسیم باتری و زاویه</text>
+<rect x="1560" y="900" width="100" height="210" rx="8" fill="#112533" stroke="#e6f2f7" stroke-width="2"/>
+<text x="1610.0" y="928" fill="#e6f2f7" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">U2 MCP6002</text>
+<circle cx="1560" cy="952" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1548" y="958" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">OUT→PA1</text>
+<circle cx="1660" cy="952" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1672" y="958" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">AFE_IN</text>
+<circle cx="1560" cy="978" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1548" y="984" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">GND</text>
+<circle cx="1660" cy="978" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1672" y="984" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">NC</text>
+<circle cx="1560" cy="1004" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1548" y="1010" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">AFE_IN</text>
+<circle cx="1660" cy="1004" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1672" y="1010" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">OUT</text>
+<circle cx="1560" cy="1030" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1548" y="1036" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="end">GND</text>
+<circle cx="1660" cy="1030" r="7" fill="#071018" stroke="#8aa9ba" stroke-width="2.5"/>
+<text x="1672" y="1036" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="start">3V3</text>
+<rect x="1560" y="1080" width="150" height="60" rx="8" fill="#112533" stroke="#46e08a" stroke-width="2"/>
+<text x="1635" y="1115" fill="#46e08a" font-family="monospace" font-size="14" font-weight="normal" text-anchor="middle">J9 SENSE COIL</text>
+<rect x="1840" y="900" width="130" height="50" rx="8" fill="#112533" stroke="#ffd45c" stroke-width="2"/>
+<text x="1905" y="930" fill="#ffd45c" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">R2 22k</text>
+<rect x="1840" y="960" width="130" height="50" rx="8" fill="#112533" stroke="#ffd45c" stroke-width="2"/>
+<text x="1905" y="990" fill="#ffd45c" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">R3 4k7</text>
+<rect x="1840" y="1055" width="170" height="60" rx="8" fill="#112533" stroke="#b98cff" stroke-width="2"/>
+<text x="1925" y="1090" fill="#b98cff" font-family="monospace" font-size="14" font-weight="normal" text-anchor="middle">J7 POT 10k / 360°</text>
+<text x="1925" y="1130" fill="#8aa9ba" font-family="monospace" font-size="14" font-weight="normal" text-anchor="middle">5V — WIPER — GND</text>
+<text x="1700" y="1150" fill="#8aa9ba" font-family="sans-serif" font-size="15" font-weight="normal" text-anchor="start">U2 تغذیه 3V3 است؛ ورودی حتماً clamp شود</text>
+<rect x="70" y="1230" width="2270" height="450" rx="14" fill="#0d1b26" stroke="#1d3a4d" stroke-width="2"/>
+<text x="100" y="1270" fill="#29d3d3" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="start">۴) بیزر، LED، راهنمای رنگها و نکات</text>
+<rect x="110" y="1310" width="380" height="120" rx="8" fill="#112533" stroke="#ff77c8" stroke-width="2"/>
+<text x="300" y="1345" fill="#ff77c8" font-family="monospace" font-size="17" font-weight="normal" text-anchor="middle">PB10 → 1k → NPN (2N2222)</text>
+<text x="300" y="1375" fill="#8aa9ba" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">Buzzer → VBAT  |  Emitter → GND</text>
+<text x="300" y="1405" fill="#8aa9ba" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle"> collector → buzzer</text>
+<rect x="520" y="1310" width="300" height="120" rx="8" fill="#112533" stroke="#7CFC9B" stroke-width="2"/>
+<text x="670" y="1345" fill="#7CFC9B" font-family="monospace" font-size="16" font-weight="normal" text-anchor="middle">PC13 → LED → R4 1k → 3V3</text>
+<text x="670" y="1380" fill="#8aa9ba" font-family="monospace" font-size="15" font-weight="normal" text-anchor="middle">LED روی ماژول BlackPill هم هست</text>
+<rect x="900" y="1297" width="20" height="20" rx="4" fill="#ff5d5d" stroke="#ff5d5d" stroke-width="1"/>
+<text x="930" y="1315" fill="#ff5d5d" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">VBAT 12V</text>
+<text x="930" y="1335" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">باتری → D2 → کویل/باک/درایور</text>
+<rect x="1370" y="1297" width="20" height="20" rx="4" fill="#9aa9b3" stroke="#9aa9b3" stroke-width="1"/>
+<text x="1400" y="1315" fill="#9aa9b3" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">GND</text>
+<text x="1400" y="1335" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">همه ماژولها حتماً به هم وصل شوند</text>
+<rect x="1840" y="1297" width="20" height="20" rx="4" fill="#ff8f3f" stroke="#ff8f3f" stroke-width="1"/>
+<text x="1870" y="1315" fill="#ff8f3f" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">+5V</text>
+<text x="1870" y="1335" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">خروجی buck → BlackPill 5V + ESP 5V</text>
+<rect x="900" y="1345" width="20" height="20" rx="4" fill="#5aa9ff" stroke="#5aa9ff" stroke-width="1"/>
+<text x="930" y="1363" fill="#5aa9ff" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">+3V3</text>
+<text x="930" y="1383" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">BlackPill 3V3 → U2 و R4 (ADC فقط 3.3V)</text>
+<rect x="1370" y="1345" width="20" height="20" rx="4" fill="#ff9f43" stroke="#ff9f43" stroke-width="1"/>
+<text x="1400" y="1363" fill="#ff9f43" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">TX_GATE</text>
+<text x="1400" y="1383" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">PA6 → U1 IN؛ U1 OUT → R1 → Q1 G</text>
+<rect x="1840" y="1345" width="20" height="20" rx="4" fill="#ff5da2" stroke="#ff5da2" stroke-width="1"/>
+<text x="1870" y="1363" fill="#ff5da2" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">SW</text>
+<text x="1870" y="1383" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">کویل ↔ Q1 Drain + TVS + اسنابر</text>
+<rect x="900" y="1393" width="20" height="20" rx="4" fill="#46e08a" stroke="#46e08a" stroke-width="1"/>
+<text x="930" y="1411" fill="#46e08a" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">SIG</text>
+<text x="930" y="1431" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">J9 → U2 OUT → PA1</text>
+<rect x="1370" y="1393" width="20" height="20" rx="4" fill="#ffd45c" stroke="#ffd45c" stroke-width="1"/>
+<text x="1400" y="1411" fill="#ffd45c" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">BAT_SENSE</text>
+<text x="1400" y="1431" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">R2/R3 → PA4</text>
+<rect x="1840" y="1393" width="20" height="20" rx="4" fill="#b98cff" stroke="#b98cff" stroke-width="1"/>
+<text x="1870" y="1411" fill="#b98cff" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">ANGLE</text>
+<text x="1870" y="1431" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">پتانسیومتر 360° → PA5</text>
+<rect x="900" y="1441" width="20" height="20" rx="4" fill="#29d3d3" stroke="#29d3d3" stroke-width="1"/>
+<text x="930" y="1459" fill="#29d3d3" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">UART</text>
+<text x="930" y="1479" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">PA2 ↔ ESP RXD(GPIO17) / PA3 ↔ TXD(GPIO16)</text>
+<rect x="1370" y="1441" width="20" height="20" rx="4" fill="#ff77c8" stroke="#ff77c8" stroke-width="1"/>
+<text x="1400" y="1459" fill="#ff77c8" font-family="monospace" font-size="17" font-weight="bold" text-anchor="start">BUZZ</text>
+<text x="1400" y="1479" fill="#8aa9ba" font-family="sans-serif" font-size="13" font-weight="normal" text-anchor="start">PB10 → ترانزیستور → بیزر</text>
+<text x="100" y="1505" fill="#e6f2f7" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="start">نکات حیاتی:</text>
+<text x="100" y="1540" fill="#8aa9ba" font-family="sans-serif" font-size="18" font-weight="normal" text-anchor="start">۱) GND ماژولها، باتری، کویل و آپ امپ حتماً به یک نقطه مشترک وصل شوند؛ در غیر اینصورت ADC و UART نویز میگیرند.</text>
+<text x="100" y="1572" fill="#8aa9ba" font-family="sans-serif" font-size="18" font-weight="normal" text-anchor="start">۲) پایه PA0 دکمه onboard است و نباید بهعنوان ADC استفاده شود. ADCها PA1/PA4/PA5اند و فقط 3.3V تحمل میکنند.</text>
+<text x="100" y="1604" fill="#8aa9ba" font-family="sans-serif" font-size="18" font-weight="normal" text-anchor="start">۳) IRF840 gate خود مستقیم از PA6 تغذیه نکنید؛ حتماً TC4420 + R1 10R بگذارید.</text>
+<text x="100" y="1636" fill="#8aa9ba" font-family="sans-serif" font-size="18" font-weight="normal" text-anchor="start">۴) ESP32-C6LCD را دور از کویل نصب کنید و تغذیهاش را با 100nF + فریت جدا کنید.</text>
+<text x="100" y="1668" fill="#8aa9ba" font-family="sans-serif" font-size="18" font-weight="normal" text-anchor="start">۵) اسکن سهبعدی واقعی فقط با پتانسیومتر/انکودر متصل به PA5 معنا دارد؛ بدون آن فقط جارو ساده است.</text>
+<path d="M140,900 L140,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M440,900 L440,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M520,900 L520,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1850,900 L1850,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M680,1090 L680,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M320,1090 L320,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1000,900 L1000,860" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M660,860 L660,1050 L680,1050" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600,274 L640,274 L640,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1800,610 L1800,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M900,952 L900,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1560,952 L1560,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M520,1090 L520,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M680,1080 L680,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1990,1085 L1990,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1905,985 L1905,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M565,970 L565,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M175,960 L175,1170" fill="none" stroke="#9aa9b3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M565,930 L565,820 L600,820 L600,280" fill="none" stroke="#ff8f3f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="716" y="788" width="102" height="26" rx="6" fill="#071018" stroke="#ff8f3f" stroke-width="1.5"/>
+<text x="723" y="806" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">+5V → BP</text>
+<path d="M565,820 L1740,820 L1740,610" fill="none" stroke="#ff8f3f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1246" y="788" width="113" height="26" rx="6" fill="#071018" stroke="#ff8f3f" stroke-width="1.5"/>
+<text x="1253" y="806" fill="#ff8f3f" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">+5V → ESP</text>
+<path d="M600,328 L700,328 L700,800 L1660,800 L1660,900" fill="none" stroke="#5aa9ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600,448 L760,448 L760,880 L900,880 L900,924" fill="none" stroke="#ff9f43" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="786" y="848" width="135" height="26" rx="6" fill="#071018" stroke="#ff9f43" stroke-width="1.5"/>
+<text x="793" y="866" fill="#ff9f43" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">PA6 → U1 IN</text>
+<path d="M1000,924 L1140,924" fill="none" stroke="#ff9f43" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1270,924 L1270,1010 L400,1010 L400,1090" fill="none" stroke="#ff9f43" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="846" y="978" width="212" height="26" rx="6" fill="#071018" stroke="#ff9f43" stroke-width="1.5"/>
+<text x="853" y="996" fill="#ff9f43" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">U1 OUT → R1 → Q1 G</text>
+<path d="M185,1090 L185,1060 L460,1060 L460,1090" fill="none" stroke="#ff5da2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="326" y="1023" width="91" height="26" rx="6" fill="#071018" stroke="#ff5da2" stroke-width="1.5"/>
+<text x="333" y="1041" fill="#ff5da2" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">SW node</text>
+<path d="M680,1030 L680,1060 L460,1060" fill="none" stroke="#ff5da2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600,538 L760,538 L760,760 L1980,760 L1980,610" fill="none" stroke="#29d3d3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1146" y="723" width="190" height="26" rx="6" fill="#071018" stroke="#29d3d3" stroke-width="1.5"/>
+<text x="1153" y="741" fill="#29d3d3" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">PA2 TX → ESP RXD</text>
+<path d="M600,514 L790,514 L790,790 L1900,790 L1900,610" fill="none" stroke="#29d3d3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8"/>
+<rect x="1296" y="753" width="190" height="26" rx="6" fill="#071018" stroke="#29d3d3" stroke-width="1.5"/>
+<text x="1303" y="771" fill="#29d3d3" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">PA3 RX ← ESP TXD</text>
+<path d="M1560,900 L1490,900 L1490,700 L600,700 L600,562" fill="none" stroke="#46e08a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1046" y="663" width="146" height="26" rx="6" fill="#071018" stroke="#46e08a" stroke-width="1.5"/>
+<text x="1053" y="681" fill="#46e08a" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">U2 OUT → PA1</text>
+<path d="M1635,1140 L1635,960 L1660,960" fill="none" stroke="#46e08a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1646" y="1008" width="124" height="26" rx="6" fill="#071018" stroke="#46e08a" stroke-width="1.5"/>
+<text x="1653" y="1026" fill="#46e08a" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">J9 → U2 IN</text>
+<path d="M1970,900 L1970,960 L1970,730 L600,730 L600,490" fill="none" stroke="#ffd45c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1246" y="693" width="135" height="26" rx="6" fill="#071018" stroke="#ffd45c" stroke-width="1.5"/>
+<text x="1253" y="711" fill="#ffd45c" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">R2/R3 → PA4</text>
+<path d="M1925,1055 L1925,705 L600,705 L600,466" fill="none" stroke="#b98cff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1196" y="673" width="179" height="26" rx="6" fill="#071018" stroke="#b98cff" stroke-width="1.5"/>
+<text x="1203" y="691" fill="#b98cff" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">POT WIPER → PA5</text>
+<path d="M600,328 L700,328 L700,1280 L110,1280 L110,1340 L180,1340" fill="none" stroke="#ff77c8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="426" y="1248" width="223" height="26" rx="6" fill="#071018" stroke="#ff77c8" stroke-width="1.5"/>
+<text x="433" y="1266" fill="#ff77c8" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">PB10 → NPN → Buzzer</text>
+<path d="M600,682 L700,682 L700,1360 L670,1360" fill="none" stroke="#7CFC9B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="716" y="1328" width="124" height="26" rx="6" fill="#071018" stroke="#7CFC9B" stroke-width="1.5"/>
+<text x="723" y="1346" fill="#7CFC9B" font-family="monospace" font-size="16" font-weight="bold" text-anchor="start">PC13 → LED</text>
+</svg>

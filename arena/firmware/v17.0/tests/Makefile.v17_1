@@ -1,0 +1,19 @@
+# v17.1 test runner — build fix tests only (host, no Arduino/CMSIS deps)
+# Usage: make -f firmware/v17.0/tests/Makefile.v17_1
+
+CXX ?= g++
+BUILD ?= ../../../build
+
+COMMON := ../common
+
+CXXFLAGS := -std=gnu++17 -O2 -Wall -Wextra -Werror -I$(COMMON)
+
+all: $(BUILD)/test_v17_1
+	$(BUILD)/test_v17_1
+
+$(BUILD)/test_v17_1: test_v17_1_fixes.cpp $(COMMON)/fj_dsp.cpp $(COMMON)/fj_protocol.cpp
+	@mkdir -p $(BUILD)
+	$(CXX) $(CXXFLAGS) $^ -lm -o $@
+
+clean:
+	rm -f $(BUILD)/test_v17_1

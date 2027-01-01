@@ -1,0 +1,16 @@
+avr-size --format=avr --mcu=atmega328p, ATmega328P @ 20 MHz
+Current tree after Hot Soil removal.  Flash ceiling = 32768 B; SRAM = 2048 B.
+
+variant  report_pdf  report_pdf_free  e0adbae  e0adbae_free  pre_hotsoil  current  current_free  data  data_free
+v16.18       32246              522    32522           246        32516     31610          1158  1196        852
+v16.21       30676             2092    30928          1840        30922     30772          1996  1188        860
+
+Hot Soil cut:
+  v16.18: 32516 -> 31610 = 906 B saved
+  v16.21: 30922 -> 30772 = 150 B saved
+
+Provenance:
+  REPORT.pdf v16.18 32246/522 and data 1296/752 is pre-e0adbae.
+  Commit e0adbae (ET_N 84 -> 92, remove s_et_stage) made v16.18 32522/246 and data 1198/850.
+  Commit ff06c01 (200 Hz / 160 us defaults and period) made v16.18 32516/252 and v16.21 30922/1846.
+  Current tree: v16.18 31610/1158, data 1196/852; v16.21 30772/1996, data 1188/860.
