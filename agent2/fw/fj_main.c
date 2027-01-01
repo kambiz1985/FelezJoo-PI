@@ -61,8 +61,7 @@ int main(void)
         char l[16]; fj_status(l, 0, sens, (int8_t)offset, freq, fj_pulse_us); fj_lcd_line(0, l);
         _delay_ms(60);
         memset(l, ' ', 16); fj_put(l, 0, echo ? "Balancing" : "Coil Error");
-        fj_battery(l, fj_batt_dv(adc_read(0x41)));
-        fj_lcd_line(1, l);
+        fj_lcd_line(1, l);      /* the battery field is drawn by the frame loop */
     }
     fj_search_init(sens, offset, eeprom_read_byte((uint8_t *)FJ_EE_INTEG_S),
                    eeprom_read_byte((uint8_t *)FJ_EE_INTEG_M));

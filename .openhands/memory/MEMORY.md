@@ -18,6 +18,10 @@
   + FULL EEPROM as the runnable reference.
 
 ## Environment quirks
+- `avr-gcc` is removed between turns: reinstall with
+  `sudo apt-get update && sudo apt-get install -y gcc-avr binutils-avr avr-libc`
+  before every build, and never pipe build.sh into grep (it hides rc=127,
+  which silently made me test a stale hex).
 - `.gitignore` ignores `*.eep`; any harness needing EEPROM must decode the
   committed `x3_335_eeprom_full.hex` (done in `sim/acceptance.js`).
 - The stock `firmware/x3fix/sim/felezsim.js` timestamps the flyback only on
@@ -80,3 +84,18 @@
   needs sig!=0, Sound in {9,10}, Volume!=0, r19==0. Adding 5 nop to the
   no-glide path keeps the ADC event aligned (else pulse diffs 6).
 - Flash strings: 0x02A5="%u", 0x03DE="%u ", 0x0472="Balancing  ".
+
+## Delivery branch (PR #47)
+- Work now lives on branch `final5-delivery` (PR #47), not just `agent2/`.
+  `final5/src` is the canonical source; `final5/hex/x3_335_clone.hex` must be
+  rebuilt from it (md5 must match `final5/src/fw.hex`).
+- ID/FE row strings live at flash 0x047E "ID:", 0x0493 "FE:", 0x0497
+  "NON-FE:", 0x04A0 "FERRO:", 0x04A9 "%u". Row layout: "ID:"+id at col 3,
+  label at col 6, sign at col 13, value at 14..15.
+- Target sweep (`final5/sim/cmp_idfe.js <amp> <tau> <sign>`) is the honest
+  equivalence test; all 6 points still differ. Root cause measured with
+  `final5/sim/probe_win.js`: window sums differ ~0.1% (oracle 1902,5254,5821
+  vs clone 1907,5247,5829) and the frame period is 69582 vs 69621 us.
+- The 0x0698 bit-walk delay IS already transcribed bit-exactly in
+  `agent2/fw/fj_hw.c` (asm, 5 us quanta), so the 39 us/frame deficit is in the
+  frame tail, not in the delay routine.
