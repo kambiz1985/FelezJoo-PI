@@ -505,19 +505,12 @@ static void rebalance(void)
     TCCR2A = 0;
     TCCR2B = 0;
     s_view = 0;
-    fj_boot_acquire();
-    {
-        uint8_t echo = fj_echo(fj_btbl);
-        if (echo) {
-            fj_echo_idx = echo;
-            s_delay = fj_delay(echo);
-            s_thr = 0;
-            for (uint8_t i = 0; i < 91; i++) s_ring[i] = 0;
-            s_idx = 0;
-            s_wait = 0;
-            s_iron = 0;
-        }
-    }
+    fj_boot_acquire();                     /* 0x858: acquisition only, delay unchanged */
+    s_thr = 0;                             /* 0x447e: baseline state cleared */
+    s_ring[1] = 0;
+    s_idx = 0;
+    s_wait = 0;
+    s_iron = 0;
     status_line();
 }
 
@@ -668,6 +661,15 @@ static void menu(void)
     eeprom_update_byte((uint8_t *)FJ_EE_VOLUME, s_volume);
     while (K_OK) { }
     fj_lcd_clear();
+    /* 0x1fec/0x446e: baseline state cleared -> the main loop re-balances */
+    s_thr = 0;
+    s_ring[1] = 0;
+    {
+        char l[16];
+        fj_status(l, 0, s_sens, (int8_t)s_delay, s_freq, s_pulse);
+        fj_lcd_goto(0, 0);
+        for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
+    }
 }
 
 /* No-target path, flash 0x3464..0x3562. */
@@ -799,6 +801,9 @@ void fj_search(void)
         if (!s_thr) {
             baseline_init(avg);                              /* 0x2B70..0x2CB6 */
             char l[16];
+            fj_status(l, 0, s_sens, (int8_t)s_delay, s_freq, s_pulse);
+            fj_lcd_goto(0, 0);
+            for (uint8_t i = 0; i < 16; i++) fj_lcd_char((uint8_t)l[i]);
             memset(l, ' ', 16);
             memcpy(l, "Balancing  ", 11);                    /* RAM 0x0472 */
             fj_lcd_put(0, 1, l);
