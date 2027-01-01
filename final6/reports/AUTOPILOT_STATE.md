@@ -16,6 +16,25 @@ next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
 **The full work order for the remaining steps is `final6/reports/HANDOFF_NEXT_FA.md`
 (read it after this file).**
 
+## Scope repair (2027-01-01) — everything stays inside `final6/`
+
+* The branch used to modify two files **outside** `final6/`
+  (`firmware/x3clone/sim/felezsim.js`, `firmware/x3clone/EEPROM_MAP.md`).
+  Both are now **reverted to base `23f0846`**; `git diff 23f0846 -- firmware/` is empty.
+* The harness fix (erased flash reads `0xFF`) lives in a local copy:
+  **`final6/sim/felezsim.js`** = `firmware/x3clone/sim/felezsim.js`@`23f0846`
+  + one-line `fill(0xFFFF)` patch + a one-level-shorter `avr8js` require path.
+  All 82 scripts in `final6/sim/` require `./felezsim.js`.
+* The EEPROM-marker text that had been appended to `EEPROM_MAP.md` moved to
+  `final6/reports/EEPROM_MAP_ADDENDUM.md`.
+* Re-verified after the move: boot 14/14 pulses + 8/8 screens (20 ms), search
+  0/0/0 diffs + period 69644 = 69644 us, menu 0 diffs, keys identical,
+  `cmp_target 400 9.5` LCD 8 / audio 60 / bar 69 = 69.
+  Full report: `final6/reports/REPAIR_SCOPE_FA.md`.
+* **New hard rule (also rule 7 in the work order):** no file outside `final6/`
+  is ever changed. Each step ends with
+  `git diff --stat 23f0846..HEAD -- . ':(exclude)final6'` printing nothing.
+
 ## Branch / PR reality check (2027-01-01)
 
 * The session branch is **`arena/cf3375ab-felezjoo-pi`**; the handoff text named

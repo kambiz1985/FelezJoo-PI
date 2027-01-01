@@ -15,7 +15,7 @@
  */
 const fs = require('fs'), path = require('path');
 const X = path.join(__dirname, '../../firmware/x3clone');
-const { FelezSim } = require(X + '/sim/felezsim.js');
+const { FelezSim } = require('./felezsim.js');
 const PRESS = +(process.argv[2] || 200);
 
 const eep = new Uint8Array(1024).fill(255);

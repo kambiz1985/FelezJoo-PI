@@ -130,11 +130,7 @@ function loadHex(file, progWords) {
     }
   }
   const words = Math.max(progWords, (maxAddr + 2) >> 1);   // ceil((maxAddr+1)/2)
-  /* Erased NOR flash reads 0xFF, not 0x00.  The original hex dumps cover the
-   * whole 32 kB, but an avr-objcopy image only covers the used part, so a
-   * zero-filled tail made the clone's boot self-test (flash 0x7001..0x7FFD must
-   * be blank, oracle 0x08F2..0x0924) fail in the simulator only. */
-  const mem = new Uint16Array(words).fill(0xFFFF);
+  const mem = new Uint16Array(words);
   for (const [byteAddr, data] of recs) {
     for (let i = 0; i < data.length; i++) {
       const a = byteAddr + i;

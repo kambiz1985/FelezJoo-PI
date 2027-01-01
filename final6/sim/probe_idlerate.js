@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path');
 const X='/home/user/FelezJoo-PI/firmware/x3clone';
-const {FelezSim}=require(X+'/sim/felezsim.js');
+const {FelezSim}=require('./felezsim.js');
 const eep=new Uint8Array(1024).fill(255);
 for (const l of fs.readFileSync(X+'/x3_reference/x3_335_eeprom_full.hex','utf8').split(/\r?\n/)) {
   if(l[0]!==':'||l.substr(7,2)!=='00')continue;
