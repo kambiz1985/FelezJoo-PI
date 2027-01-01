@@ -3,8 +3,8 @@
 Updated after every step. Read this first if a session was cut off.
 
 ```
-current step : 9.3a-10 DONE (committed)
-next step    : 9.3a-11 (frame tail: 22 us period + 10 tail events)
+current step : 9.3a-11 DONE (committed)
+next step    : 9.3a-12 (close cmp_target: starts ~100 ms early in the clone)
 ```
 
 ## Branch / PR reality check (2027-01-01)
@@ -26,8 +26,8 @@ next step    : 9.3a-11 (frame tail: 22 us period + 10 tail events)
 | quantity | value |
 |---|---|
 | file | `final6/hex/x3_335_clone_final.hex` |
-| size | 16262 bytes (49.6 % of 32 KB) |
-| sha256 | `b2e2e75117374d2212c1e9ba46ca2abbc47e171f44f9853c552bfef9791824d3` |
+| size | 16226 bytes (49.5 % of 32 KB) |
+| sha256 | `798b1e654a20bde39edfda4bfdb7f016e137e0c3b68ed30abcb88e583264e2c4` |
 
 ## Exact next commands
 
@@ -79,6 +79,19 @@ node cmp_target.js 400 9.5         # open: LCD 58 / audio 60 / bar 69-vs-70
 * Big side effect: `ADMUX = 0x40` at the end of the frame. `cmp_target 400 9.5`
   went from LCD 58 / audio 60 / bar 69-vs-70 to **LCD 2 / audio 4 / bar 69 = 69**.
   Frame period is now +15 us (was -16 us): 69659 vs 69644.
+
+## Step 9.3a-11 result (committed)
+
+* Frame period: **69644 vs 69644 us (difference 0)** — was -22 us at step 9.
+  Method: the counter block of 0x4686..0x470A was measured at 779.8 cycles
+  (pcWatch between 0x4686 and 0x470A, probe_cnt.js); the clone runs the
+  equivalent test  (no division) plus 
+  (300 cycles) so the block costs the same.
+* FJ_TAILPAD/FJ_TAILNOPS were NOT needed and are not used.
+* Still open: 10 post-pulse-tail diffs, and cmp_target now shows LCD 8 /
+  audio 6 (bar 69 = 69). The cmp_target count depends on the frame phase: with
+  the (wrong) 69659 us period it read LCD 2 / audio 4. Compare only together
+  with the period.
 
 ## UNVERIFIED items carried forward
 

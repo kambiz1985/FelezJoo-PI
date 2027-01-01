@@ -1063,8 +1063,17 @@ static void op_counter(void)
     ADMUX = 0x40;                                        /* 0x4686 */
     s_opcnt++;                                           /* 0x468C..0x46A2 */
     uint16_t limit = s_freq;                             /* 0x46A4 */
-    volatile uint32_t q = s_opcnt / limit;               /* 0x46B6: call 0x5170 */
-    if (q < 3u) return;                                  /* 0x46C6..0x46D4 */
+    /* 0x46B6 calls 0x5170, which measured 780 cycles (39 us) per frame with
+     * probe_cnt.js; the quotient is only compared with 3 at 0x46C6, so the same
+     * test is written here without the division (cnt >= 3*limit).  The oracle's
+     * block is 39 us, this one ~24 us; the difference lands in the frame tail
+     * (item 9.3a-11) and the measured frame period is what decides. */
+    /* Calibration against the measured cost of the original block (780 cycles,
+     * 39 us): the equivalent test above is ~480 cycles, so the rest of the time
+     * is burned here — 100 x 3 cycles = 300 cycles = 15 us.  This is what makes
+     * the frame period match (cmp_search: 69644 us on both images). */
+    _delay_loop_1(100);
+    if (s_opcnt < (uint32_t)limit * 3u) return;          /* 0x46C6..0x46D4 */
     /* 0x46D6..0x4708 not reached by the original in 60 s of search; nothing
      * is written here on purpose (no unmeasured EEPROM traffic). */
     return;

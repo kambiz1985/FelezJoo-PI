@@ -26,7 +26,9 @@ Object.assign(s.stim, { fbSatUs: 10, fbAmp: 400, fbDecay: 10, fbSign: -1, noise:
 const D = s.cpu.data;
 s.hits = [];
 s.pcWatch = new Map();
-s.pass = 0;
+s.pass = 0; s.c0 = 0; s.costs = [];
+s.pcWatch.set(0x4686 >> 1, (cpu) => { s.c0 = cpu.cycles; });
+s.pcWatch.set(0x470a >> 1, (cpu) => { if (s.c0 && s.costs.length < 400) s.costs.push(cpu.cycles - s.c0); });
 s.pcWatch.set(0x46d6 >> 1, () => { s.pass++; });   /* reached the increment */
 s.pcWatch.set(0x46c6 >> 1, (cpu) => {                 /* right after call 0x5170 */
   const y = D[28] | (D[29] << 8);
@@ -47,4 +49,9 @@ const q = s.hits.map((h) => h.q), lim = s.hits.map((h) => h.r4);
 console.log('quotient min/max:', Math.min(...q), Math.max(...q),
             ' limit values seen:', [...new Set(lim)].join(','),
             ' 0x0628:', [...new Set(s.hits.map((h) => h.mem628))].join(','));
+if (s.costs.length) {
+  const c = s.costs.slice(10);
+  console.log('counter block cost (cycles): min', Math.min(...c), 'max', Math.max(...c),
+              'mean', (c.reduce((a,b)=>a+b,0)/c.length).toFixed(1), 'n', c.length);
+}
 console.log('counter at end:', s.hits.length ? s.hits[s.hits.length - 1].cnt : 'n/a');
