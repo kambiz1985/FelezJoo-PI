@@ -29,6 +29,14 @@ int main(void)
      * pc=0x152 and pc=0x170. */
     eeprom_write_byte((uint8_t *)4, 0x08);
     eeprom_write_byte((uint8_t *)5, 0x09);
+    /* 0x2052..0x20A8: the settings loader reads the same word into RAM 0x0549
+     * (read at ~4589 ms, i.e. after the stamp above, so it always sees 0x0908)
+     * and rewrites the 2015 (0x07DF) default when the cell is 0 or 0xFFFF. */
+    fj_marker = eeprom_read_word((uint16_t *)4);
+    if (fj_marker == 0 || fj_marker == 0xFFFF) {
+        eeprom_write_word((uint16_t *)4, 2015);
+        fj_marker = 2015;
+    }
     /* register values read from the running original */
     PORTB = 0x24; DDRB = 0xDF; PORTC = 0x3C; DDRC = 0x00; PORTD = 0x54; DDRD = 0xFF;
     uint8_t light = eeprom_read_byte((uint8_t *)6), contrast = eeprom_read_byte((uint8_t *)8);
@@ -80,6 +88,7 @@ int main(void)
     _delay_ms(5104);                       /* keeps the Delay screen at 9860 ms */
 
     text(0, "     Delay:");
+    fj_boot_selftest();                    /* 0x08F2..0x0924 */
     fj_boot_acquire();
     uint8_t echo = fj_echo(fj_btbl);
     if (echo) {

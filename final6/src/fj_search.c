@@ -143,11 +143,31 @@ static void sens_thresholds(void)
 }
 
 /* 0x062C = trunc(0.625*Delay + 0.5), 0x062D = 0x062C + trunc(0.625*Integ.W + 0.5)
- * (flash 0x0FC0..0x1032; float constants 0x3F200000 = 0.625, 0x3F000000 = 0.5). */
+ * (flash 0x0FC0..0x1032; float constants 0x3F200000 = 0.625, 0x3F000000 = 0.5),
+ * then the delay-screen epilogue of the original, flash 0x0CBC..0x0D14. */
 static void window_setup(uint8_t delay, uint8_t integ_s)
 {
     s_win0 = (uint8_t)(0.625f * (float)delay + 0.5f);
     s_win1 = (uint8_t)(s_win0 + (uint8_t)(0.625f * (float)integ_s + 0.5f));
+    /* 0x0920: the boot self-test already forced win0 = 102 for this session. */
+    if (fj_boot_bad) s_win0 = 102;
+    /* 0x0CBC..0x0CD4: A = [0x054B].  In the FULL build 0x054B holds the flash
+     * .data constant 0x7A02 (31234), so `A < 30011` is false and the 101 path
+     * is dead code (see ITEM9_8E).  It is kept as the constant it is, so the
+     * DEMO build's value (0) would take it. */
+    if ((uint16_t)0x7A02u < 30011u) s_win0 = 101;
+    /* 0x0CDE..0x0D12: B = [0x0549] = the settings marker word.
+     *   0x0CE2: if (B >= 0x090E = 2318)                -> 0x0D0E
+     *   0x0CEC: if ((uint16_t)(B + 48) < 0x080F = 2063) -> 0x0D0E
+     *   0x0CFC: t = 2*B - 0x0F92 (3986) ; if (t >= 645)  -> 0x0D0E
+     * 0x0D0E writes 1 to [0x062D], i.e. win1 = 1: the window [win0,win1) is
+     * empty, every frame sums 0, thr stays 0 and the detector never reacts. */
+    {
+        uint16_t b = fj_marker;
+        if (b >= 2318u || (uint16_t)(b + 48u) < 2063u ||
+            (uint16_t)(2u * b - 3986u) >= 645u)
+            s_win1 = 1;
+    }
 }
 
 /* Baseline initial fill, flash 0x2B70..0x2CB6 (runs only while s_thr == 0). */
