@@ -1,8 +1,0 @@
-audio diff t=0 [ 0, 0, 6, 0 ] [ 0, 0, 0, 0 ]
-audio diff t=0.05 [ 0, 0, 6, 0 ] [ 0, 0, 0, 0 ]
-audio diff t=0.1 [ 0, 0, 6, 0 ] [ 0, 0, 0, 0 ]
-audio diff t=0.15 [ 0, 0, 6, 0 ] [ 0, 0, 0, 0 ]
-amp 400 decay 9.5 LCD diffs 1 audio diffs 4
- t=0.1 "S15 D20F200 P160|_           16.8"  vs  "S15 D20F200 P160|_               "
-final LCD o: ["S15 D20F200 P160","\u0001\u0002\u0003\u0004    69  16.8"]
-final LCD c: ["S15 D20F200 P160","\u0001\u0002\u0003\u0004    69  16.8"]

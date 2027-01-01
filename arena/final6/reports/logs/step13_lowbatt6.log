@@ -1,4 +1,0 @@
-bat 10 ORACLE ["S15 D20F200 P160","Low Battery 10.3"]
-bat 10 CLONE ["S15 D20F200 P160","Balancing   10.3"]
-bat 9 ORACLE ["S15 D20F200 P160","Low Battery 9.3 "]
-bat 9 CLONE ["S15 D20F200 P160","Balancing   9.3 "]
